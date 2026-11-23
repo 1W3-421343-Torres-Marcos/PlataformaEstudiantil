@@ -1,0 +1,108 @@
+# Tablero de Progreso — CodePath
+
+## Estado actual
+
+- **Fase activa**: `F0 — Infraestructura Base y Walking Skeleton` (pendiente de inicio)
+- **Rama actual**: `develop` (con `main` inicializada y sincronizada en `origin`)
+- **Último paso completado**: `Documentación modular base + .gitignore + inicialización Git`
+- **Próximo paso exacto**: `F0.1 — Configurar .env.example y Docker Compose maestro` (sujeto a confirmación de fase inicial por el usuario)
+- **Bloqueos / Deuda técnica**: `Ninguno`
+
+## Resumen de fases
+
+Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
+
+| ID de fase | Nombre | Estado | % de avance |
+| :--- | :--- | :---: | :---: |
+| F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [ ] | 0% |
+| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [ ] | 0% |
+| F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [ ] | 0% |
+| F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
+| F4 | Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`) | [ ] | 0% |
+| F5 | Fase 2 Completa (`v2.0.0`) | [ ] | 0% |
+| F6 | Fase 3 y Pulido de Portfolio (`v3.0.0`) | [ ] | 0% |
+
+---
+
+## F0 — Infraestructura Base y Walking Skeleton (`v0.1.0-F0`)
+
+*Objetivo usable*: Entorno contenerizado completo levantando healthy, API Gateway validando borde, contratos base listos y shell Angular compilando con i18n y `DesktopOnlyGuard`.
+
+- [ ] **F0.1** — Configurar `.env.example`, ajustar `.gitignore` si aplica y crear Docker Compose maestro (Postgres 6 BDs + `pgvector`, MongoDB, Redis, RabbitMQ, Judge0, Mailpit) | Módulos/archivos: `platform-infra`, `/infra`, `.gitignore`, `.env.example` | IDs: `RF-NFR-01`, `RF-NFR-04` | Hecho: Todos los contenedores levantan healthy y las 6 BDs tienen usuarios aislados.
+- [ ] **F0.2** — Crear API Gateway (Spring Cloud Gateway) con validación JWT, rate-limiting Redis, CORS, `X-Correlation-Id` y headers internos | Módulos/archivos: `platform-infra`, `/gateway` | IDs: `RF-NFR-02` | Hecho: Gateway rutea, rechaza JWT inválido (401), aplica rate-limit y propaga `X-Correlation-Id`.
+- [ ] **F0.3** — Definir contratos base OpenAPI/AsyncAPI (topología RabbitMQ: Topic Exchange, retries backoff, DLQ, `event_id`) y ADRs iniciales (`ADR-001`..`ADR-003`) | Módulos/archivos: `platform-infra`, `/docs/contracts`, `/docs/adr` | IDs: `RF-NFR-04` | Hecho: Especificaciones OpenAPI/AsyncAPI válidas por linter y ADRs revisados.
+- [ ] **F0.4** — Crear shell Angular + Tailwind CSS + `ngx-translate` (`es.json` sin literales embebidos) + `DesktopOnlyGuard` + layout base | Módulos/archivos: `frontend-shell`, `/frontend`, `docs/design.md` | IDs: `RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b` | Hecho: App compila, 0 literales hardcodeados y `DesktopOnlyGuard` muestra aviso explícito en viewport móvil.
+- [ ] **F0.5** — Ejecutar prueba Walking Skeleton end-to-end (Frontend → Gateway → endpoints `/health` → infra) y crear `CHANGELOG.md` inicial | Módulos/archivos: `platform-infra`, `frontend-shell`, `CHANGELOG.md` | IDs: `RF-NFR-02`, `RF-NFR-04` | Hecho: Smoke test verde con trazabilidad de `X-Correlation-Id` de punta a punta.
+
+## F1 — Identidad, Config y Núcleo Académico (`v0.2.0-F1`)
+
+*Objetivo usable*: Alta segura con 2FA, gestión de parámetros `PAR-01..18`, padrón de curso, creación de cursos/roadmaps lineales y resolución de desafíos en IDE Monaco + Judge0.
+
+- [ ] **F1.1** — Implementar roles (`ADMIN`/`PROFESOR`/`ALUMNO`), bloqueo incondicional último `ADMIN`, baja reforzada (password+2FA+username) y CLI `break-glass` server-side | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-ROL-01..06` | Hecho: Tests prueban bloqueo con 1 `ADMIN`, rechazo sin 3 factores y recuperación CLI auditada.
+- [ ] **F1.2** — Implementar Auth propio + 2FA TOTP obligatorio, alta en 2 pasos (elegibilidad + activación), T&C 4 puntos, vinculación GitHub y visibilidad | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-NFR-02`, `RF-USR-01..08`, `RF-NFR-09` | Hecho: Flujo registro→activación→2FA→T&C→JWT RS256 validado en verde con tests de integración.
+- [ ] **F1.3** — Implementar catálogo global `PAR-01..18` (vigencia hacia adelante), caché Redis, evento `config.parameter.updated`, preferencias e auditoría | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config`, `/docs/contracts` | IDs: `RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10` | Hecho: Cambio de `PAR-*` invalida Redis, publica evento, queda auditado y no recalcula histórico.
+- [ ] **F1.4** — Implementar padrón por curso (CRUD + carga masiva acumulativa), código invitación regenerable, validación pendiente y excepciones auditadas | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-USR-05b..05i` | Hecho: Carga CSV reporta errores sin abortar, alumnos fuera de padrón bloqueados y excepción auditada.
+- [ ] **F1.5** — Implementar cursos desde templates, ciclo `draft → activo → archivado` (hooks bloqueantes REST) y roadmaps lineales desbloqueados por XP | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-CUR-01..09`, `PAR-08` | Hecho: Transiciones respetan validaciones bloqueantes y sección siguiente abre al superar umbral XP.
+- [ ] **F1.6** — Implementar desafíos teóricos y prácticos (dificultad, obligatoriedad, reintentos `0..PAR-13`) e integración sandbox Judge0 | Módulos/archivos: `ms-academic`, `/services/ms-academic`, `/infra` | IDs: `RF-DES-01..08`, `RF-REC-04`, `PAR-13` | Hecho: Código alumno se ejecuta aislado en Judge0 y publica `challenge.submitted/completed/failed`.
+- [ ] **F1.7** — Integrar vistas Angular de F1 (Auth/2FA, panel `PAR-*`, padrón, cursos/roadmap lineal e IDE Monaco conectado a Judge0) | Módulos/archivos: `frontend-shell`, `/frontend` | IDs: `RF-NFR-05..07`, `RF-DES-01..08` | Hecho: Flujo completo docente crea curso/desafío → alumno resuelve en Monaco y aprueba tests Judge0.
+
+## F2 — Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`)
+
+*Objetivo usable*: Economía aislada por curso vía eventos idempotentes, vidas con pool de recuperación, ranking P90/P10 con desempate y cierre académico exportable.
+
+- [ ] **F2.1** — Implementar billetera Ledger inmutable aislada por `course_id`, consumo idempotente (`event_id`) y cálculo de XP/monedas | Módulos/archivos: `ms-gamification`, `/services/ms-gamification`, `/docs/contracts` | IDs: `RF-REC-01..03`, `PAR-01`, `PAR-03`, `PAR-04` | Hecho: Reenvío duplicado de evento no duplica saldo; saldos estrictamente aislados por curso.
+- [ ] **F2.2** — Implementar vidas vigentes (`PAR-12`), contador histórico `vidas_perdidas_historicas` y pool obligatorio de recuperación de vida | Módulos/archivos: `ms-gamification`, `ms-academic` | IDs: `RF-REC-04`, `RF-REC-06`, `RF-RNK-05`, `RF-RNK-12`, `PAR-12` | Hecho: Al llegar a 0 vidas solo habilita pool aleatorio no resuelto y recupera exactamente 1 vida sin borrar historial.
+- [ ] **F2.3** — Implementar niveles cosméticos (hasta 10, `PAR-09` o custom) y ranking por curso con enmascaramiento, P90/P10 (≥10 alumnos) y desempate en cascada | Módulos/archivos: `ms-gamification`, `/services/ms-gamification` | IDs: `RF-NIV-01..05`, `RF-RNK-01..11`, `PAR-09` | Hecho: Ranking oculta identidades fuera top/bottom 3, valida regla ≥10 alumnos y desempata en 3 niveles.
+- [ ] **F2.4** — Implementar cierre académico manual exportable (`promocionado`/`regular`/`no_regular`/`abandono`), evento `course.grades.confirmed` y validación de archivo | Módulos/archivos: `ms-gamification`, `ms-academic` | IDs: `RF-RNK-12..13`, `RF-CUR-08b` | Hecho: Curso no archiva sin notas confirmadas; exportación docente genera resumen íntegro.
+- [ ] **F2.5** — Integrar vistas Angular de economía, pool de recuperación, ranking (habilitado en móvil) y cierre docente | Módulos/archivos: `frontend-shell`, `/frontend` | IDs: `RF-NFR-05..06`, `RF-RNK-01..13` | Hecho: Alumno consulta ranking en móvil; cierre docente bloqueado en móvil por `DesktopOnlyGuard`.
+
+## F3 — Orquestación de IA Resiliente (`v0.4.0-F3`)
+
+*Objetivo usable*: Tutor multi-LLM anti-fuga, evaluador separado calibrado con Golden Set bloqueante, cola diferida ante caídas de proveedor y apelaciones docentes.
+
+- [ ] **F3.1** — Implementar `ms-ai`: capa multi-LLM (LiteLLM), asignación global por función por `ADMIN` (auditada), rate-limit Redis y transcripciones MongoDB | Módulos/archivos: `ms-ai`, `/services/ms-ai`, `/docs/contracts` | IDs: `RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35` | Hecho: Cambio de proveedor sin cambiar código; transcripciones + metadata persistidas en `ai_transcripts`.
+- [ ] **F3.2** — Implementar Tutor por niveles de riesgo, perímetro temático, anti-jailbreak silencioso (con incidente docente) y filtro anti-fuga `tree-sitter` > `PAR-11` | Módulos/archivos: `ms-ai`, `/services/ms-ai` | IDs: `RF-IA-04..10`, `RF-IA-19..21`, `PAR-11` | Hecho: Suite `pytest` verifica bloqueo de solución (>70% AST/texto), regeneración y alerta docente por jailbreak.
+- [ ] **F3.3** — Implementar Evaluador separado (modelo único activo, rúbrica versionada 30/25/20/15/10, anti prompt-injection) y modificador `PAR-05` en `ms-gamification` | Módulos/archivos: `ms-ai`, `ms-gamification` | IDs: `RF-IA-12..18`, `RF-IA-25`, `PAR-05` | Hecho: Evaluación guarda `model_id`/`model_version`/`rubric_version`, expone 5 dimensiones y ajusta XP ±20%.
+- [ ] **F3.4** — Implementar Golden Set 2 niveles (plataforma `PAR-14` + calibración por curso), bloqueo `draft → activo` sin override y alerta pre-inicio | Módulos/archivos: `ms-ai`, `ms-academic` | IDs: `RF-IA-28..33`, `RF-IA-36`, `RF-CUR-08b`, `PAR-14` | Hecho: `ms-academic` rechaza activar curso sin calibración aprobada incluso para `ADMIN`.
+- [ ] **F3.5** — Implementar resiliencia ante caída de Tutor (score neutro) y Evaluador (reintentos/DLQ RabbitMQ bloqueando archivo) + apelaciones con override auditado | Módulos/archivos: `ms-ai`, `ms-academic`, `ms-gamification` | IDs: `RF-IA-27`, `RF-IA-34`, `RF-IA-36b`, `RF-NFR-04` | Hecho: Caída simulada de LLM no impide entrega; diferido bloquea archivo hasta procesarse y override recalcula XP.
+- [ ] **F3.6** — Integrar UI Angular de Tutor en IDE, transparencia de rúbrica, apelaciones y consola `ADMIN`/docente de modelos y calibración | Módulos/archivos: `frontend-shell`, `/frontend` | IDs: `RF-IA-01..36b` | Hecho: Demo end-to-end: calibración → activación → asistencia sin fuga → evaluación transparente → apelación.
+
+## F4 — Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`)
+
+*Objetivo usable*: MVP completo en producción local, encuestas anónimas estructurales, KPIs 01-07, notificaciones SSE/email, auditoría DoD y prueba de carga a 120 sesiones.
+
+- [ ] **F4.1** — Implementar encuestas CSAT 5★ (3 dimensiones, "prefiero no responder", gate de nota final) con desacoplamiento por cola/lotes hacia `db_surveys_anon` | Módulos/archivos: `ms-engagement`, `/services/ms-engagement`, `/docs/contracts` | IDs: `RF-ENC-01..06`, `RF-ENC-08..13`, `PAR-18` | Hecho: Verificación en BD demuestra cero FK/user_id/timestamp exacto en `db_surveys_anon`.
+- [ ] **F4.2** — Implementar agregación automática de `KPI-01..07` y visibilidad docente condicionada a cierre y `≥ PAR-18` respuestas | Módulos/archivos: `ms-engagement`, `/services/ms-engagement` | IDs: `RF-ENC-10..11`, `KPI-01..07`, `PAR-18` | Hecho: Docente no ve resultados con <5 respuestas; "prefiero no responder" fuera de denominador pero reportada.
+- [ ] **F4.3** — Implementar motor de notificaciones plantilla+trigger RabbitMQ, personalización docente, campana in-app SSE y mails transaccionales de alta/padrón | Módulos/archivos: `ms-engagement`, `/services/ms-engagement` | IDs: `RF-NOT-01..05`, `RF-USR-05i` | Hecho: Campana SSE actualiza badge en tiempo real y Mailpit recibe correos solo del ciclo de alta/validación.
+- [ ] **F4.4** — Integrar UI Angular de encuestas CSAT, dashboard KPIs y campana SSE (móvil habilitado) validando `DesktopOnlyGuard` e i18n | Módulos/archivos: `frontend-shell`, `/frontend` | IDs: `RF-NFR-05..07b`, `RF-ENC-01..13`, `RF-NOT-01..05` | Hecho: Gate bloquea nota final hasta completar/declinar encuesta; 100% strings en `es.json`.
+- [ ] **F4.5** — Auditar los 15 puntos del Definition of Done (Sección 19) y ejecutar benchmark `k6` a 120 sesiones concurrentes con picos de IA | Módulos/archivos: `platform-infra`, `/infra` | IDs: `RF-NFR-04`, `KPI-01..07` | Hecho: 15/15 criterios DoD en verde y reporte `k6` estable a 120 sesiones concurrentes sin fuga de memoria ni colas bloqueadas.
+
+## F5 — Fase 2 Completa (`v2.0.0`)
+
+*Objetivo usable*: Onboarding interactivo completo, editor visual de roadmaps, tienda de equipamiento e insignias, moderador IA, auditoría 10% y chat interno con purga social.
+
+- [ ] **F5.1** — Implementar Guided Tour obligatorio (general + por rol: Git precargado / carga de desafío), recompensa real con tour de canje y tours adicionales | Módulos/archivos: `ms-academic`, `ms-gamification`, `frontend-shell` | IDs: `RF-TUR-01..05` | Hecho: Usuario nuevo bloqueado hasta completar tour; recibe recompensa real y completa tour de canje.
+- [ ] **F5.2** — Implementar editor gráfico de roadmaps (`@foblex/flow`) con asistencia de buenas prácticas y desbloqueo por insignia/desafío/fecha | Módulos/archivos: `ms-academic`, `frontend-shell` | IDs: `RF-CUR-03..07` | Hecho: Docente arma grafo visual con múltiples condiciones de desbloqueo y valida en curso activo.
+- [ ] **F5.3** — Implementar insignias cosméticas destacables, equipamiento consumible mecánico (escudo) y compra directa en curso | Módulos/archivos: `ms-gamification`, `frontend-shell` | IDs: `RF-REC-05`, `RF-INT-01..03`, `PAR-06`, `PAR-07` | Hecho: Compra debita monedas del mismo curso; escudo evita pérdida de vida al agotar reintentos.
+- [ ] **F5.4** — Implementar Agente Moderador sincrónico en `ms-ai` (severidad + convivencia/integridad/base64) y reescritura en pantalla para encuestas 1★/5★ | Módulos/archivos: `ms-ai`, `ms-engagement`, `frontend-shell` | IDs: `RF-ENC-07`, `RF-CHT-09..12` | Hecho: Comentario ofensivo/base64 bloqueado sin revelar heurísticas y exige reescritura sin apelación en encuestas.
+- [ ] **F5.5** — Implementar muestreo automático de auditoría humana de IA (`PAR-10` 10%, priorizando bordes P90) con bandeja de revisión | Módulos/archivos: `ms-ai`, `ms-gamification`, `frontend-shell` | IDs: `RF-IA-16..18`, `PAR-10` | Hecho: Muestreo selecciona 10% priorizando alumnos cerca de P90 y permite auditoría trazable.
+- [ ] **F5.6** — Implementar Chat interno WebSocket (grupal/1:1, texto enriquecido/hilos/citas, sin adjuntos), moderación + apelación y purga física social con retención por reporte | Módulos/archivos: `ms-engagement`, `ms-ai`, `frontend-shell` | IDs: `RF-CHT-01..14`, `RF-NFR-05..06` | Hecho: Al archivar curso, `chat_social` se purga físicamente preservando reportados/media-alta ±1 mensaje; `chat_academic` se conserva.
+
+## F6 — Fase 3 y Pulido de Portfolio (`v3.0.0`)
+
+*Objetivo usable*: Ecosistema completo Fase 3 (subastas, RAG, desafíos LLM, roadmaps compartidos, modo examen, drift/retención 5 años) y cierre integral de portfolio.
+
+- [ ] **F6.1** — Implementar subastas por curso en `ms-gamification` + WS (bloqueo atómico de monedas, sin retiro/reducción, cierre/cancelación) y vista móvil | Módulos/archivos: `ms-gamification`, `frontend-shell` | IDs: `RF-INT-04..06`, `RF-NFR-05..06` | Hecho: Pujas concurrentes no generan saldo negativo; ganador paga y perdedores recuperan bloqueo automáticamente.
+- [ ] **F6.2** — Implementar RAG pedagógico sobre material del curso (`pgvector`) y menciones `@agente` en chat grupal conservadas en `chat_academic` | Módulos/archivos: `ms-ai`, `ms-engagement`, `frontend-shell` | IDs: `RF-IA-08`, `RF-CHT-08`, `RF-CHT-13..14` | Hecho: `@agente` responde fundamentado en material indexado del curso sin entregar soluciones y queda en `chat_academic`.
+- [ ] **F6.3** — Implementar desafíos personalizados generados por LLM (sin límite de reintentos ni vidas, solo XP `PAR-02`, nunca monedas) | Módulos/archivos: `ms-ai`, `ms-academic`, `ms-gamification`, `frontend-shell` | IDs: `RF-DES-05`, `PAR-02` | Hecho: Desafío LLM otorga solo XP `PAR-02`, nunca descuenta vidas ni acredita monedas.
+- [ ] **F6.4** — Implementar roadmaps compartidos entre profesores con moderación y Modo Examen sincrónico con ventana horaria | Módulos/archivos: `ms-academic`, `frontend-shell` | IDs: `RF-CUR-09`, `RF-EXA-01` | Hecho: Roadmap compartido requiere aprobación; entregas fuera de ventana de examen son rechazadas.
+- [ ] **F6.5** — Implementar detección de drift (`PAR-15`, señalización de cohortes multi-modelo) + retención 5 años (`PAR-16`/`PAR-17`), anonimización PII y `tombstones` | Módulos/archivos: `ms-ai`, `ms-iam-config`, `ms-academic`, `ms-engagement` | IDs: `RF-IA-31`, `RF-NFR-01`, `RF-NFR-10`, `PAR-15..17` | Hecho: Alerta a `PAR-17`, silencio conserva, anonimización cubre mapa PII completo y `tombstones` bloquean resurrección en restore.
+- [ ] **F6.6** — Redactar ADRs finales en `/docs/adr`, congelar OpenAPI/AsyncAPI, correr suite integral + `k6` final y pulir documentación de portfolio | Módulos/archivos: `platform-infra`, `/docs/adr`, `/docs/contracts`, `docs/readme.md` | IDs: `RF-NFR-01..10` | Hecho: Todos los tests en verde, contratos sincronizados y repo listo para publicación de portfolio.
+
+---
+
+## Registro de avance
+
+| Fecha | Paso | Qué se completó (incluyendo IDs RF/PAR/KPI) | Evidencia de verificación (tests/demo) | Rama / Commit | Próximo paso |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-23 | Doc-0 | Estructura de carpetas del monorepo, `.gitignore` y documentación modular base (`AGENTS.md`, `docs/readme.md`, `docs/plan.md`, `docs/design.md`, 7 `SKILL.md`) cubriendo trazabilidad `RF-*`, `PAR-01..18` y `KPI-01..07` | Verificación de estructura, frontmatter YAML, checkboxes y límite `< 6 KB` de `AGENTS.md` | `main → develop` (commit inicial) | `F0.1` |

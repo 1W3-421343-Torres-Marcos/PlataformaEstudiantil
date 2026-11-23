@@ -1,0 +1,49 @@
+# Secretos, entorno y credenciales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*break-glass*
+*secrets*
+
+# Volúmenes y datos Docker locales
+infra/data/
+infra/volumes/
+**/pgdata/
+**/mongodata/
+**/redisdata/
+
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+coverage/
+npm-debug.log*
+
+# OS / IDE / Logs
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+*.log
+tmp/
