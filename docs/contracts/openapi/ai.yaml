@@ -1,0 +1,94 @@
+openapi: 3.1.0
+info:
+  title: CodePath ms-ai API
+  version: 0.1.0
+  description: >
+    Contrato base del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
+    Evaluador separado calibrado con Golden Set, Moderador síncrono, RAG y generador (db_ai + pgvector
+    y MongoDB ai_transcripts). Endpoints funcionales se incorporan en F3.
+  license:
+    name: MIT
+    identifier: MIT
+  x-rf-ids:
+    - RF-IA-01..36b
+    - RF-CHT-09..12
+    - RF-ENC-07
+    - RF-DES-05
+    - PAR-02
+    - PAR-05
+    - PAR-10
+    - PAR-11
+    - PAR-14
+    - PAR-15
+
+servers:
+  - url: /api/v1/ai
+    description: Vía API Gateway
+
+tags:
+  - name: Health
+    description: Salud del microservicio ms-ai
+
+paths:
+  /health:
+    get:
+      operationId: getAiHealth
+      summary: Estado de salud de ms-ai
+      description: Verifica disponibilidad del servicio FastAPI y conectividad a db_ai/ai_transcripts.
+      tags: [Health]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: ms-ai
+
+    ErrorResponse:
+      type: object
+      required: [status, error, message, correlationId, timestamp]
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
