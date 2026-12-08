@@ -2,10 +2,10 @@
 
 ## Estado actual
 
-- **Fase activa**: `F0 — Infraestructura Base y Walking Skeleton`
+- **Fase activa**: `F0 completada (lista para iniciar F1)`
 - **Rama actual**: `develop`
-- **Último paso completado**: `F0.4 — Shell Angular 19 + Tailwind CSS 3.4 + ngx-translate + DesktopOnlyGuard`
-- **Próximo paso exacto**: `F0.5 — Ejecutar prueba Walking Skeleton end-to-end (Frontend → Gateway → /actuator/health) y crear CHANGELOG.md`
+- **Último paso completado**: `F0.5 — Walking Skeleton E2E (Frontend → Gateway → /actuator/health) y CHANGELOG.md`
+- **Próximo paso exacto**: `/plan F1 (F1.1 — Roles y Gobierno en ms-iam-config)`
 - **Bloqueos / Deuda técnica**: `Judge0 1.13.1 isolate requiere cgroup v1 en WSL2 (reportó falta de /sys/fs/cgroup/memory/box-1 al ejecutar submission; atender antes de F1.6)`
 
 ## Resumen de fases
@@ -14,7 +14,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 
 | ID de fase | Nombre | Estado | % de avance |
 | :--- | :--- | :---: | :---: |
-| F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [~] | 80% |
+| F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [x] | 100% |
 | F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [ ] | 0% |
 | F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [ ] | 0% |
 | F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
@@ -32,7 +32,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 - [x] **F0.2** — Crear API Gateway (Spring Cloud Gateway) con validación JWT RS256 (par RSA local de prueba preparado para JWKS de `ms-iam-config` en F1.2), rate-limiting Redis, CORS, `X-Correlation-Id` y headers internos | Módulos/archivos: `platform-infra`, `/gateway` | IDs: `RF-NFR-02` | Hecho: Gateway rutea, rechaza JWT inválido (401), valida `200` con RSA local, aplica rate-limit y propaga `X-Correlation-Id`.
 - [x] **F0.3** — Definir contratos base OpenAPI/AsyncAPI (topología RabbitMQ: Topic Exchange, retries backoff, DLQ, `event_id`) y ADRs iniciales (`ADR-001`..`ADR-003`) | Módulos/archivos: `platform-infra`, `/docs/contracts`, `/docs/adr` | IDs: `RF-NFR-04` | Hecho: Especificaciones OpenAPI/AsyncAPI válidas por linter y ADRs revisados.
 - [x] **F0.4** — Crear shell Angular + Tailwind CSS + `ngx-translate` (`es.json` sin literales embebidos) + `DesktopOnlyGuard` + layout base | Módulos/archivos: `frontend-shell`, `/frontend`, `docs/design.md` | IDs: `RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b` | Hecho: App compila, 0 literales hardcodeados y `DesktopOnlyGuard` muestra aviso explícito en viewport móvil.
-- [ ] **F0.5** — Ejecutar prueba Walking Skeleton end-to-end (`Frontend → Gateway → /actuator/health` con conectividad Redis) verificando `X-Correlation-Id` en logs y headers, y crear `CHANGELOG.md` inicial | Módulos/archivos: `platform-infra`, `frontend-shell`, `CHANGELOG.md` | IDs: `RF-NFR-02`, `RF-NFR-04` | Hecho: Smoke test verde (`Frontend → Gateway → /actuator/health` + Redis `UP`) sin microservicios vacíos y con `X-Correlation-Id` en logs y headers.
+- [x] **F0.5** — Ejecutar prueba Walking Skeleton end-to-end (`Frontend → Gateway → /actuator/health` con conectividad Redis) verificando `X-Correlation-Id` en logs y headers, y crear `CHANGELOG.md` inicial | Módulos/archivos: `platform-infra`, `frontend-shell`, `CHANGELOG.md` | IDs: `RF-NFR-02`, `RF-NFR-04` | Hecho: Smoke test verde (`Frontend → Gateway → /actuator/health` + Redis `UP`) sin microservicios vacíos y con `X-Correlation-Id` en logs y headers.
 
 ## F1 — Identidad, Config y Núcleo Académico (`v0.2.0-F1`)
 
@@ -110,3 +110,4 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | 2026-12-08 | F0.2 | API Gateway (`/gateway`: Spring Cloud Gateway + Java 21, JWT RS256 dual con RSA local y switch JWKS para F1.2, `CorrelationIdFilter` + Micrometer `ContextRegistry` `ThreadLocalAccessor`, `AntiSpoofingHeadersFilter`, `InternalHeadersGatewayFilter`, CORS, RateLimiter Redis, logs JSON, `/actuator/health` con `show-details=never` / `always` en `dev`, `Dockerfile`) y `/infra/scripts/gen-dev-keys.ps1` | `mvn test` → `9/9` en verde (`GatewaySecurityAndHeadersTest`, `GatewayDevProfileHealthTest`, `InternalHeadersGatewayFilterTest`, `RateLimitKeyResolverTest`) + prueba en vivo (`ACTUATOR_STATUS=UP`, `REDIS_STATUS=UP`, `401` sin JWT, `200` con RSA local, `X-Correlation-Id` en header y log JSON) | `feat/F0.2-api-gateway → develop` | `F0.3` |
 | 2026-12-08 | F0.3 | Contratos base OpenAPI 3.1 (`/docs/contracts/openapi/gateway.yaml` + plantillas `iam-config`, `academic`, `gamification`, `ai`, `engagement`), contrato AsyncAPI 2.6.0 (`platform-events.yaml` con `codepath.events`/`.retry`/`.dlx` y `EventEnvelope` `event_id`), ruleset `.spectral.yaml` y ADRs iniciales (`ADR-001`..`ADR-003`) | `@redocly/cli lint` (6 OpenAPI: `0` errores, `0` warnings) y `@stoplight/spectral-cli lint` (`platform-events.yaml`: `0` errores, `0` warnings) | `docs/F0.3-contracts-adrs → develop` | `F0.4` |
 | 2026-12-08 | F0.4 | Shell Angular 19 (`/frontend`, Node `22.23.5` LTS) + Tailwind CSS 3.4 (tokens `docs/design.md`) + `@ngx-translate` (`es.json` sin literales) + `lucide-angular` + `ViewportService` + `desktopOnlyGuard` (`< 1024px`) + `DesktopOnlyBannerComponent` + `correlationIdInterceptor` + `AppShellComponent` + vistas `/dashboard` y `/workspace` | `ng build` producción en verde (`297.60 kB`) + `ng test --watch=false --browsers=ChromeHeadless` (`6/6 SUCCESS`: `desktopOnlyGuard`, `correlationIdInterceptor`, `DesktopOnlyBannerComponent`, `AppComponent`) | `feat/F0.4-frontend-shell → develop` | `F0.5` |
+| 2026-12-08 | F0.5 | Proxy Angular (`/frontend/proxy.conf.json`), script Walking Skeleton `/infra/scripts/smoke-f0.ps1`, `/CHANGELOG.md` (`v0.1.0-F0`) y cierre de criterios F0 en `SKILL.md` | `smoke-f0.ps1` en verde (`Frontend :4200 → Gateway :8080 → /actuator/health` `UP` + Redis `UP`, `401`/`200` `/ping-auth` con JWT RS256 local y `X-Correlation-Id` en headers y logs JSON) | `infra/F0.5-walking-skeleton-e2e → develop / main (v0.1.0-F0)` | `/plan F1` (`F1.1`) |
