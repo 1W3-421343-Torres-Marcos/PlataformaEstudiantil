@@ -1,0 +1,67 @@
+<section class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-ink-primary">
+        {{ 'dashboard.title' | translate }}
+      </h1>
+      <p class="mt-1 text-sm text-ink-secondary">
+        {{ 'dashboard.subtitle' | translate }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="checkHealth()"
+      [disabled]="loading()"
+      class="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-ink-primary transition hover:bg-brand-primary-hover disabled:opacity-60"
+    >
+      <lucide-icon [img]="RefreshIcon" [size]="16" [strokeWidth]="1.75" />
+      <span>{{ (loading() ? 'dashboard.checking' : 'dashboard.refreshAction') | translate }}</span>
+    </button>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div class="rounded-xl border border-border bg-panel p-4">
+      <div class="flex items-center justify-between text-xs text-ink-secondary">
+        <span>{{ 'dashboard.gatewayStatusLabel' | translate }}</span>
+        <lucide-icon [img]="ActivityIcon" [size]="16" [strokeWidth]="1.75" class="text-brand-secondary" />
+      </div>
+      <p class="mt-2 font-mono text-lg font-semibold">
+        @if (gatewayStatus() === 'UP') {
+          <span class="text-rank-p90">{{ 'dashboard.statusUp' | translate }}</span>
+        } @else if (hasError()) {
+          <span class="text-semantic-error">{{ 'dashboard.statusError' | translate }}</span>
+        } @else {
+          <span class="text-ink-muted">{{ 'dashboard.statusPending' | translate }}</span>
+        }
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-border bg-panel p-4">
+      <p class="text-xs text-ink-secondary">{{ 'dashboard.redisStatusLabel' | translate }}</p>
+      <p class="mt-2 font-mono text-lg font-semibold text-ink-primary">
+        {{ redisStatus() ?? ('dashboard.statusPending' | translate) }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-border bg-panel p-4">
+      <p class="text-xs text-ink-secondary">{{ 'dashboard.correlationIdLabel' | translate }}</p>
+      <p class="mt-2 truncate font-mono text-sm text-brand-secondary">
+        {{ correlationId() ?? ('dashboard.statusPending' | translate) }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-border bg-panel p-4">
+      <p class="text-xs text-ink-secondary">{{ 'dashboard.viewportLabel' | translate }}</p>
+      <p class="mt-2 text-sm font-medium text-ink-primary">
+        {{ (viewport.isDesktop() ? 'dashboard.viewportDesktop' : 'dashboard.viewportMobile') | translate }}
+      </p>
+    </div>
+  </div>
+
+  @if (hasError()) {
+    <div class="rounded-xl border border-semantic-error/40 bg-panel p-4 text-sm text-semantic-error">
+      {{ 'dashboard.errorDetail' | translate }}
+    </div>
+  }
+</section>
