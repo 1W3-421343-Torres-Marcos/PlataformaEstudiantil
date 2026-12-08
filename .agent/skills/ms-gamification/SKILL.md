@@ -37,7 +37,7 @@ description: "Especificaciones de economía Ledger por curso, vidas, insignias, 
   - Percentiles `P90`/`P10` se activan únicamente cuando el curso tiene `≥ 10` alumnos.
   - **Candidato a promoción (`P90` verde)**: ubicado en P90 + `0` `vidas_perdidas_historicas` + `100%` de desafíos obligatorios aprobados. **Candidato a perder regularidad (`P10` rojo)**.
   - **Desempate en cascada**: 1° más insignias → 2° menos `vidas_perdidas_historicas` → 3° más ejercicios completados.
-- **Cierre académico manual obligatorio (`RF-RNK-12`, `RF-RNK-13`)**: el profesor asigna estado final (`promocionado`, `regular`, `no_regular`, `abandono`) con resumen exportable (CSV/JSON) y emite `course.grades.confirmed`.
+- **Cierre académico manual obligatorio (`RF-RNK-10`, `RF-RNK-12`, `RF-RNK-13`)**: el profesor asigna estado final (`promocionado`, `regular`, `no_regular`, `abandono`) con resumen exportable (CSV/JSON) y emite `course.grades.confirmed`.
 
 ## Archivos que toca
 
@@ -51,9 +51,9 @@ description: "Especificaciones de economía Ledger por curso, vidas, insignias, 
 - [ ] **F2.1** (`RF-REC-01..03`, `PAR-01`, `PAR-03`, `PAR-04`): Ledger inmutable aislado por `course_id`, consumo idempotente por `event_id` verificado ante mensajes repetidos y cálculo correcto XP/monedas.
 - [ ] **F2.2** (`RF-REC-04`, `RF-REC-06`, `RF-RNK-05`, `RF-RNK-12`, `PAR-12`): Descuento de vida al agotar reintentos, preservación de `vidas_perdidas_historicas` y acreditación de exactamente 1 vida tras pool de recuperación.
 - [ ] **F2.3** (`RF-NIV-01..05`, `RF-RNK-01..11`, `PAR-09`): Niveles cosméticos sin reset XP, enmascaramiento fuera de top/bottom 3, regla ≥10 alumnos para P90/P10 y desempate en 3 niveles probado.
-- [ ] **F2.4** (`RF-RNK-12..13`, `RF-CUR-08b`): Cierre manual exportable con 4 estados finales, evento `course.grades.confirmed` y respuesta síncrona a `ms-academic`.
+- [ ] **F2.4** (`RF-RNK-10`, `RF-RNK-12..13`, `RF-CUR-08b`): Cierre manual exportable con 4 estados finales, evento `course.grades.confirmed` y respuesta síncrona a `ms-academic`.
 
 ### Fase F3, F5 y F6
-- [ ] **F3.3** & **F3.5** (`PAR-05`, `RF-IA-34`, `RF-IA-36b`): Aplicación de modificador `PAR-05` diferido y recálculo vía ajuste ante override de apelación.
+- [ ] **F3.3** & **F3.5** (`PAR-05`, `RF-IA-18`, `RF-IA-34`): Aplicación de modificador `PAR-05` diferido y recálculo vía ajuste ante override de apelación.
 - [ ] **F5.3** (`RF-REC-05`, `RF-INT-01..03`, `PAR-06`, `PAR-07`): Insignias destacables, compra directa de vidas/equipamiento y uso efectivo de escudo.
 - [ ] **F6.1** (`RF-INT-04..06`): Subastas concurrentes con bloqueo atómico sin saldos negativos, liberación a perdedores/cancelación y notificación WS.

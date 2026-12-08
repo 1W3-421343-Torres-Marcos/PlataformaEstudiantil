@@ -62,7 +62,7 @@ description: "Especificaciones de padrón, admisión, Guided Tour, cursos, roadm
 
 ### Fase F2
 - [ ] **F2.2** (`RF-REC-04`, `RF-REC-06`): Bloqueo al llegar a 0 vidas y habilitación exclusiva de pool aleatorio priorizando no resueltos para recuperar 1 vida.
-- [ ] **F2.4** (`RF-CUR-08b`, `RF-RNK-12..13`): Verificación bloqueante contra `ms-gamification` antes de archivar curso.
+- [ ] **F2.4** (`RF-CUR-08b`, `RF-RNK-10`, `RF-RNK-12..13`): Verificación bloqueante contra `ms-gamification` antes de archivar curso.
 
 ### Fase F3
 - [ ] **F3.4** (`RF-IA-36`, `RF-CUR-08b`): Rechazo absoluto de `draft → activo` sin calibración aprobada en `ms-ai` (incluyendo intentos `ADMIN`).
@@ -70,6 +70,6 @@ description: "Especificaciones de padrón, admisión, Guided Tour, cursos, roadm
 
 ### Fase F5 y F6
 - [ ] **F5.1** (`RF-TUR-01..05`): Guided Tour obligatorio general/por rol + recompensa real y tours de curso.
-- [ ] **F5.2** (`RF-CUR-03..07`): Editor gráfico con asistentes y reglas por insignia/desafío/fecha.
+- [ ] **F5.2** (`RF-CUR-04..07`): Editor gráfico con asistentes y reglas por insignia/desafío/fecha.
 - [ ] **F6.3** (`RF-DES-05`, `PAR-02`): Desafíos LLM sin vidas ni monedas operando en sandbox.
-- [ ] **F6.4** (`RF-CUR-09`, `RF-EXA-01`): Roadmaps compartidos moderados y Modo Examen validando ventana horaria.
+- [ ] **F6.4** (`RF-CUR-03`, `RF-EXA-01`): Roadmaps compartidos moderados y Modo Examen validando ventana horaria.
