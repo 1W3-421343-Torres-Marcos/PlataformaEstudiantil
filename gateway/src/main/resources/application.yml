@@ -1,0 +1,74 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: codepath-gateway
+  reactor:
+    context-propagation: auto
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  cloud:
+    gateway:
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 30
+            redis-rate-limiter.burstCapacity: 60
+            redis-rate-limiter.requestedTokens: 1
+            key-resolver: "#{@userOrIpKeyResolver}"
+      routes:
+        - id: ms-iam-config
+          uri: ${MS_IAM_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/iam/**
+        - id: ms-academic
+          uri: ${MS_ACADEMIC_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/academic/**
+        - id: ms-gamification
+          uri: ${MS_GAMIFICATION_URI:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/gamification/**
+        - id: ms-ai
+          uri: ${MS_AI_URI:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/ai/**
+        - id: ms-engagement-sse
+          uri: ${MS_ENGAGEMENT_URI:http://localhost:8085}
+          predicates:
+            - Path=/api/v1/engagement/notifications/stream
+          metadata:
+            response-timeout: -1
+        - id: ms-engagement
+          uri: ${MS_ENGAGEMENT_URI:http://localhost:8085}
+          predicates:
+            - Path=/api/v1/engagement/**
+        - id: ws-chat
+          uri: ${MS_ENGAGEMENT_WS_URI:ws://localhost:8085}
+          predicates:
+            - Path=/ws/chat/**
+        - id: ws-auctions
+          uri: ${MS_GAMIFICATION_WS_URI:ws://localhost:8083}
+          predicates:
+            - Path=/ws/auctions/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  security:
+    jwks-uri: ${JWKS_URI:}
+    local-public-key-path: ${GATEWAY_JWT_PUBLIC_KEY_PATH:}
+    internal-secret: ${GATEWAY_INTERNAL_SECRET:dev_gateway_internal_secret}
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
