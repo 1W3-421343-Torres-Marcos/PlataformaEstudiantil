@@ -40,11 +40,11 @@ description: "Especificaciones del microservicio Python de IA multi-LLM, tutor a
 - Anti prompt-injection: la transcripción del alumno se encapsula y procesa estrictamente como datos, nunca como instrucciones.
 - Transparencia por dimensión + nivel de confianza devueltos al alumno.
 - **Muestreo auditoría humana (`PAR-10`)**: selecciona `10%` de evaluaciones priorizando alumnos cercanos a los bordes `P90`.
-- **Apelaciones (`RF-IA-36b`)**: alumno apela score → `PROFESOR` puede ejecutar override auditado con motivo → emite `ai.appeal.overridden` para ajustar XP en `ms-gamification`.
+- **Apelaciones (`RF-IA-18`)**: alumno apela score → `PROFESOR` puede ejecutar override auditado con motivo → emite `ai.appeal.overridden` para ajustar XP en `ms-gamification`.
 - **Golden Set en 2 niveles**:
   1. **Base de plataforma**: habilita un modelo solo si su desvío cae dentro de `PAR-14` (`±5` promedio / `±10` por dimensión).
-  2. **Calibración por curso**: obligatoria y bloqueante (sin override ni de `ADMIN`) antes de activar curso (`RF-IA-36`); emite alerta cuando un curso en `draft` se acerca a su fecha de inicio sin calibrar.
-- **Drift (`PAR-15`, `RF-IA-31`)**: re-calibración mensual y ante cambio de versión; señaliza cohortes evaluadas bajo más de un modelo si hubo cambio en caliente.
+  2. **Calibración por curso**: obligatoria y bloqueante (sin override ni de `ADMIN`) antes de activar curso (`RF-IA-36`); emite alerta cuando un curso en `draft` se acerca a su fecha de inicio sin calibrar (`RF-IA-36b`).
+- **Drift (`PAR-15`, `RF-IA-32`, `RF-IA-33`)**: re-calibración mensual y ante cambio de versión; señaliza cohortes evaluadas bajo más de un modelo si hubo cambio en caliente.
 
 ### Resiliencia (`RF-IA-27`, `RF-IA-34`, `RF-NFR-04`)
 - **Caída del Tutor**: el alumno puede entregar igualmente el desafío recibiendo score IA neutro (sin `PAR-05`).
@@ -66,12 +66,12 @@ description: "Especificaciones del microservicio Python de IA multi-LLM, tutor a
 - [ ] **F3.1** (`RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35`): Capa LiteLLM multi-proveedor configurable por `ADMIN` con auditoría, rate-limit Redis y transcripciones persistidas en `ai_transcripts`.
 - [ ] **F3.2** (`RF-IA-04..10`, `RF-IA-19..21`, `PAR-11`): `pytest` verifica niveles de riesgo, perímetro temático, bloqueo silencioso anti-jailbreak con alerta docente y bloqueo/regeneración ante similitud AST/texto > 70%.
 - [ ] **F3.3** (`RF-IA-12..18`, `RF-IA-25`, `PAR-05`): Evaluador independiente con modelo único, rúbrica versionada 30/25/20/15/10, anti prompt-injection y emisión de ajuste `PAR-05`.
-- [ ] **F3.4** (`RF-IA-28..33`, `RF-IA-36`, `PAR-14`): Golden Set plataforma (`±5`/`±10`) y calibración por curso bloqueando activación en `ms-academic`, más alerta previa al inicio.
-- [ ] **F3.5** (`RF-IA-27`, `RF-IA-34`, `RF-IA-36b`, `RF-NFR-04`): Resiliencia ante caída Tutor/Evaluador con DLQ RabbitMQ bloqueando archivo y flujo completo de apelación + override auditado.
+- [ ] **F3.4** (`RF-IA-28..33`, `RF-IA-36`, `RF-IA-36b`, `PAR-14`): Golden Set plataforma (`±5`/`±10`) y calibración por curso bloqueando activación en `ms-academic`, más alerta previa al inicio.
+- [ ] **F3.5** (`RF-IA-18`, `RF-IA-27`, `RF-IA-34`, `RF-NFR-04`): Resiliencia ante caída Tutor/Evaluador con DLQ RabbitMQ bloqueando archivo y flujo completo de apelación + override auditado.
 
 ### Fase F5 y F6
 - [ ] **F5.4** (`RF-ENC-07`, `RF-CHT-09..12`): Endpoint Moderador detectando severidad y categorías (incluido `base64`) sin filtrar detalles internos.
 - [ ] **F5.5** (`RF-IA-16..18`, `PAR-10`): Muestreo automático del 10% priorizando bordes P90.
-- [ ] **F6.2** (`RF-IA-08`): Pipeline RAG con `pgvector` y respuestas `@agente` fundamentadas.
+- [ ] **F6.2** (`RF-IA-08`, `RF-CHT-05`): Pipeline RAG con `pgvector` y respuestas `@agente` fundamentadas.
 - [ ] **F6.3** (`RF-DES-05`, `PAR-02`): Generador de desafíos personalizados respetando `PAR-02`.
-- [ ] **F6.5** (`RF-IA-31`, `PAR-15`): Detección periódica de drift y señalización de cohortes multi-modelo.
+- [ ] **F6.5** (`RF-IA-32`, `RF-IA-33`, `PAR-15`): Detección periódica de drift y señalización de cohortes multi-modelo.

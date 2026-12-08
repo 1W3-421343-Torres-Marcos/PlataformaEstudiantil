@@ -57,5 +57,5 @@ description: "Especificaciones de encuestas CSAT anónimas, KPIs 01-07, notifica
 ### Fase F5 y F6
 - [ ] **F5.4** (`RF-ENC-07`): Validación síncrona en encuestas 1★/5★ exigiendo reescritura sin apelación.
 - [ ] **F5.6** (`RF-CHT-01..14`): Chat WebSocket (sin archivos), moderación + apelación docente y purga física de `chat_social` al archivar preservando reportados/media-alta `±1` e intacto `chat_academic`.
-- [ ] **F6.2** (`RF-CHT-08`, `RF-CHT-13..14`): Menciones `@agente` persistidas en `chat_academic` (conservación 5 años).
+- [ ] **F6.2** (`RF-CHT-05`, `RF-CHT-08`): Menciones `@agente` persistidas en `chat_academic` (conservación 5 años).
 - [ ] **F6.5** (`RF-NFR-01`, `PAR-16`): Anonimización/purga final alineada con `tombstones`.
