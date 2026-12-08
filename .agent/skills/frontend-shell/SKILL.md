@@ -44,7 +44,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 ## Criterios de aceptación
 
 ### Fase F0
-- [ ] **F0.4** (`RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b`): Shell Angular compila, 0 textos hardcodeados en templates/TS, tokens de `docs/design.md` aplicados y `DesktopOnlyGuard` renderiza el aviso explícito en viewport `< 1024px`.
+- [x] **F0.4** (`RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b`): Shell Angular compila, 0 textos hardcodeados en templates/TS, tokens de `docs/design.md` aplicados y `DesktopOnlyGuard` renderiza el aviso explícito en viewport `< 1024px`.
 
 ### Fase F1
 - [ ] **F1.7** (`RF-NFR-05..07`, `RF-DES-01..08`): Vistas operables de Auth + 2FA TOTP + T&C, panel `PAR-01..18`, padrón de curso, roadmap lineal y workspace Monaco conectado a Judge0.
