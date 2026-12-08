@@ -1,0 +1,16 @@
+<section class="rounded-xl border border-border bg-panel p-6">
+  <div class="flex items-start justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-elevated text-brand-primary">
+        <lucide-icon [img]="CodeIcon" [size]="20" [strokeWidth]="1.75" />
+      </div>
+      <div>
+        <h1 class="text-xl font-semibold text-ink-primary">{{ 'workspace.title' | translate }}</h1>
+        <p class="mt-1 text-sm text-ink-secondary">{{ 'workspace.subtitle' | translate }}</p>
+      </div>
+    </div>
+    <span class="rounded-lg bg-elevated px-2.5 py-1 text-xs font-medium text-rank-p90">
+      {{ 'workspace.badge' | translate }}
+    </span>
+  </div>
+</section>

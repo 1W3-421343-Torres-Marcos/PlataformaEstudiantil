@@ -30,7 +30,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 - **Internacionalización desde día 1 (`RF-NFR-07`, `RF-NFR-07b`)**:
   - Cero strings visibles hardcodeados en HTML o TS (incluidos `placeholder`, `title`, `alt`, `aria-label` y mensajes de error).
   - MVP publicado únicamente en español (`/frontend/src/assets/i18n/es.json`), respetando preferencia de idioma del usuario.
-- **Curso archivado (`RF-CUR-08`)**: al entrar a un curso en estado `archivado`, toda la UI se presenta en modo estrictamente solo lectura.
+- **Curso archivado (`RF-CUR-08`, `RF-CUR-09`)**: al entrar a un curso en estado `archivado`, toda la UI se presenta en modo estrictamente solo lectura.
 - **Encuestas y moderación (`RF-ENC-06`, `RF-ENC-07`)**: en comentarios extremos (1★/5★) rechazados por Moderador IA, mostrar solicitud de reescritura en pantalla sin botón de apelación para preservar el anonimato.
 - **Ranking en UI (`RF-RNK-06..09`)**: clicks sobre filas de otros alumnos no muestran identidad ni perfil oculto (solo top 3 / bottom 3 identificados y cortes P90/P10 anónimos).
 
@@ -44,7 +44,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 ## Criterios de aceptación
 
 ### Fase F0
-- [ ] **F0.4** (`RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b`): Shell Angular compila, 0 textos hardcodeados en templates/TS, tokens de `docs/design.md` aplicados y `DesktopOnlyGuard` renderiza el aviso explícito en viewport `< 1024px`.
+- [x] **F0.4** (`RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b`): Shell Angular compila, 0 textos hardcodeados en templates/TS, tokens de `docs/design.md` aplicados y `DesktopOnlyGuard` renderiza el aviso explícito en viewport `< 1024px`.
 
 ### Fase F1
 - [ ] **F1.7** (`RF-NFR-05..07`, `RF-DES-01..08`): Vistas operables de Auth + 2FA TOTP + T&C, panel `PAR-01..18`, padrón de curso, roadmap lineal y workspace Monaco conectado a Judge0.
@@ -59,7 +59,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 - [ ] **F4.4** (`RF-NFR-05..07b`, `RF-ENC-01..13`, `RF-NOT-01..05`): Modal CSAT bloqueando nota final hasta responder/declinar, dashboard KPIs docente/admin y campana SSE operativa en móvil y escritorio.
 
 ### Fase F5
-- [ ] **F5.1**..**F5.6** (`RF-TUR-01..05`, `RF-CUR-03..07`, `RF-INT-01..03`, `RF-ENC-07`, `RF-IA-16..18`, `RF-CHT-01..14`): Guided Tour interactivo + canje, editor gráfico `@foblex/flow`, tienda directa/equipamiento, reescritura moderada en encuestas, bandeja auditoría 10% y chat WebSocket (sin adjuntos, operable en móvil).
+- [ ] **F5.1**..**F5.6** (`RF-TUR-01..05`, `RF-CUR-04..07`, `RF-INT-01..03`, `RF-ENC-07`, `RF-IA-16..18`, `RF-CHT-01..14`): Guided Tour interactivo + canje, editor gráfico `@foblex/flow`, tienda directa/equipamiento, reescritura moderada en encuestas, bandeja auditoría 10% y chat WebSocket (sin adjuntos, operable en móvil).
 
 ### Fase F6
-- [ ] **F6.1**..**F6.4** (`RF-INT-04..06`, `RF-CHT-13..14`, `RF-DES-05`, `RF-CUR-09`, `RF-EXA-01`): Vista móvil de subastas, menciones `@agente` en chat, desafíos LLM personalizados, catálogo de roadmaps compartidos y Modo Examen con temporizador.
+- [ ] **F6.1**..**F6.4** (`RF-INT-04..06`, `RF-CHT-05`, `RF-DES-05`, `RF-CUR-03`, `RF-EXA-01`): Vista móvil de subastas, menciones `@agente` en chat, desafíos LLM personalizados, catálogo de roadmaps compartidos y Modo Examen con temporizador.

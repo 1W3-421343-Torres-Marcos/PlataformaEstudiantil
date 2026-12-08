@@ -1,0 +1,92 @@
+{
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "codepath.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "codepath.retry",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "codepath.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "skeleton.health.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "codepath.dlx",
+        "x-dead-letter-routing-key": "skeleton.health.dlq"
+      }
+    },
+    {
+      "name": "skeleton.health.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "codepath.events",
+        "x-dead-letter-routing-key": "skeleton.health"
+      }
+    },
+    {
+      "name": "skeleton.health.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "codepath.events",
+      "vhost": "/",
+      "destination": "skeleton.health.queue",
+      "destination_type": "queue",
+      "routing_key": "skeleton.health",
+      "arguments": {}
+    },
+    {
+      "source": "codepath.retry",
+      "vhost": "/",
+      "destination": "skeleton.health.retry",
+      "destination_type": "queue",
+      "routing_key": "skeleton.health",
+      "arguments": {}
+    },
+    {
+      "source": "codepath.dlx",
+      "vhost": "/",
+      "destination": "skeleton.health.dlq",
+      "destination_type": "queue",
+      "routing_key": "skeleton.health.dlq",
+      "arguments": {}
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+openapi: 3.1.0
+info:
+  title: CodePath API Gateway
+  version: 0.1.0
+  description: >
+    Contrato de borde HTTP/REST para Spring Cloud Gateway. Valida JWT RS256 (par RSA local en F0,
+    conmutando a JWKS de ms-iam-config en F1.2), aplica rate-limiting en Redis, limpia headers internos
+    spoofeables (X-User-Id, X-User-Role, X-Gateway-Secret) y propaga X-Correlation-Id.
+  license:
+    name: MIT
+    identifier: MIT
+  x-rf-ids:
+    - RF-NFR-02
+    - RF-NFR-04
+
+servers:
+  - url: /
+    description: API Gateway (relativo al host actual)
+
+tags:
+  - name: Health
+    description: Salud de borde y conectividad Redis
+  - name: Gateway
+    description: Verificación de JWT RS256, CORS y sanitización anti-spoofing
+
+paths:
+  /actuator/health:
+    get:
+      operationId: getActuatorHealth
+      summary: Estado de salud del Gateway
+      description: Expone estado UP/DOWN del Gateway; detalles de Redis visibles solo en perfil dev.
+      tags: [Health]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Gateway operativo
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/CorrelationIdResponseHeader"
+          content:
+            application/vnd.spring-boot.actuator.v3+json:
+              schema:
+                $ref: "#/components/schemas/ActuatorHealthResponse"
+        "429":
+          description: Límite de tasa excedido en Redis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Servicio degradado o sin conectividad Redis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/gateway/health:
+    get:
+      operationId: getGatewayPublicHealth
+      summary: Ping público del Gateway
+      description: Endpoint público de verificación de borde y propagación de X-Correlation-Id.
+      tags: [Gateway]
+      x-rf-ids: [RF-NFR-02]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Borde operativo
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/CorrelationIdResponseHeader"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GatewayHealthResponse"
+        "429":
+          description: Límite de tasa excedido en Redis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/gateway/ping-auth:
+    get:
+      operationId: pingAuthenticatedGateway
+      summary: Verificación de JWT RS256 y sanitización de headers
+      description: >
+        Requiere token Bearer RS256 válido. Confirma extracción de sub/role y eliminación previa
+        de headers internos spoofeables (X-User-Id, X-User-Role, X-Gateway-Secret).
+      tags: [Gateway]
+      x-rf-ids: [RF-NFR-02]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationIdHeader"
+      responses:
+        "200":
+          description: Token RS256 validado
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/CorrelationIdResponseHeader"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PingAuthResponse"
+        "401":
+          description: Token JWT ausente, expirado o inválido
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/CorrelationIdResponseHeader"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Permisos insuficientes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT RS256 firmado por par RSA local (F0) o JWKS de ms-iam-config (F1.2+).
+
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Identificador de trazabilidad distribuida (UUID generado si no se envía).
+      schema:
+        type: string
+        maxLength: 64
+
+  headers:
+    CorrelationIdResponseHeader:
+      description: Identificador de correlación propagado en respuesta y logs JSON.
+      schema:
+        type: string
+
+  schemas:
+    ActuatorHealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: UP
+        components:
+          type: object
+          additionalProperties: true
+
+    GatewayHealthResponse:
+      type: object
+      required: [status, service, correlationId]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: codepath-gateway
+        correlationId:
+          type: string
+
+    PingAuthResponse:
+      type: object
+      required: [status, userId, role, correlationId, spoofedHeaderPresent]
+      properties:
+        status:
+          type: string
+          example: AUTHENTICATED
+        userId:
+          type: string
+          example: dev-admin-1
+        role:
+          type: string
+          enum: [ADMIN, PROFESOR, ALUMNO]
+        correlationId:
+          type: string
+        spoofedHeaderPresent:
+          type: boolean
+          example: false
+
+    ErrorResponse:
+      type: object
+      required: [status, error, message, correlationId, timestamp]
+      properties:
+        status:
+          type: integer
+          example: 401
+        error:
+          type: string
+          example: UNAUTHORIZED
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

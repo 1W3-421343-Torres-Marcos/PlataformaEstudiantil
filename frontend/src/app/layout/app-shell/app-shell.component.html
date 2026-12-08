@@ -1,0 +1,102 @@
+<div class="flex min-h-screen bg-app text-ink-primary">
+  <aside
+    class="flex flex-col border-r border-border bg-panel transition-all duration-200"
+    [class.w-64]="!sidebarCollapsed()"
+    [class.w-16]="sidebarCollapsed()"
+  >
+    <div class="flex h-16 items-center justify-between border-b border-border px-4">
+      @if (!sidebarCollapsed()) {
+        <img
+          src="/assets/brand/logo-full.svg"
+          [alt]="'brand.logoAlt' | translate"
+          class="h-8 w-auto"
+        />
+      } @else {
+        <img
+          src="/assets/brand/logo-mark.svg"
+          [alt]="'brand.logoAlt' | translate"
+          class="h-8 w-8"
+        />
+      }
+    </div>
+
+    <nav class="flex-1 space-y-1 p-3">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+        class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+      >
+        <lucide-icon [img]="DashboardIcon" [size]="18" [strokeWidth]="1.75" />
+        @if (!sidebarCollapsed()) {
+          <span>{{ 'nav.dashboard' | translate }}</span>
+        }
+      </a>
+
+      <a
+        routerLink="/workspace"
+        routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+        class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+      >
+        <span class="flex items-center gap-3">
+          <lucide-icon [img]="CodeIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.workspace' | translate }}</span>
+          }
+        </span>
+        @if (!sidebarCollapsed()) {
+          <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+            {{ 'nav.desktopOnlyBadge' | translate }}
+          </span>
+        }
+      </a>
+    </nav>
+  </aside>
+
+  <div class="flex flex-1 flex-col">
+    <header class="flex h-16 items-center justify-between border-b border-border bg-panel px-4">
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          [attr.aria-label]="'nav.menuToggleAria' | translate"
+          class="rounded-lg border border-border bg-elevated p-2 text-ink-secondary hover:text-ink-primary"
+        >
+          <lucide-icon [img]="MenuIcon" [size]="18" [strokeWidth]="1.75" />
+        </button>
+        <div class="hidden sm:flex items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs">
+          <span class="text-ink-muted">{{ 'topbar.courseSelectorLabel' | translate }}</span>
+          <span class="font-medium text-ink-primary">{{ 'topbar.coursePlaceholder' | translate }}</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="hidden md:flex items-center gap-2 text-xs font-mono">
+          <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-xp">
+            <lucide-icon [img]="XpIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ 'topbar.xpLabel' | translate }}</span>
+          </span>
+          <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-coins">
+            <lucide-icon [img]="CoinsIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ 'topbar.coinsLabel' | translate }}</span>
+          </span>
+          <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-lives">
+            <lucide-icon [img]="HeartIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ 'topbar.livesLabel' | translate }}</span>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          [attr.aria-label]="'topbar.notificationsAria' | translate"
+          class="rounded-lg border border-border bg-elevated p-2 text-ink-secondary hover:text-ink-primary"
+        >
+          <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.75" />
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 md:p-6">
+      <router-outlet />
+    </main>
+  </div>
+</div>

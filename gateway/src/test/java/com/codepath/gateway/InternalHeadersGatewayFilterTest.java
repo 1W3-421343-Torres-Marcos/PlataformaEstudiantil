@@ -1,0 +1,49 @@
+package com.codepath.gateway;
+
+import com.codepath.gateway.filter.AntiSpoofingHeadersFilter;
+import com.codepath.gateway.filter.InternalHeadersGatewayFilter;
+import com.nimbusds.jwt.SignedJWT;
+import org.junit.jupiter.api.Test;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class InternalHeadersGatewayFilterTest {
+
+    @Test
+    void injectsVerifiedUserHeadersAndGatewaySecret() throws Exception {
+        String raw = TestJwtSupport.signToken("prof-7", "PROFESOR");
+        SignedJWT parsed = SignedJWT.parse(raw);
+        Jwt jwt = Jwt.withTokenValue(raw)
+                .header("alg", "RS256")
+                .subject(parsed.getJWTClaimsSet().getSubject())
+                .claim("role", parsed.getJWTClaimsSet().getStringClaim("role"))
+                .build();
+
+        InternalHeadersGatewayFilter filter = new InternalHeadersGatewayFilter("secret-xyz");
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/academic/courses").build());
+        AtomicReference<ServerHttpRequest> captured = new AtomicReference<>();
+        GatewayFilterChain chain = ex -> {
+            captured.set(ex.getRequest());
+            return Mono.empty();
+        };
+
+        StepVerifier.create(filter.filter(exchange, chain)
+                        .contextWrite(ReactiveSecurityContextHolder.withAuthentication(new JwtAuthenticationToken(jwt))))
+                .verifyComplete();
+
+        assertEquals("prof-7", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ID));
+        assertEquals("PROFESOR", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ROLE));
+        assertEquals("secret-xyz", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET));
+    }
+}

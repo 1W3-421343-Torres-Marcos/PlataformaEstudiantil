@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-app: #0B1020;
+  --bg-panel: #131A2E;
+  --bg-elevated: #1B2440;
+  --border-default: #273252;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --brand-primary: #6366F1;
+  --brand-secondary: #06B6D4;
+  --gamif-xp: #8B5CF6;
+  --gamif-coins: #F59E0B;
+  --gamif-lives: #EF4444;
+  --gamif-badge: #14B8A6;
+  --rank-p90: #22C55E;
+  --rank-neutral: #64748B;
+  --rank-p10: #F43F5E;
+  --info: #38BDF8;
+  --warn: #F59E0B;
+  --error: #EF4444;
+}
+
+html,
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100%;
+}

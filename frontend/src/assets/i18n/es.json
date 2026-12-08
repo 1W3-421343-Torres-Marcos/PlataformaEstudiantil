@@ -1,0 +1,47 @@
+{
+  "brand": {
+    "name": "CodePath",
+    "logoAlt": "Logotipo de CodePath"
+  },
+  "nav": {
+    "menuToggleAria": "Alternar menú lateral",
+    "dashboard": "Inicio y estado",
+    "workspace": "Espacio de trabajo (IDE)",
+    "desktopOnlyBadge": "Solo escritorio"
+  },
+  "topbar": {
+    "courseSelectorLabel": "Curso activo",
+    "coursePlaceholder": "Sin curso seleccionado",
+    "xpLabel": "XP",
+    "coinsLabel": "Monedas",
+    "livesLabel": "Vidas",
+    "notificationsAria": "Notificaciones"
+  },
+  "dashboard": {
+    "title": "Estado de la plataforma",
+    "subtitle": "Esqueleto de verificación extremo a extremo contra el API Gateway.",
+    "refreshAction": "Consultar salud del Gateway",
+    "checking": "Consultando...",
+    "gatewayStatusLabel": "Estado Gateway",
+    "redisStatusLabel": "Conectividad Redis",
+    "correlationIdLabel": "X-Correlation-Id",
+    "statusUp": "Operativo (UP)",
+    "statusPending": "Sin consultar",
+    "statusError": "No disponible",
+    "errorDetail": "No se pudo contactar al API Gateway en este entorno.",
+    "viewportLabel": "Modo de pantalla actual",
+    "viewportDesktop": "Escritorio (>= 1024px)",
+    "viewportMobile": "Móvil / Tablet (< 1024px)"
+  },
+  "workspace": {
+    "title": "Espacio de trabajo de escritorio",
+    "subtitle": "Sección reservada para IDE Monaco, editor de roadmaps y gestión académica.",
+    "badge": "Habilitado en escritorio"
+  },
+  "desktopOnly": {
+    "title": "Sección exclusiva de escritorio",
+    "message": "Esta sección requiere una computadora",
+    "detail": "Para usar el IDE, resolver desafíos, completar encuestas o administrar cursos y roadmaps necesitas una pantalla de escritorio (>= 1024px). En móvil puedes consultar tu perfil, ranking, notificaciones, chat y subastas.",
+    "backToDashboard": "Volver al inicio"
+  }
+}
