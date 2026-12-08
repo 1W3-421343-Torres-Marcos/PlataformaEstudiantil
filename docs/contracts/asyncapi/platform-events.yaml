@@ -1,0 +1,327 @@
+asyncapi: "2.6.0"
+info:
+  title: CodePath Platform Events
+  version: 0.1.0
+  description: >
+    Contrato asincrónico maestro sobre RabbitMQ 3.13 (vhost /). Define Topic Exchanges
+    (codepath.events, codepath.retry, codepath.dlx), política de reintentos con backoff exponencial
+    (5s / 30s / 120s), Dead Letter Queues (*.dlq) y el envelope estándar con event_id UUID para
+    garantizar idempotencia obligatoria en consumidores.
+  license:
+    name: MIT
+  contact:
+    name: CodePath Architecture
+    url: https://github.com/1W3-421343-Torres-Marcos/PlataformaEstudiantil
+    email: architecture@codepath.local
+  x-rf-ids:
+    - RF-NFR-04
+  x-topology:
+    exchanges:
+      events: codepath.events
+      retry: codepath.retry
+      dlx: codepath.dlx
+    backoffSeconds: [5, 30, 120]
+    maxAttempts: 3
+
+tags:
+  - name: skeleton
+    description: Eventos base de verificación de topología en F0
+  - name: config
+    description: Eventos de invalidación de parámetros globales PAR-01..18
+  - name: academic
+    description: Eventos del ciclo académico y desafíos
+  - name: ai
+    description: Eventos de evaluación e incidentes IA
+
+servers:
+  rabbitmq-local:
+    url: localhost:5672
+    protocol: amqp
+    description: Broker RabbitMQ 3.13 en Docker Compose (vhost /)
+
+defaultContentType: application/json
+
+channels:
+  skeleton.health:
+    description: Canal skeleton para verificación de topología RabbitMQ en F0.
+    x-rf-ids: [RF-NFR-04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        queue:
+          name: skeleton.health.queue
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+    publish:
+      operationId: publishSkeletonHealth
+      summary: Publica evento de comprobación skeleton.health
+      description: Emite un evento de prueba hacia codepath.events con routing key skeleton.health.
+      tags:
+        - name: skeleton
+      message:
+        $ref: "#/components/messages/SkeletonHealthMessage"
+    subscribe:
+      operationId: consumeSkeletonHealth
+      summary: Consume skeleton.health de forma idempotente por event_id
+      description: Procesa mensajes de skeleton.health verificando idempotencia por event_id y derivando fallos a retry/DLQ.
+      tags:
+        - name: skeleton
+      message:
+        $ref: "#/components/messages/SkeletonHealthMessage"
+
+  config.parameter.updated:
+    description: Invalidación de caché Redis tras modificación de parámetro PAR-01..18 por ADMIN.
+    x-rf-ids: [RF-CFG-01, PAR-01..18]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishConfigParameterUpdated
+      summary: Emitido por ms-iam-config al actualizar un PAR-* (vigencia hacia adelante)
+      description: Notifica la actualización de un parámetro global PAR-01..18 para invalidar caché Redis sin recálculo retroactivo.
+      tags:
+        - name: config
+      message:
+        $ref: "#/components/messages/ConfigParameterUpdatedMessage"
+
+  challenge.completed:
+    description: Dispara acreditación Ledger de XP, monedas y progreso en ms-gamification.
+    x-rf-ids: [RF-DES-01..08, RF-REC-01..04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChallengeCompleted
+      summary: Emitido por ms-academic al aprobar un desafío
+      description: Publica la aprobación de un desafío práctico o teórico para acreditar XP y monedas en ms-gamification.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/ChallengeCompletedMessage"
+
+  course.archived:
+    description: Dispara purga física de chat_social (preservando reportados ±1) y base de retención 5 años.
+    x-rf-ids: [RF-CUR-08, RF-CHT-08, PAR-16]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseArchived
+      summary: Emitido por ms-academic tras cerrar y archivar un curso
+      description: Señaliza el archivo de un curso para purga física de chat_social e inicio del plazo de retención PAR-16.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseArchivedMessage"
+
+  ai.evaluation.completed:
+    description: Aplica modificador PAR-05 (±20% XP) en ms-gamification tras evaluación o cola diferida.
+    x-rf-ids: [RF-IA-12..18, RF-IA-34, PAR-05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiEvaluationCompleted
+      summary: Emitido por ms-ai al finalizar evaluación separada de transcripción
+      description: Publica el resultado de la rúbrica de IA (y su modificador PAR-05) para acreditación en ms-gamification.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiEvaluationCompletedMessage"
+
+components:
+  messages:
+    SkeletonHealthMessage:
+      name: SkeletonHealthMessage
+      title: SkeletonHealthEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/SkeletonHealthPayload"
+
+    ConfigParameterUpdatedMessage:
+      name: ConfigParameterUpdatedMessage
+      title: ConfigParameterUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ConfigParameterUpdatedPayload"
+
+    ChallengeCompletedMessage:
+      name: ChallengeCompletedMessage
+      title: ChallengeCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChallengeCompletedPayload"
+
+    CourseArchivedMessage:
+      name: CourseArchivedMessage
+      title: CourseArchivedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseArchivedPayload"
+
+    AiEvaluationCompletedMessage:
+      name: AiEvaluationCompletedMessage
+      title: AiEvaluationCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiEvaluationCompletedPayload"
+
+  schemas:
+    EventEnvelope:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - schema_version
+        - occurred_at
+        - correlation_id
+        - producer
+        - payload
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          description: Identificador único obligatorio para idempotencia del consumidor.
+        event_type:
+          type: string
+          example: skeleton.health
+        schema_version:
+          type: string
+          example: "1.0"
+        occurred_at:
+          type: string
+          format: date-time
+        correlation_id:
+          type: string
+        producer:
+          type: string
+          example: ms-academic
+        payload:
+          type: object
+
+    SkeletonHealthPayload:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: UP
+
+    ConfigParameterUpdatedPayload:
+      type: object
+      required: [parameter_code, new_value, updated_by]
+      properties:
+        parameter_code:
+          type: string
+          example: PAR-01
+        new_value:
+          type: string
+        updated_by:
+          type: string
+
+    ChallengeCompletedPayload:
+      type: object
+      required: [course_id, user_id, challenge_id, difficulty, mandatory, is_llm_generated]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        difficulty:
+          type: string
+          enum: [BASICO, MEDIO, AVANZADO]
+        mandatory:
+          type: boolean
+        is_llm_generated:
+          type: boolean
+
+    CourseArchivedPayload:
+      type: object
+      required: [course_id, archived_at]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        archived_at:
+          type: string
+          format: date-time
+
+    AiEvaluationCompletedPayload:
+      type: object
+      required: [submission_id, course_id, user_id, modifier_pct, model_id, model_version, rubric_version]
+      properties:
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        modifier_pct:
+          type: number
+        model_id:
+          type: string
+        model_version:
+          type: string
+        rubric_version:
+          type: string

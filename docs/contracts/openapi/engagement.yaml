@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: CodePath ms-engagement API
+  version: 0.1.0
+  description: >
+    Contrato base de encuestas CSAT estructuralmente anónimas (db_engagement + db_surveys_anon),
+    KPIs 01-07, notificaciones SSE/email y chat interno WebSocket (chat_social / chat_academic).
+    Endpoints funcionales se incorporan en F4-F5.
+  license:
+    name: MIT
+    identifier: MIT
+  x-rf-ids:
+    - RF-ENC-01..13
+    - KPI-01..07
+    - RF-NOT-01..05
+    - RF-USR-05i
+    - RF-CHT-01..14
+    - PAR-16
+    - PAR-18
+
+servers:
+  - url: /api/v1/engagement
+    description: Vía API Gateway
+
+tags:
+  - name: Health
+    description: Salud del microservicio ms-engagement
+
+paths:
+  /health:
+    get:
+      operationId: getEngagementHealth
+      summary: Estado de salud de ms-engagement
+      description: Verifica disponibilidad del servicio y conectividad a db_engagement/db_surveys_anon.
+      tags: [Health]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: ms-engagement
+
+    ErrorResponse:
+      type: object
+      required: [status, error, message, correlationId, timestamp]
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

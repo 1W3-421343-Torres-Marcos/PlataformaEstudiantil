@@ -1,0 +1,93 @@
+openapi: 3.1.0
+info:
+  title: CodePath ms-iam-config API
+  version: 0.1.0
+  description: >
+    Contrato base de identidad, roles planos (ADMIN/PROFESOR/ALUMNO), 2FA TOTP obligatorio,
+    parámetros globales PAR-01..18, auditoría y retención (db_iam + Redis). Endpoints funcionales
+    se incorporan en F1.1-F1.3.
+  license:
+    name: MIT
+    identifier: MIT
+  x-rf-ids:
+    - RF-ROL-01..06
+    - RF-USR-01..08
+    - RF-CFG-01..06
+    - PAR-01..18
+    - RF-NFR-01
+    - RF-NFR-02
+    - RF-NFR-07
+    - RF-NFR-09
+    - RF-NFR-10
+
+servers:
+  - url: /api/v1/iam
+    description: Vía API Gateway
+
+tags:
+  - name: Health
+    description: Salud del microservicio ms-iam-config
+
+paths:
+  /health:
+    get:
+      operationId: getIamHealth
+      summary: Estado de salud de ms-iam-config
+      description: Verifica disponibilidad del servicio y conectividad a db_iam/Redis.
+      tags: [Health]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: ms-iam-config
+
+    ErrorResponse:
+      type: object
+      required: [status, error, message, correlationId, timestamp]
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

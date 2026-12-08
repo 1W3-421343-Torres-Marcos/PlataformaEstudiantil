@@ -1,0 +1,93 @@
+openapi: 3.1.0
+info:
+  title: CodePath ms-academic API
+  version: 0.1.0
+  description: >
+    Contrato base de padrón/admisión, Guided Tour, cursos/roadmaps, desafíos, pool de recuperación,
+    Modo Examen y sandbox Judge0 (db_academic). Endpoints funcionales se incorporan en F1.4-F1.6.
+  license:
+    name: MIT
+    identifier: MIT
+  x-rf-ids:
+    - RF-USR-05b..05i
+    - RF-TUR-01..05
+    - RF-CUR-01..09
+    - RF-DES-01..08
+    - RF-REC-04
+    - RF-REC-06
+    - RF-EXA-01
+    - PAR-02
+    - PAR-08
+    - PAR-13
+
+servers:
+  - url: /api/v1/academic
+    description: Vía API Gateway
+
+tags:
+  - name: Health
+    description: Salud del microservicio ms-academic
+
+paths:
+  /health:
+    get:
+      operationId: getAcademicHealth
+      summary: Estado de salud de ms-academic
+      description: Verifica disponibilidad del servicio y conectividad a db_academic.
+      tags: [Health]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: ms-academic
+
+    ErrorResponse:
+      type: object
+      required: [status, error, message, correlationId, timestamp]
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
