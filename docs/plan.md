@@ -4,8 +4,8 @@
 
 - **Fase activa**: `F0 — Infraestructura Base y Walking Skeleton`
 - **Rama actual**: `develop`
-- **Último paso completado**: `F0.1 — Docker Compose maestro, aislamiento de BDs y perfil sandbox`
-- **Próximo paso exacto**: `F0.2 — Crear API Gateway (Spring Cloud Gateway)`
+- **Último paso completado**: `F0.2 — API Gateway (Spring Cloud Gateway, JWT RS256 local, Rate Limit Redis, Context Propagation)`
+- **Próximo paso exacto**: `F0.3 — Definir contratos base OpenAPI/AsyncAPI y ADRs iniciales`
 - **Bloqueos / Deuda técnica**: `Judge0 1.13.1 isolate requiere cgroup v1 en WSL2 (reportó falta de /sys/fs/cgroup/memory/box-1 al ejecutar submission; atender antes de F1.6)`
 
 ## Resumen de fases
@@ -14,7 +14,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 
 | ID de fase | Nombre | Estado | % de avance |
 | :--- | :--- | :---: | :---: |
-| F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [~] | 20% |
+| F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [~] | 40% |
 | F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [ ] | 0% |
 | F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [ ] | 0% |
 | F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
@@ -29,7 +29,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 *Objetivo usable*: Entorno contenerizado completo levantando healthy, API Gateway validando borde, contratos base listos y shell Angular compilando con i18n y `DesktopOnlyGuard`.
 
 - [x] **F0.1** — Configurar `.env.example`, ajustar `.gitignore` si aplica y crear Docker Compose maestro (Postgres 6 BDs + `pgvector`, MongoDB, Redis, RabbitMQ, Mailpit, y Judge0 bajo `profiles: ["sandbox"]`) | Módulos/archivos: `platform-infra`, `/infra`, `.gitignore`, `.env.example` | IDs: `RF-NFR-01`, `RF-NFR-04` | Hecho: Contenedores base healthy, 6 BDs con usuarios aislados y Judge0 validado con `--profile sandbox` antes de apagarse hasta F1.6.
-- [ ] **F0.2** — Crear API Gateway (Spring Cloud Gateway) con validación JWT RS256 (par RSA local de prueba preparado para JWKS de `ms-iam-config` en F1.2), rate-limiting Redis, CORS, `X-Correlation-Id` y headers internos | Módulos/archivos: `platform-infra`, `/gateway` | IDs: `RF-NFR-02` | Hecho: Gateway rutea, rechaza JWT inválido (401), valida `200` con RSA local, aplica rate-limit y propaga `X-Correlation-Id`.
+- [x] **F0.2** — Crear API Gateway (Spring Cloud Gateway) con validación JWT RS256 (par RSA local de prueba preparado para JWKS de `ms-iam-config` en F1.2), rate-limiting Redis, CORS, `X-Correlation-Id` y headers internos | Módulos/archivos: `platform-infra`, `/gateway` | IDs: `RF-NFR-02` | Hecho: Gateway rutea, rechaza JWT inválido (401), valida `200` con RSA local, aplica rate-limit y propaga `X-Correlation-Id`.
 - [ ] **F0.3** — Definir contratos base OpenAPI/AsyncAPI (topología RabbitMQ: Topic Exchange, retries backoff, DLQ, `event_id`) y ADRs iniciales (`ADR-001`..`ADR-003`) | Módulos/archivos: `platform-infra`, `/docs/contracts`, `/docs/adr` | IDs: `RF-NFR-04` | Hecho: Especificaciones OpenAPI/AsyncAPI válidas por linter y ADRs revisados.
 - [ ] **F0.4** — Crear shell Angular + Tailwind CSS + `ngx-translate` (`es.json` sin literales embebidos) + `DesktopOnlyGuard` + layout base | Módulos/archivos: `frontend-shell`, `/frontend`, `docs/design.md` | IDs: `RF-NFR-05`, `RF-NFR-06`, `RF-NFR-07`, `RF-NFR-07b` | Hecho: App compila, 0 literales hardcodeados y `DesktopOnlyGuard` muestra aviso explícito en viewport móvil.
 - [ ] **F0.5** — Ejecutar prueba Walking Skeleton end-to-end (`Frontend → Gateway → /actuator/health` con conectividad Redis) verificando `X-Correlation-Id` en logs y headers, y crear `CHANGELOG.md` inicial | Módulos/archivos: `platform-infra`, `frontend-shell`, `CHANGELOG.md` | IDs: `RF-NFR-02`, `RF-NFR-04` | Hecho: Smoke test verde (`Frontend → Gateway → /actuator/health` + Redis `UP`) sin microservicios vacíos y con `X-Correlation-Id` en logs y headers.
@@ -107,3 +107,4 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-07 | Doc-0 | Estructura de carpetas del monorepo, `.gitignore` y documentación modular base (`AGENTS.md`, `docs/readme.md`, `docs/plan.md`, `docs/design.md`, 7 `SKILL.md`) cubriendo trazabilidad `RF-*`, `PAR-01..18` y `KPI-01..07` | Verificación de estructura, frontmatter YAML, checkboxes y límite `< 6 KB` de `AGENTS.md` | `main → develop` (commit inicial) | `F0.1` |
 | 2026-12-07 | F0.1 | `.gitattributes` (LF), `.env.example`, `/infra/docker-compose.yml` maestro (Postgres 6 BDs aisladas + `pgvector`, MongoDB aislado, Redis, RabbitMQ Topic/retry/DLQ, Mailpit y Judge0 `1.13.1` bajo `profiles: ["sandbox"]`), scripts init (`init-databases.sh`, `init-mongo.js`, `init-definitions.sh`) y `/infra/scripts/verify-infra.ps1` | `verify-infra.ps1` → `[PASS]` (9/9 healthy con `--profile sandbox`, aislamiento Postgres/Mongo probado, Redis `PONG`, RabbitMQ exchanges/colas, Mailpit `v1.34.1`, Judge0 `/about` `1.13.1`, perfil `sandbox` detenido dejando 5 base healthy) | `infra/F0.1-docker-compose-base → develop` | `F0.2` |
+| 2026-12-08 | F0.2 | API Gateway (`/gateway`: Spring Cloud Gateway + Java 21, JWT RS256 dual con RSA local y switch JWKS para F1.2, `CorrelationIdFilter` + Micrometer `ContextRegistry` `ThreadLocalAccessor`, `AntiSpoofingHeadersFilter`, `InternalHeadersGatewayFilter`, CORS, RateLimiter Redis, logs JSON, `/actuator/health` con `show-details=never` / `always` en `dev`, `Dockerfile`) y `/infra/scripts/gen-dev-keys.ps1` | `mvn test` → `9/9` en verde (`GatewaySecurityAndHeadersTest`, `GatewayDevProfileHealthTest`, `InternalHeadersGatewayFilterTest`, `RateLimitKeyResolverTest`) + prueba en vivo (`ACTUATOR_STATUS=UP`, `REDIS_STATUS=UP`, `401` sin JWT, `200` con RSA local, `X-Correlation-Id` en header y log JSON) | `feat/F0.2-api-gateway → develop` | `F0.3` |
