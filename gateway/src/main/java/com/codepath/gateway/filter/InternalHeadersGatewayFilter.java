@@ -37,12 +37,19 @@ public class InternalHeadersGatewayFilter implements GlobalFilter, Ordered {
                 .map(auth -> {
                     String userId = auth.getToken().getSubject();
                     String role = auth.getToken().getClaimAsString("role");
-                    ServerHttpRequest mutated = exchange.getRequest().mutate()
+                    String email = auth.getToken().getClaimAsString("email");
+                    String legajo = auth.getToken().getClaimAsString("legajo");
+                    ServerHttpRequest.Builder reqBuilder = exchange.getRequest().mutate()
                             .header(AntiSpoofingHeadersFilter.HEADER_USER_ID, userId != null ? userId : "")
                             .header(AntiSpoofingHeadersFilter.HEADER_USER_ROLE, role != null ? role : "")
-                            .header(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET, internalSecret)
-                            .build();
-                    return exchange.mutate().request(mutated).build();
+                            .header(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET, internalSecret);
+                    if (email != null) {
+                        reqBuilder.header(AntiSpoofingHeadersFilter.HEADER_USER_EMAIL, email);
+                    }
+                    if (legajo != null) {
+                        reqBuilder.header(AntiSpoofingHeadersFilter.HEADER_USER_LEGAJO, legajo);
+                    }
+                    return exchange.mutate().request(reqBuilder.build()).build();
                 })
                 .defaultIfEmpty(exchange)
                 .flatMap(chain::filter);

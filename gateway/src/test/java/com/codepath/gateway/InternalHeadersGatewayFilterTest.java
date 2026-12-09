@@ -28,6 +28,8 @@ class InternalHeadersGatewayFilterTest {
                 .header("alg", "RS256")
                 .subject(parsed.getJWTClaimsSet().getSubject())
                 .claim("role", parsed.getJWTClaimsSet().getStringClaim("role"))
+                .claim("email", "prof7@codepath.edu.ar")
+                .claim("legajo", "PROF-007")
                 .build();
 
         InternalHeadersGatewayFilter filter = new InternalHeadersGatewayFilter("secret-xyz");
@@ -44,6 +46,8 @@ class InternalHeadersGatewayFilterTest {
 
         assertEquals("prof-7", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ID));
         assertEquals("PROFESOR", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ROLE));
+        assertEquals("prof7@codepath.edu.ar", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_EMAIL));
+        assertEquals("PROF-007", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_LEGAJO));
         assertEquals("secret-xyz", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET));
     }
 }

@@ -20,6 +20,9 @@ public class IamEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(IamEventPublisher.class);
     public static final String ROUTING_ADMIN_SECURITY_ALERT = "admin.security.alert";
+    public static final String ROUTING_USER_ACTIVATION_REQUESTED = "user.activation.requested";
+    public static final String ROUTING_USER_ACTIVATED = "user.activated";
+    public static final String ROUTING_USER_REGISTERED = "user.registered";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -48,5 +51,41 @@ public class IamEventPublisher {
         rabbitTemplate.convertAndSend(eventsExchange, ROUTING_ADMIN_SECURITY_ALERT, envelope);
         log.warn("Alerta de seguridad publicada eventId={} alertType={} targetUsername={}",
                 envelope.event_id(), alertType, targetUsername);
+    }
+
+    public void publishUserActivationRequested(UUID userId, String email, String role, String activationUrl) {
+        publishUserEvent(ROUTING_USER_ACTIVATION_REQUESTED, Map.of(
+                "user_id", userId.toString(),
+                "email", email,
+                "role", role,
+                "activation_url", activationUrl
+        ));
+    }
+
+    public void publishUserActivated(UUID userId, String username, String email, String role, String legajo) {
+        publishUserEvent(ROUTING_USER_ACTIVATED, Map.of(
+                "user_id", userId.toString(),
+                "username", username,
+                "email", email,
+                "role", role,
+                "legajo", legajo != null ? legajo : ""
+        ));
+    }
+
+    public void publishUserRegistered(UUID userId, String username, String email, String role, String legajo) {
+        publishUserEvent(ROUTING_USER_REGISTERED, Map.of(
+                "user_id", userId.toString(),
+                "username", username,
+                "email", email,
+                "role", role,
+                "legajo", legajo != null ? legajo : ""
+        ));
+    }
+
+    private void publishUserEvent(String routingKey, Map<String, Object> payload) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        EventEnvelope envelope = EventEnvelope.of(routingKey, correlationId, payload);
+        rabbitTemplate.convertAndSend(eventsExchange, routingKey, envelope);
+        log.info("Evento IAM publicado routingKey={} eventId={}", routingKey, envelope.event_id());
     }
 }
