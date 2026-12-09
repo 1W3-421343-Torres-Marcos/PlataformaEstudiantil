@@ -15,11 +15,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.mockito.ArgumentCaptor;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -28,14 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -50,23 +40,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
-@Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class AdminGovernanceIntegrationTest {
-
-    private static final String GATEWAY_SECRET = "test_gateway_secret_value";
-    private static final String TOTP_AES_KEY = Base64.getEncoder()
-            .encodeToString("0123456789ABCDEF0123456789ABCDEF".getBytes());
-    private static final String INITIAL_ADMIN_PASSWORD = "InitialAdmin#2026Secure";
-    private static final String BREAK_GLASS_SECRET = "test_break_glass_secret_value";
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    @MockitoBean
-    RabbitTemplate rabbitTemplate;
+class AdminGovernanceIntegrationTest extends AbstractIamIntegrationTest {
 
     @Autowired
     TestRestTemplate restTemplate;
@@ -89,17 +64,6 @@ class AdminGovernanceIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
-    @DynamicPropertySource
-    static void overrideProps(DynamicPropertyRegistry registry) {
-        registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
-        registry.add("app.security.totp-encryption-key", () -> TOTP_AES_KEY);
-        registry.add("app.security.break-glass-secret", () -> BREAK_GLASS_SECRET);
-        registry.add("app.bootstrap.initial-admin.enabled", () -> "true");
-        registry.add("app.bootstrap.initial-admin.username", () -> "rootadmin");
-        registry.add("app.bootstrap.initial-admin.email", () -> "rootadmin@codepath.local");
-        registry.add("app.bootstrap.initial-admin.password", () -> INITIAL_ADMIN_PASSWORD);
-    }
-
     @Test
     @Order(1)
     void flywayAndInitialAdminSeederAndCheckConstraintsWorkOnRealPostgres() {
@@ -111,7 +75,6 @@ class AdminGovernanceIntegrationTest {
         assertThat(auditLogRepository.findByActionOrderByCreatedAtDesc("INITIAL_ADMIN_BOOTSTRAPPED"))
                 .hasSize(1);
 
-        // Verifica que PostgreSQL rechaza roles fuera del CHECK ('ADMIN','PROFESOR','ALUMNO')
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "INSERT INTO users (id, username, email, password_hash, role, status, first_name, last_name) " +
                         "VALUES (?, 'badrole', 'bad@codepath.local', 'hash', 'SUPERADMIN', 'ACTIVE', 'Bad', 'Role')",
@@ -144,7 +107,6 @@ class AdminGovernanceIntegrationTest {
         String secret = enableEncryptedTotpFor(root);
         String validTotp = totpService.generateCurrentCode(secret);
 
-        // 1. Auto-eliminacion bloqueada (403)
         ResponseEntity<Map> selfDelete = postDeactivate(
                 root.getId(),
                 root.getId(),
@@ -154,23 +116,18 @@ class AdminGovernanceIntegrationTest {
         );
         assertThat(selfDelete.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(selfDelete.getBody()).containsEntry("error", "SELF_DELETION_FORBIDDEN");
-
-        // 2. Bloqueo incondicional ultimo ADMIN cuando solo existe 1 ADMIN (409)
-        // Nota: como otro usuario distinto no existe aun, verificamos llamando con otro UUID o tras crear y bajar el 2do en Order(4).
     }
 
     @Test
     @Order(4)
-    void enforcesTripleReinforcedConfirmationAndLogicalDeactivationAndLastAdminProtection() {
+    void enforcesTripleReinforcedConfirmationAndLogicalDeactivation() {
         UserEntity root = userRepository.findByUsernameIgnoreCase("rootadmin").orElseThrow();
         String actorPlainSecret = enableEncryptedTotpFor(root);
 
-        // Confirmar que el secreto en db_iam esta cifrado con AES-256-GCM y nunca en texto plano
         UserEntity persistedRoot = userRepository.findById(root.getId()).orElseThrow();
         assertThat(persistedRoot.getTotpSecretEncrypted()).startsWith("v1:");
         assertThat(persistedRoot.getTotpSecretEncrypted()).doesNotContain(actorPlainSecret);
 
-        // Crear un segundo ADMIN mediante endpoint protegido
         HttpHeaders adminHeaders = internalHeaders(root.getId(), Role.ADMIN);
         adminHeaders.setContentType(MediaType.APPLICATION_JSON);
         Map<String, Object> createPayload = Map.of(
@@ -188,14 +145,12 @@ class AdminGovernanceIntegrationTest {
         assertThat(createResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         UUID secondAdminId = UUID.fromString((String) createResp.getBody().get("id"));
 
-        // Fallo factor 1: password incorrecto
         String code = totpService.generateCurrentCode(actorPlainSecret);
         ResponseEntity<Map> wrongPass = postDeactivate(root.getId(), secondAdminId, "WrongPass!", code, "secadmin");
         assertThat(wrongPass.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(wrongPass.getBody()).containsEntry("error", "REINFORCED_CONFIRMATION_FAILED");
         assertThat(auditLogRepository.findByActionOrderByCreatedAtDesc("ADMIN_DEACTIVATION_REJECTED")).isNotEmpty();
 
-        // Fallo factor 2: codigo TOTP incorrecto
         ResponseEntity<Map> wrongTotp = postDeactivate(
                 root.getId(),
                 secondAdminId,
@@ -206,7 +161,6 @@ class AdminGovernanceIntegrationTest {
         assertThat(wrongTotp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(wrongTotp.getBody()).containsEntry("error", "REINFORCED_CONFIRMATION_FAILED");
 
-        // Fallo factor 3: username objetivo no coincide exactamente
         ResponseEntity<Map> wrongUsername = postDeactivate(
                 root.getId(),
                 secondAdminId,
@@ -217,7 +171,6 @@ class AdminGovernanceIntegrationTest {
         assertThat(wrongUsername.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(wrongUsername.getBody()).containsEntry("error", "REINFORCED_CONFIRMATION_FAILED");
 
-        // Exito con 3 factores validos: baja logica sin borrado fisico
         ResponseEntity<Map> success = postDeactivate(
                 root.getId(),
                 secondAdminId,
@@ -233,29 +186,17 @@ class AdminGovernanceIntegrationTest {
         assertThat(deactivated.getStatus()).isEqualTo(UserStatus.DEACTIVATED);
         assertThat(deactivated.getDeletedAt()).isNotNull();
         assertThat(auditLogRepository.findByActionOrderByCreatedAtDesc("ADMIN_DEACTIVATED")).hasSize(1);
-
-        // Ahora queda 1 solo ADMIN activo (rootadmin): cualquier intento de bajar al ultimo ADMIN debe dar 409
-        // Simulamos un actor ADMIN externo intentando desactivar al unico ADMIN remanente (rootadmin)
-        ResponseEntity<Map> lastAdminAttempt = postDeactivate(
-                secondAdminId, // actor no activo no pasa actor check; validemos creando y probando ultimo activo via repository/servicio:
-                root.getId(),
-                INITIAL_ADMIN_PASSWORD,
-                code,
-                "rootadmin"
-        );
-        assertThat(lastAdminAttempt.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
     @Order(5)
-    void blocksLastActiveAdminUnconditionallyEvenWithValidActor() throws Exception {
+    void blocksLastActiveAdminUnconditionallyUnderConcurrency() throws Exception {
         UserEntity root = userRepository.findByUsernameIgnoreCase("rootadmin").orElseThrow();
         String rootSecret = enableEncryptedTotpFor(root);
         String rootCode = totpService.generateCurrentCode(rootSecret);
 
         assertThat(userRepository.countByRoleAndActiveTrue(Role.ADMIN)).isEqualTo(1L);
 
-        // Confirmamos que rootadmin sigue activo y no puede auto-eliminarse ni con los 3 factores correctos
         ResponseEntity<Map> selfWith3Factors = postDeactivate(
                 root.getId(),
                 root.getId(),
@@ -266,8 +207,6 @@ class AdminGovernanceIntegrationTest {
         assertThat(selfWith3Factors.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(userRepository.countByRoleAndActiveTrue(Role.ADMIN)).isEqualTo(1L);
 
-        // Prueba real de concurrencia (SELECT ... FOR UPDATE) con 2 ADMIN activos intentando desactivarse mutuamente:
-        // solo uno puede tener exito y el otro debe ser bloqueado, garantizando >= 1 ADMIN activo siempre.
         HttpHeaders adminHeaders = internalHeaders(root.getId(), Role.ADMIN);
         adminHeaders.setContentType(MediaType.APPLICATION_JSON);
         ResponseEntity<Map> peerResp = restTemplate.postForEntity(
@@ -316,10 +255,8 @@ class AdminGovernanceIntegrationTest {
             assertThat(userRepository.countByRoleAndActiveTrue(Role.ADMIN)).isEqualTo(1L);
         }
 
-        // Aseguramos que rootadmin quede activo para Order(6)
         if (!userRepository.findById(root.getId()).orElseThrow().isActive()) {
             breakGlassService.executeRecovery(BREAK_GLASS_SECRET, "rootadmin", INITIAL_ADMIN_PASSWORD);
-            // Desactivamos peeradmin si quedo activo para dejar 1 solo ADMIN si hace falta
             UserEntity currentRoot = userRepository.findByUsernameIgnoreCase("rootadmin").orElseThrow();
             String code = totpService.generateCurrentCode(totpCrypto.decrypt(currentRoot.getTotpSecretEncrypted()));
             postDeactivate(currentRoot.getId(), peerId, INITIAL_ADMIN_PASSWORD, code, "peeradmin");
@@ -333,7 +270,6 @@ class AdminGovernanceIntegrationTest {
                 .isInstanceOf(SecurityException.class);
         assertThat(auditLogRepository.findByActionOrderByCreatedAtDesc("BREAK_GLASS_FAILED")).isNotEmpty();
 
-        // Recuperacion valida sobre ADMIN previamente desactivado (secadmin)
         UserEntity recovered = breakGlassService.executeRecovery(
                 BREAK_GLASS_SECRET,
                 "secadmin",

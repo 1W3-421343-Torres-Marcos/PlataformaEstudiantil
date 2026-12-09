@@ -108,10 +108,15 @@ public class GatewayAuthFilter extends OncePerRequestFilter {
     }
 
     private boolean requiresGatewayAuth(String path) {
-        if ("/actuator/health".equals(path) || "/api/v1/iam/health".equals(path)) {
+        if ("/actuator/health".equals(path)
+                || "/api/v1/iam/health".equals(path)
+                || "/.well-known/jwks.json".equals(path)
+                || "/api/v1/iam/.well-known/jwks.json".equals(path)
+                || path.startsWith("/api/v1/iam/auth/")
+                || path.startsWith("/api/v1/iam/register")) {
             return false;
         }
-        return path.startsWith("/api/v1/iam/admin");
+        return path.startsWith("/api/v1/iam/");
     }
 
     private String resolveCorrelationId(HttpServletRequest request) {

@@ -6,10 +6,13 @@ import org.springframework.util.StringUtils;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.OptionalLong;
 
 /**
  * Implementacion RFC 6238 TOTP (HMAC-SHA1, 6 digitos, paso 30s, tolerancia +/- 1 ventana).
@@ -42,29 +45,44 @@ public class TotpService {
     }
 
     public boolean verifyCode(String base32Secret, String candidateCode) {
+        return verifyCodeAndReturnStep(base32Secret, candidateCode).isPresent();
+    }
+
+    public OptionalLong verifyCodeAndReturnStep(String base32Secret, String candidateCode) {
         if (!StringUtils.hasText(base32Secret) || !StringUtils.hasText(candidateCode)) {
-            return false;
+            return OptionalLong.empty();
         }
         String normalized = candidateCode.trim();
         if (!normalized.matches("\\d{6}")) {
-            return false;
+            return OptionalLong.empty();
         }
 
         byte[] keyBytes;
         try {
             keyBytes = decodeBase32(base32Secret);
         } catch (IllegalArgumentException ex) {
-            return false;
+            return OptionalLong.empty();
         }
 
         long currentStep = Math.floorDiv(clock.instant().getEpochSecond(), PERIOD_SECONDS);
         for (long offset = -ALLOWED_DRIFT_WINDOWS; offset <= ALLOWED_DRIFT_WINDOWS; offset++) {
-            String expected = generateCodeForStep(keyBytes, currentStep + offset);
+            long step = currentStep + offset;
+            String expected = generateCodeForStep(keyBytes, step);
             if (constantTimeEquals(expected, normalized)) {
-                return true;
+                return OptionalLong.of(step);
             }
         }
-        return false;
+        return OptionalLong.empty();
+    }
+
+    public String buildOtpAuthUri(String issuer, String accountName, String base32Secret) {
+        String encodedIssuer = URLEncoder.encode(issuer, StandardCharsets.UTF_8);
+        String encodedLabel = URLEncoder.encode(issuer + ":" + accountName, StandardCharsets.UTF_8);
+        return "otpauth://totp/" + encodedLabel
+                + "?secret=" + base32Secret
+                + "&issuer=" + encodedIssuer
+                + "&algorithm=SHA1&digits=" + DIGITS
+                + "&period=" + PERIOD_SECONDS;
     }
 
     private String generateCodeForStep(byte[] key, long step) {

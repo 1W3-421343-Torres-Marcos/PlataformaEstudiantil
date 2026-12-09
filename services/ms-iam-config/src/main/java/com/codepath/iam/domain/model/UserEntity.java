@@ -115,6 +115,33 @@ public class UserEntity {
         return user;
     }
 
+    public static UserEntity createPendingUser(
+            UUID id,
+            String username,
+            String email,
+            String passwordHash,
+            Role role,
+            String firstName,
+            String lastName,
+            String legajo
+    ) {
+        UserEntity user = new UserEntity();
+        user.id = id;
+        user.username = username;
+        user.email = email;
+        user.passwordHash = passwordHash;
+        user.role = role;
+        user.status = UserStatus.PENDING_ACTIVATION;
+        user.firstName = firstName;
+        user.lastName = lastName;
+        user.legajo = legajo;
+        user.totpEnabled = false;
+        user.mustChangePassword = false;
+        user.firstLoginCompleted = false;
+        user.active = false;
+        return user;
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
@@ -146,6 +173,27 @@ public class UserEntity {
     public void assignEncryptedTotpSecret(String encryptedSecret, boolean enabled) {
         this.totpSecretEncrypted = encryptedSecret;
         this.totpEnabled = enabled;
+    }
+
+    public void activateAccount() {
+        this.status = UserStatus.ACTIVE;
+        this.active = true;
+    }
+
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+        this.mustChangePassword = false;
+    }
+
+    public void recordTermsAcceptance(String version, Instant acceptedAt) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = acceptedAt;
+    }
+
+    public void completeFirstLoginOnboarding(String githubUsername, String avatarId) {
+        this.githubUsername = githubUsername;
+        this.avatarId = avatarId;
+        this.firstLoginCompleted = true;
     }
 
     public UUID getId() {
@@ -206,5 +254,25 @@ public class UserEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getTermsAcceptedAt() {
+        return termsAcceptedAt;
+    }
+
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public String getGithubUsername() {
+        return githubUsername;
+    }
+
+    public String getAvatarId() {
+        return avatarId;
+    }
+
+    public boolean isFirstLoginCompleted() {
+        return firstLoginCompleted;
     }
 }
