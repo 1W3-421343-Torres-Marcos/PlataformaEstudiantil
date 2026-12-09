@@ -2,10 +2,10 @@
 
 ## Estado actual
 
-- **Fase activa**: `F0 completada (lista para iniciar F1)`
-- **Rama actual**: `develop`
-- **Último paso completado**: `F0.5 — Walking Skeleton E2E (Frontend → Gateway → /actuator/health) y CHANGELOG.md`
-- **Próximo paso exacto**: `/plan F1 (F1.1 — Roles y Gobierno en ms-iam-config)`
+- **Fase activa**: `F1 en curso (F1.1 completado)`
+- **Rama actual**: `feat/F1.1-iam-roles-governance`
+- **Último paso completado**: `F1.1 — Roles y Gobierno en ms-iam-config`
+- **Próximo paso exacto**: `F1.2 — Auth propio + 2FA TOTP obligatorio + Alta 2 pasos + T&C + GitHub + Switch JWKS`
 - **Bloqueos / Deuda técnica**: `Judge0 1.13.1 isolate requiere cgroup v1 en WSL2 (reportó falta de /sys/fs/cgroup/memory/box-1 al ejecutar submission; atender antes de F1.6)`
 
 ## Resumen de fases
@@ -15,7 +15,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | ID de fase | Nombre | Estado | % de avance |
 | :--- | :--- | :---: | :---: |
 | F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [x] | 100% |
-| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [ ] | 0% |
+| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [~] | 14% |
 | F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [ ] | 0% |
 | F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
 | F4 | Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`) | [ ] | 0% |
@@ -38,7 +38,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 
 *Objetivo usable*: Alta segura con 2FA, gestión de parámetros `PAR-01..18`, padrón de curso, creación de cursos/roadmaps lineales y resolución de desafíos en IDE Monaco + Judge0.
 
-- [ ] **F1.1** — Implementar roles (`ADMIN`/`PROFESOR`/`ALUMNO`), bloqueo incondicional último `ADMIN`, baja reforzada (password+2FA+username) y CLI `break-glass` server-side | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-ROL-01..06` | Hecho: Tests prueban bloqueo con 1 `ADMIN`, rechazo sin 3 factores y recuperación CLI auditada.
+- [x] **F1.1** — Implementar roles (`ADMIN`/`PROFESOR`/`ALUMNO`), bloqueo incondicional último `ADMIN`, baja reforzada (password+2FA+username) y CLI `break-glass` server-side | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-ROL-01..06` | Hecho: Tests prueban bloqueo con 1 `ADMIN`, rechazo sin 3 factores y recuperación CLI auditada.
 - [ ] **F1.2** — Implementar Auth propio + 2FA TOTP obligatorio, alta en 2 pasos (elegibilidad + activación), T&C 4 puntos, vinculación GitHub y visibilidad | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-NFR-02`, `RF-USR-01..08`, `RF-NFR-09` | Hecho: Flujo registro→activación→2FA→T&C→JWT RS256 validado en verde con tests de integración.
 - [ ] **F1.3** — Implementar catálogo global `PAR-01..18` (vigencia hacia adelante), caché Redis, evento `config.parameter.updated`, preferencias e auditoría | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config`, `/docs/contracts` | IDs: `RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10` | Hecho: Cambio de `PAR-*` invalida Redis, publica evento, queda auditado y no recalcula histórico.
 - [ ] **F1.4** — Implementar padrón por curso (CRUD + carga masiva acumulativa), código invitación regenerable, validación pendiente y excepciones auditadas | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-USR-05b..05i` | Hecho: Carga CSV reporta errores sin abortar, alumnos fuera de padrón bloqueados y excepción auditada.
@@ -111,3 +111,4 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | 2026-12-08 | F0.3 | Contratos base OpenAPI 3.1 (`/docs/contracts/openapi/gateway.yaml` + plantillas `iam-config`, `academic`, `gamification`, `ai`, `engagement`), contrato AsyncAPI 2.6.0 (`platform-events.yaml` con `codepath.events`/`.retry`/`.dlx` y `EventEnvelope` `event_id`), ruleset `.spectral.yaml` y ADRs iniciales (`ADR-001`..`ADR-003`) | `@redocly/cli lint` (6 OpenAPI: `0` errores, `0` warnings) y `@stoplight/spectral-cli lint` (`platform-events.yaml`: `0` errores, `0` warnings) | `docs/F0.3-contracts-adrs → develop` | `F0.4` |
 | 2026-12-08 | F0.4 | Shell Angular 19 (`/frontend`, Node `22.23.5` LTS) + Tailwind CSS 3.4 (tokens `docs/design.md`) + `@ngx-translate` (`es.json` sin literales) + `lucide-angular` + `ViewportService` + `desktopOnlyGuard` (`< 1024px`) + `DesktopOnlyBannerComponent` + `correlationIdInterceptor` + `AppShellComponent` + vistas `/dashboard` y `/workspace` | `ng build` producción en verde (`297.60 kB`) + `ng test --watch=false --browsers=ChromeHeadless` (`6/6 SUCCESS`: `desktopOnlyGuard`, `correlationIdInterceptor`, `DesktopOnlyBannerComponent`, `AppComponent`) | `feat/F0.4-frontend-shell → develop` | `F0.5` |
 | 2026-12-08 | F0.5 | Proxy Angular (`/frontend/proxy.conf.json`), script Walking Skeleton `/infra/scripts/smoke-f0.ps1`, `/CHANGELOG.md` (`v0.1.0-F0`) y cierre de criterios F0 en `SKILL.md` | `smoke-f0.ps1` en verde (`Frontend :4200 → Gateway :8080 → /actuator/health` `UP` + Redis `UP`, `401`/`200` `/ping-auth` con JWT RS256 local y `X-Correlation-Id` en headers y logs JSON) | `infra/F0.5-walking-skeleton-e2e → develop / main (v0.1.0-F0)` | `/plan F1` (`F1.1`) |
+| 2026-12-09 | F1.1 | Servicio `/services/ms-iam-config` (Spring Boot 3.4 / Java 21, Flyway `V1` en `db_iam`, `GatewayAuthFilter` + logs JSON `correlationId`), roles planos (`ADMIN`/`PROFESOR`/`ALUMNO`), seeder `ADMIN` inicial desde `.env`, cifrado AES-256-GCM de secretos TOTP (`TotpSecretCryptoService`), gobierno `ADMIN` (anti auto-eliminación, bloqueo transaccional `FOR UPDATE` del último `ADMIN`, baja lógica con triple confirmación password+TOTP+username) y CLI server-side `break-glass` auditado con alerta `admin.security.alert` (`RF-ROL-01..06`, `RF-NFR-01`) | `mvn test` en verde (`9/9`: `AdminGovernanceIntegrationTest` con PostgreSQL 16 Testcontainers + concurrencia `FOR UPDATE`, `TotpServiceTest`, `TotpSecretCryptoServiceTest`) | `feat/F1.1-iam-roles-governance` | `F1.2` |
