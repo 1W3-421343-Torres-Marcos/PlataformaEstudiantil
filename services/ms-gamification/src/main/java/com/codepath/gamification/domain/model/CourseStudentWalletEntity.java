@@ -54,6 +54,9 @@ public class CourseStudentWalletEntity {
     @Column(name = "recovery_required", nullable = false)
     private boolean recoveryRequired;
 
+    @Column(name = "last_ranking_zone", nullable = false, length = 16)
+    private String lastRankingZone;
+
     @Column(name = "wallet_version", nullable = false)
     private long walletVersion;
 
@@ -99,6 +102,7 @@ public class CourseStudentWalletEntity {
         w.completedChallengesCount = 0;
         w.badgesCount = 0;
         w.recoveryRequired = false;
+        w.lastRankingZone = "NEUTRAL";
         w.walletVersion = 0L;
         w.createdAt = now;
         w.updatedAt = now;
@@ -204,6 +208,15 @@ public class CourseStudentWalletEntity {
 
     public boolean isRecoveryRequired() {
         return recoveryRequired;
+    }
+
+    public String getLastRankingZone() {
+        return lastRankingZone;
+    }
+
+    public void updateLastRankingZone(String zone, Instant now) {
+        this.lastRankingZone = zone;
+        this.updatedAt = now;
     }
 
     public long getWalletVersion() {

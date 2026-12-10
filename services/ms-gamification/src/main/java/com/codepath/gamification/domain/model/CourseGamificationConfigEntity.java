@@ -77,6 +77,11 @@ public class CourseGamificationConfigEntity {
         }
     }
 
+    public void updateCustomLevelThresholds(JsonNode thresholdsJson, Instant now) {
+        this.customLevelThresholdsJson = thresholdsJson;
+        this.updatedAt = now;
+    }
+
     public UUID getCourseId() {
         return courseId;
     }

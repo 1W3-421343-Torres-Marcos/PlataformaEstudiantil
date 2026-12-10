@@ -12,6 +12,7 @@ import com.codepath.gamification.domain.repository.CourseStudentWalletRepository
 import com.codepath.gamification.domain.repository.ProcessedEventRepository;
 import com.codepath.gamification.domain.repository.StudentCompletedChallengeRepository;
 import com.codepath.gamification.domain.repository.WalletLedgerRepository;
+import com.codepath.gamification.domain.service.LevelCalculatorService.LevelProgress;
 import com.codepath.gamification.infrastructure.cache.ParameterCacheReader;
 import com.codepath.gamification.infrastructure.cache.ParameterCacheReader.LivesConfig;
 import com.codepath.gamification.messaging.EventEnvelope;
@@ -50,6 +51,8 @@ public class WalletLedgerService {
     private final WalletLedgerRepository ledgerRepository;
     private final StudentCompletedChallengeRepository completedChallengeRepository;
     private final ParameterCacheReader parameterCacheReader;
+    private final LevelCalculatorService levelCalculatorService;
+    private final RankingService rankingService;
     private final GamificationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final Clock clock;
@@ -62,6 +65,8 @@ public class WalletLedgerService {
             WalletLedgerRepository ledgerRepository,
             StudentCompletedChallengeRepository completedChallengeRepository,
             ParameterCacheReader parameterCacheReader,
+            LevelCalculatorService levelCalculatorService,
+            RankingService rankingService,
             GamificationEventPublisher eventPublisher,
             ObjectMapper objectMapper,
             Clock clock
@@ -73,6 +78,8 @@ public class WalletLedgerService {
         this.ledgerRepository = ledgerRepository;
         this.completedChallengeRepository = completedChallengeRepository;
         this.parameterCacheReader = parameterCacheReader;
+        this.levelCalculatorService = levelCalculatorService;
+        this.rankingService = rankingService;
         this.eventPublisher = eventPublisher;
         this.objectMapper = objectMapper;
         this.clock = clock;
@@ -118,7 +125,12 @@ public class WalletLedgerService {
         CourseStudentWalletEntity wallet = walletRepository.findByCourseIdAndStudentUserId(courseId, resolvedStudentId)
                 .orElseThrow(() -> DomainException.notFound("WALLET_NOT_FOUND",
                         "No existe billetera registrada para este usuario en el curso."));
-        return WalletView.from(wallet);
+        CourseGamificationConfigEntity config = courseConfigRepository.findById(courseId).orElse(null);
+        LevelProgress progress = levelCalculatorService.calculateLevel(
+                wallet.getTotalXp(),
+                levelCalculatorService.resolveThresholds(config)
+        );
+        return WalletView.from(wallet, progress);
     }
 
     @Transactional(readOnly = true)
@@ -132,8 +144,18 @@ public class WalletLedgerService {
 
     @Transactional(readOnly = true)
     public List<WalletView> listMyWallets(AuthenticatedUser actor) {
-        return walletRepository.findByStudentUserIdOrderByUpdatedAtDesc(actor.userId()).stream()
-                .map(WalletView::from)
+        List<CourseStudentWalletEntity> wallets = walletRepository.findByStudentUserIdOrderByUpdatedAtDesc(actor.userId());
+        if (wallets.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> courseIds = wallets.stream().map(CourseStudentWalletEntity::getCourseId).collect(java.util.stream.Collectors.toSet());
+        Map<UUID, CourseGamificationConfigEntity> configsById = new java.util.HashMap<>();
+        courseConfigRepository.findAllById(courseIds).forEach(c -> configsById.put(c.getCourseId(), c));
+        return wallets.stream()
+                .map(w -> WalletView.from(w, levelCalculatorService.calculateLevel(
+                        w.getTotalXp(),
+                        levelCalculatorService.resolveThresholds(configsById.get(w.getCourseId()))
+                )))
                 .toList();
     }
 
@@ -223,7 +245,8 @@ public class WalletLedgerService {
 
         CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, legajo, email, now);
         wallet.enrichIdentity(legajo, email, now);
-        walletRepository.save(wallet);
+        walletRepository.saveAndFlush(wallet);
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
     private void handleChallengeCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
@@ -310,6 +333,7 @@ public class WalletLedgerService {
                 savedWallet.getAvailableCoins(),
                 savedWallet.getWalletVersion()
         );
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
     private void handleChallengeFailed(UUID eventId, Map<String, Object> payload, Instant now) {
@@ -326,7 +350,8 @@ public class WalletLedgerService {
             return;
         }
         recordLifeChangeAndPublish(eventId, courseId, studentUserId, challengeId, "LIFE_LOST",
-                readInt(payload.get("attempt_number"), 1), walletRepository.save(wallet), now);
+                readInt(payload.get("attempt_number"), 1), walletRepository.saveAndFlush(wallet), now);
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
     private void handleLifeRecoveryCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
@@ -461,9 +486,13 @@ public class WalletLedgerService {
             int completedChallengesCount,
             int badgesCount,
             boolean recoveryRequired,
-            long walletVersion
+            long walletVersion,
+            int level,
+            int maxLevel,
+            Integer nextLevelMinXp,
+            int levelProgressPercent
     ) {
-        public static WalletView from(CourseStudentWalletEntity w) {
+        public static WalletView from(CourseStudentWalletEntity w, LevelProgress progress) {
             return new WalletView(
                     w.getId(),
                     w.getCourseId(),
@@ -478,7 +507,11 @@ public class WalletLedgerService {
                     w.getCompletedChallengesCount(),
                     w.getBadgesCount(),
                     w.isRecoveryRequired(),
-                    w.getWalletVersion()
+                    w.getWalletVersion(),
+                    progress.level(),
+                    progress.maxLevel(),
+                    progress.nextLevelMinXp(),
+                    progress.progressPercent()
             );
         }
     }

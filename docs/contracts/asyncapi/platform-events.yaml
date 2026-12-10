@@ -341,6 +341,26 @@ channels:
       message:
         $ref: "#/components/messages/LifeRecoveryCompletedMessage"
 
+  ranking.zone.changed:
+    description: Cambio de zona P90/P10/NEUTRAL emitido desde flujos de escritura en ms-gamification.
+    x-rf-ids: [RF-RNK-02..05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRankingZoneChanged
+      summary: Emitido por ms-gamification cuando cambia la zona de ranking de un alumno
+      description: Permite notificar ingreso o salida de zonas P90/P10 sin disparar escrituras en consultas GET.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/RankingZoneChangedMessage"
+
   course.activated:
     description: Curso transiciona de DRAFT a ACTIVE tras validar padron y calibracion IA.
     x-rf-ids: [RF-CUR-08, RF-IA-36]
@@ -690,6 +710,18 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/LifeRecoveryCompletedPayload"
+
+    RankingZoneChangedMessage:
+      name: RankingZoneChangedMessage
+      title: RankingZoneChangedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/RankingZoneChangedPayload"
 
   schemas:
     EventEnvelope:
@@ -1045,4 +1077,25 @@ components:
           type: string
           format: uuid
         attempt_number:
+          type: integer
+
+    RankingZoneChangedPayload:
+      type: object
+      required: [course_id, user_id, previous_zone, new_zone, position, total_students]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        previous_zone:
+          type: string
+          enum: [P90, NEUTRAL, P10]
+        new_zone:
+          type: string
+          enum: [P90, NEUTRAL, P10]
+        position:
+          type: integer
+        total_students:
           type: integer
