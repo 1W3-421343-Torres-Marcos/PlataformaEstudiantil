@@ -1,0 +1,133 @@
+@if (ranking(); as data) {
+  <div class="space-y-4">
+    @if (!data.percentilesActive) {
+      <div class="flex items-start gap-2.5 rounded-xl border border-semantic-info/40 bg-semantic-info/10 p-3.5 text-xs text-semantic-info">
+        <lucide-icon [img]="InfoIcon" [size]="16" [strokeWidth]="1.75" class="mt-0.5 shrink-0" />
+        <p>{{ 'ranking.percentilesInactiveHint' | translate: { count: data.totalStudents } }}</p>
+      </div>
+    } @else {
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-panel px-4 py-2.5 text-xs text-ink-secondary">
+        <span>{{ 'ranking.percentilesActiveSummary' | translate: { total: data.totalStudents, cut: data.cutSize } }}</span>
+        <span class="font-mono text-ink-muted">{{ 'ranking.tieBreakersHint' | translate }}</span>
+      </div>
+    }
+
+    @if (data.myRow; as mine) {
+      <section class="rounded-xl border border-brand-primary/50 bg-panel p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-primary/20 font-mono text-sm font-bold text-brand-primary">
+              #{{ mine.position }}
+            </span>
+            <div>
+              <p class="text-xs text-ink-muted">{{ 'ranking.myPositionTitle' | translate }}</p>
+              <p class="font-mono text-sm font-semibold text-ink-primary">
+                {{ mine.legajo || ('ranking.unassignedLegajo' | translate) }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span class="rounded-lg bg-elevated px-2.5 py-1 text-gamif-xp">
+              {{ mine.totalXp }} XP · {{ 'ranking.levelShort' | translate }} {{ mine.level }}
+            </span>
+            <span class="rounded-lg bg-elevated px-2.5 py-1 text-ink-secondary">
+              {{ 'ranking.mandatoryProgress' | translate: { done: mine.completedMandatoryCount, total: mine.totalMandatoryCount } }}
+            </span>
+            <span class="rounded-lg border px-2.5 py-1 font-semibold" [class]="zoneBadgeClasses(mine.zone)">
+              {{ ('ranking.zone.' + mine.zone) | translate }}
+            </span>
+            @if (mine.promotionCandidate) {
+              <span class="inline-flex items-center gap-1 rounded-lg border border-rank-p90/40 bg-rank-p90/15 px-2.5 py-1 font-semibold text-rank-p90">
+                <lucide-icon [img]="AwardIcon" [size]="13" [strokeWidth]="1.75" />
+                <span>{{ 'ranking.promotionCandidateBadge' | translate }}</span>
+              </span>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <div class="overflow-x-auto rounded-xl border border-border bg-panel">
+      <table class="w-full min-w-[640px] border-collapse text-left text-xs">
+        <thead class="border-b border-border bg-elevated text-[11px] uppercase text-ink-muted">
+          <tr>
+            <th class="px-4 py-3">#</th>
+            <th class="px-4 py-3">{{ 'ranking.columns.student' | translate }}</th>
+            <th class="px-4 py-3">{{ 'ranking.columns.xpLevel' | translate }}</th>
+            <th class="px-4 py-3">{{ 'ranking.columns.badges' | translate }}</th>
+            <th class="px-4 py-3">{{ 'ranking.columns.livesLost' | translate }}</th>
+            <th class="px-4 py-3">{{ 'ranking.columns.mandatory' | translate }}</th>
+            <th class="px-4 py-3">{{ 'ranking.columns.zone' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (row of data.entries; track row.position) {
+            <tr
+              class="transition-colors"
+              [class]="row.currentUser ? 'bg-brand-primary/10' : (row.masked ? 'opacity-75' : '')"
+            >
+              <td class="px-4 py-3 font-mono font-semibold text-ink-primary">
+                #{{ row.position }}
+              </td>
+              <td class="px-4 py-3 font-mono">
+                @if (row.masked) {
+                  <span class="inline-flex items-center gap-1.5 text-ink-muted">
+                    <lucide-icon [img]="LockIcon" [size]="12" [strokeWidth]="1.75" />
+                    <span>{{ 'ranking.maskedStudentLabel' | translate }}</span>
+                  </span>
+                } @else {
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-ink-primary">
+                      {{ row.legajo || ('ranking.unassignedLegajo' | translate) }}
+                    </span>
+                    @if (row.currentUser) {
+                      <span class="rounded bg-brand-primary/20 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary">
+                        {{ 'ranking.youBadge' | translate }}
+                      </span>
+                    }
+                    @if (row.email) {
+                      <span class="text-[11px] text-ink-muted">{{ row.email }}</span>
+                    }
+                  </div>
+                }
+              </td>
+              <td class="px-4 py-3 font-mono">
+                <span class="text-gamif-xp font-semibold">{{ row.totalXp }} XP</span>
+                <span class="ml-1.5 text-ink-muted">· {{ 'ranking.levelShort' | translate }} {{ row.level }}</span>
+              </td>
+              <td class="px-4 py-3 font-mono text-gamif-badge">
+                {{ row.badgesCount }}
+              </td>
+              <td class="px-4 py-3 font-mono" [class.text-gamif-lives]="row.historicalLivesLost > 0" [class.text-rank-p90]="row.historicalLivesLost === 0">
+                {{ row.historicalLivesLost }}
+              </td>
+              <td class="px-4 py-3 font-mono text-ink-secondary">
+                {{ row.completedMandatoryCount }}/{{ row.totalMandatoryCount }}
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="rounded border px-2 py-0.5 font-mono text-[11px] font-semibold" [class]="zoneBadgeClasses(row.zone)">
+                    {{ ('ranking.zone.' + row.zone) | translate }}
+                  </span>
+                  @if (row.promotionCandidate) {
+                    <span class="inline-flex items-center gap-1 rounded border border-rank-p90/40 bg-rank-p90/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rank-p90">
+                      <lucide-icon [img]="CheckIcon" [size]="11" [strokeWidth]="1.75" />
+                      <span>{{ 'ranking.promotionShortBadge' | translate }}</span>
+                    </span>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="px-4 py-6 text-center text-ink-muted">
+                {{ 'ranking.empty' | translate }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

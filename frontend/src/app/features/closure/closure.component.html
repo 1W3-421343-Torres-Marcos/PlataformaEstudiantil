@@ -1,0 +1,195 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-panel p-4">
+    <div class="flex items-center gap-3">
+      <lucide-icon [img]="ClosureIcon" [size]="20" [strokeWidth]="1.75" class="text-brand-primary" />
+      <div>
+        <h1 class="text-xl font-bold text-ink-primary">{{ 'closure.title' | translate }}</h1>
+        <p class="text-xs text-ink-secondary">
+          {{ overview()?.courseTitle || courseId() }} · {{ 'closure.subtitle' | translate }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        (click)="downloadCsv()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-primary"
+      >
+        <lucide-icon [img]="DownloadIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'closure.actions.exportCsv' | translate }}</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="downloadJson()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-primary"
+      >
+        <lucide-icon [img]="DownloadIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'closure.actions.exportJson' | translate }}</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="loadData()"
+        [disabled]="loading()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'closure.actions.refresh' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (readOnly()) {
+    <div class="rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 p-3 text-xs text-gamif-coins">
+      {{ 'course.archivedReadOnlyBanner' | translate }}
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (actionSuccessKey(); as okKey) {
+    <div class="flex items-center gap-2 rounded-lg border border-rank-p90/40 bg-rank-p90/10 p-3 text-xs text-rank-p90">
+      <lucide-icon [img]="CheckIcon" [size]="16" [strokeWidth]="1.75" />
+      <span>{{ okKey | translate }}</span>
+    </div>
+  }
+
+  @if (overview(); as data) {
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-panel p-4 text-xs">
+      <div class="space-y-1">
+        <p class="font-semibold" [class.text-rank-p90]="data.confirmed" [class.text-gamif-coins]="!data.confirmed">
+          {{ (data.confirmed ? 'closure.status.confirmed' : 'closure.status.pending') | translate: { pending: data.pendingCount, total: data.totalStudents } }}
+        </p>
+        <p class="text-ink-muted">{{ 'closure.archiveGateHint' | translate }}</p>
+      </div>
+
+      @if (!readOnly()) {
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="applySuggestedToPending()"
+            class="rounded-lg border border-border bg-elevated px-3 py-2 font-medium text-ink-primary hover:border-brand-primary"
+          >
+            {{ 'closure.actions.applySuggested' | translate }}
+          </button>
+          <button
+            type="button"
+            (click)="confirmClosure()"
+            [disabled]="savingClosure()"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+          >
+            <lucide-icon [img]="CheckIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ (savingClosure() ? 'closure.actions.saving' : 'closure.actions.confirmClosure') | translate }}</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-border bg-panel">
+      <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+        <thead class="border-b border-border bg-elevated text-[11px] uppercase text-ink-muted">
+          <tr>
+            <th class="px-4 py-3">#</th>
+            <th class="px-4 py-3">{{ 'closure.columns.student' | translate }}</th>
+            <th class="px-4 py-3">{{ 'closure.columns.xpLevel' | translate }}</th>
+            <th class="px-4 py-3">{{ 'closure.columns.livesLost' | translate }}</th>
+            <th class="px-4 py-3">{{ 'closure.columns.mandatory' | translate }}</th>
+            <th class="px-4 py-3">{{ 'closure.columns.zone' | translate }}</th>
+            <th class="px-4 py-3">{{ 'closure.columns.suggested' | translate }}</th>
+            <th class="px-4 py-3">{{ 'closure.columns.finalStatus' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (row of data.students; track row.studentUserId) {
+            <tr>
+              <td class="px-4 py-3 font-mono font-semibold">#{{ row.position }}</td>
+              <td class="px-4 py-3 font-mono">
+                <p class="text-ink-primary">{{ row.legajo || row.studentUserId }}</p>
+                @if (row.email) {
+                  <p class="text-[11px] text-ink-muted">{{ row.email }}</p>
+                }
+              </td>
+              <td class="px-4 py-3 font-mono text-gamif-xp">
+                {{ row.totalXp }} XP · {{ 'ranking.levelShort' | translate }} {{ row.level }}
+              </td>
+              <td class="px-4 py-3 font-mono">{{ row.historicalLivesLost }}</td>
+              <td class="px-4 py-3 font-mono">{{ row.completedMandatoryCount }}/{{ row.totalMandatoryCount }}</td>
+              <td class="px-4 py-3 font-mono">
+                <span>{{ ('ranking.zone.' + row.zone) | translate }}</span>
+                @if (row.promotionCandidate) {
+                  <span class="ml-1 rounded bg-rank-p90/15 px-1.5 py-0.5 text-[10px] text-rank-p90">
+                    {{ 'ranking.promotionShortBadge' | translate }}
+                  </span>
+                }
+              </td>
+              <td class="px-4 py-3 font-mono text-ink-secondary">
+                {{ ('closure.academicStatuses.' + row.suggestedStatus) | translate }}
+              </td>
+              <td class="px-4 py-3">
+                <select
+                  [name]="'grade-' + row.studentUserId"
+                  [disabled]="readOnly()"
+                  [ngModel]="gradeSelections()[row.studentUserId]"
+                  (ngModelChange)="setStudentGrade(row.studentUserId, $event)"
+                  class="rounded-lg border border-border bg-app px-2.5 py-1.5 text-xs text-ink-primary disabled:opacity-60"
+                >
+                  <option value="">{{ 'closure.statusSelectPlaceholder' | translate }}</option>
+                  @for (st of finalStatuses; track st) {
+                    <option [value]="st">{{ ('closure.academicStatuses.' + st) | translate }}</option>
+                  }
+                </select>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="px-4 py-6 text-center text-ink-muted">
+                {{ 'closure.emptyStudents' | translate }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <section class="space-y-3 rounded-xl border border-border bg-panel p-4">
+    <div class="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+      <lucide-icon [img]="LevelsIcon" [size]="16" [strokeWidth]="1.75" class="text-brand-secondary" />
+      <span>{{ 'closure.levels.title' | translate }}</span>
+      @if (levelsCustom()) {
+        <span class="rounded bg-brand-primary/20 px-2 py-0.5 font-mono text-[10px] text-brand-primary">
+          {{ 'closure.levels.customBadge' | translate }}
+        </span>
+      }
+    </div>
+    <p class="text-xs text-ink-secondary">{{ 'closure.levels.subtitle' | translate }}</p>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <input
+        type="text"
+        name="levelsThresholds"
+        [disabled]="readOnly()"
+        [ngModel]="levelsInput()"
+        (ngModelChange)="levelsInput.set($event)"
+        class="min-w-[280px] flex-1 rounded-lg border border-border bg-app px-3 py-2 font-mono text-xs text-ink-primary"
+      />
+      <button
+        type="button"
+        (click)="saveCustomLevels()"
+        [disabled]="savingLevels() || readOnly()"
+        class="rounded-lg border border-border bg-elevated px-4 py-2 text-xs font-semibold text-ink-primary hover:border-brand-primary disabled:opacity-50"
+      >
+        {{ 'closure.levels.saveAction' | translate }}
+      </button>
+    </div>
+  </section>
+</section>

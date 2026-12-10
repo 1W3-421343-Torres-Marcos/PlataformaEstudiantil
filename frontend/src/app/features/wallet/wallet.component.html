@@ -1,0 +1,159 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-panel p-4">
+    <div class="flex items-center gap-3">
+      <lucide-icon [img]="XpIcon" [size]="20" [strokeWidth]="1.75" class="text-gamif-xp" />
+      <div>
+        <h1 class="text-xl font-bold text-ink-primary">{{ 'wallet.title' | translate }}</h1>
+        <p class="text-xs text-ink-secondary">
+          {{ activeCourse()?.title || courseId() }} · {{ 'wallet.subtitle' | translate }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (courseId()) {
+        <a
+          [routerLink]="['/courses', courseId(), 'ranking']"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-primary"
+        >
+          <lucide-icon [img]="TrophyIcon" [size]="14" [strokeWidth]="1.75" />
+          <span>{{ 'wallet.openRankingAction' | translate }}</span>
+        </a>
+      }
+      <button
+        type="button"
+        (click)="loadData()"
+        [disabled]="loading()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'wallet.refreshAction' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (wallet(); as w) {
+    @if (w.recoveryRequired || w.currentLives <= 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gamif-lives/50 bg-gamif-lives/10 p-4 text-xs text-gamif-lives">
+        <div class="flex items-start gap-2.5">
+          <lucide-icon [img]="AlertIcon" [size]="18" [strokeWidth]="1.75" class="mt-0.5 shrink-0" />
+          <div class="space-y-1">
+            <p class="font-semibold">{{ 'wallet.zeroLivesTitle' | translate }}</p>
+            <p class="text-ink-secondary">
+              {{ (isDesktop() ? 'wallet.zeroLivesDesktopHint' : 'wallet.zeroLivesMobileHint') | translate }}
+            </p>
+          </div>
+        </div>
+        @if (isDesktop()) {
+          <a
+            [routerLink]="['/courses', courseId(), 'recovery']"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-gamif-lives px-3.5 py-2 font-semibold text-white"
+          >
+            <lucide-icon [img]="RecoveryIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ 'wallet.goToRecoveryAction' | translate }}</span>
+          </a>
+        }
+      </div>
+    }
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="rounded-xl border border-border bg-panel p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs text-ink-muted">
+          <span>{{ 'wallet.cards.xpLevel' | translate }}</span>
+          <lucide-icon [img]="XpIcon" [size]="15" [strokeWidth]="1.75" class="text-gamif-xp" />
+        </div>
+        <p class="font-mono text-2xl font-bold text-gamif-xp">{{ w.totalXp }} XP</p>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-mono text-ink-secondary">
+            <span>{{ 'wallet.levelLabel' | translate: { level: w.level, max: w.maxLevel } }}</span>
+            <span>{{ w.levelProgressPercent }}%</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-elevated">
+            <div class="h-full bg-gamif-xp transition-all" [style.width.%]="w.levelProgressPercent"></div>
+          </div>
+          @if (w.nextLevelMinXp !== null) {
+            <p class="text-[11px] text-ink-muted">
+              {{ 'wallet.nextLevelThreshold' | translate: { xp: w.nextLevelMinXp } }}
+            </p>
+          }
+        </div>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs text-ink-muted">
+          <span>{{ 'wallet.cards.coins' | translate }}</span>
+          <lucide-icon [img]="CoinsIcon" [size]="15" [strokeWidth]="1.75" class="text-gamif-coins" />
+        </div>
+        <p class="font-mono text-2xl font-bold text-gamif-coins">{{ w.availableCoins }}</p>
+        <p class="font-mono text-[11px] text-ink-muted">
+          {{ 'wallet.blockedCoinsLabel' | translate: { blocked: w.blockedCoins } }}
+        </p>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs text-ink-muted">
+          <span>{{ 'wallet.cards.currentLives' | translate }}</span>
+          <lucide-icon [img]="HeartIcon" [size]="15" [strokeWidth]="1.75" class="text-gamif-lives" />
+        </div>
+        <p class="font-mono text-2xl font-bold text-gamif-lives">{{ w.currentLives }} / {{ w.maxLives }}</p>
+        <p class="text-[11px] text-ink-muted">{{ 'wallet.courseIsolationHint' | translate }}</p>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs text-ink-muted">
+          <span>{{ 'wallet.cards.historicalLivesLost' | translate }}</span>
+          <lucide-icon [img]="RecoveryIcon" [size]="15" [strokeWidth]="1.75" class="text-ink-secondary" />
+        </div>
+        <p class="font-mono text-2xl font-bold text-ink-primary">{{ w.historicalLivesLost }}</p>
+        <p class="text-[11px] text-ink-muted">{{ 'wallet.historicalHint' | translate }}</p>
+      </article>
+    </div>
+
+    <section class="space-y-3 rounded-xl border border-border bg-panel p-4">
+      <div class="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+        <lucide-icon [img]="HistoryIcon" [size]="16" [strokeWidth]="1.75" class="text-brand-secondary" />
+        <span>{{ 'wallet.ledgerTitle' | translate }}</span>
+      </div>
+
+      @if (ledger().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'wallet.ledgerEmpty' | translate }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[560px] border-collapse text-left text-xs">
+            <thead class="border-b border-border bg-elevated text-[11px] uppercase text-ink-muted">
+              <tr>
+                <th class="px-3 py-2">{{ 'wallet.ledgerColumns.type' | translate }}</th>
+                <th class="px-3 py-2">{{ 'wallet.ledgerColumns.xpDelta' | translate }}</th>
+                <th class="px-3 py-2">{{ 'wallet.ledgerColumns.coinsDelta' | translate }}</th>
+                <th class="px-3 py-2">{{ 'wallet.ledgerColumns.balanceAfter' | translate }}</th>
+                <th class="px-3 py-2">{{ 'wallet.ledgerColumns.date' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border font-mono">
+              @for (entry of ledger(); track entry.id) {
+                <tr>
+                  <td class="px-3 py-2 text-ink-primary">{{ entry.entryType }}</td>
+                  <td class="px-3 py-2 text-gamif-xp">+{{ entry.xpDelta }} XP</td>
+                  <td class="px-3 py-2 text-gamif-coins">+{{ entry.coinsDelta }}</td>
+                  <td class="px-3 py-2 text-ink-secondary">
+                    {{ entry.xpBalanceAfter }} XP · {{ entry.coinsBalanceAfter }}
+                  </td>
+                  <td class="px-3 py-2 text-ink-muted">{{ entry.createdAt | date: 'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>

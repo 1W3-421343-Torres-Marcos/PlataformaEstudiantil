@@ -46,6 +46,21 @@
     </div>
   }
 
+  @if (zeroLivesLocked() && courseId()) {
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gamif-lives/50 bg-gamif-lives/15 p-3.5 text-xs text-gamif-lives">
+      <div class="space-y-0.5">
+        <p class="font-semibold">{{ 'workspace.zeroLives.title' | translate }}</p>
+        <p class="text-ink-secondary">{{ 'workspace.zeroLives.subtitle' | translate }}</p>
+      </div>
+      <a
+        [routerLink]="['/courses', courseId(), 'recovery']"
+        class="rounded-lg bg-gamif-lives px-3.5 py-2 font-semibold text-white"
+      >
+        {{ 'workspace.zeroLives.action' | translate }}
+      </a>
+    </div>
+  }
+
   @if (apiError(); as err) {
     <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
       <p>{{ err.i18nKey | translate }}</p>

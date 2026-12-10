@@ -50,6 +50,36 @@ export const routes: Routes = [
           import('./features/roadmap/roadmap.component').then((m) => m.RoadmapComponent)
       },
       {
+        path: 'ranking',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/ranking/ranking.component').then((m) => m.RankingComponent)
+      },
+      {
+        path: 'courses/:courseId/ranking',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/ranking/ranking.component').then((m) => m.RankingComponent)
+      },
+      {
+        path: 'courses/:courseId/wallet',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/wallet/wallet.component').then((m) => m.WalletComponent)
+      },
+      {
+        path: 'courses/:courseId/recovery',
+        canActivate: [authGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/recovery/recovery.component').then((m) => m.RecoveryComponent)
+      },
+      {
+        path: 'courses/:courseId/closure',
+        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/closure/closure.component').then((m) => m.ClosureComponent)
+      },
+      {
         path: 'admin/parameters',
         canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
         loadComponent: () =>

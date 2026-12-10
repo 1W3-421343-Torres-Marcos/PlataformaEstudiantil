@@ -21,6 +21,10 @@
     "dashboard": "Inicio y estado",
     "courses": "Cursos",
     "parameters": "Parámetros PAR-*",
+    "ranking": "Ranking",
+    "wallet": "Billetera y vidas",
+    "recovery": "Recuperar vida",
+    "closure": "Cierre académico",
     "workspace": "Espacio de trabajo (IDE)",
     "desktopOnlyBadge": "Solo escritorio",
     "login": "Iniciar sesión",
@@ -175,6 +179,9 @@
       "regenerateInvite": "Regenerar código",
       "openRoster": "Padrón",
       "openRoadmap": "Roadmap",
+      "openRanking": "Ranking",
+      "openClosure": "Cierre",
+      "openWallet": "Billetera",
       "activate": "Activar curso",
       "archive": "Archivar curso"
     },
@@ -334,9 +341,149 @@
     "lifeLostWarning": "Agotaste los reintentos sin costo: esta entrega registra pérdida de vida.",
     "consoleIdle": "Ejecuta una entrega para ver métricas de tiempo, memoria y casos evaluados.",
     "emptyChallenge": "No hay desafíos cargados todavía. Crea uno desde el roadmap de un curso.",
+    "zeroLives": {
+      "title": "Sin vidas disponibles en este curso (0 restantes)",
+      "subtitle": "Las entregas normales permanecen bloqueadas hasta aprobar un desafío aleatorio del pool de recuperación.",
+      "action": "Ir al pool de recuperación"
+    },
     "errors": {
       "loadChallengeFailed": "No se pudo cargar el detalle del desafío.",
       "submitFailed": "No se pudo procesar la entrega."
+    }
+  },
+  "wallet": {
+    "title": "Billetera del curso",
+    "subtitle": "Economía estrictamente aislada por curso y registro inmutable Ledger.",
+    "openRankingAction": "Ver ranking del curso",
+    "refreshAction": "Actualizar",
+    "zeroLivesTitle": "Recuperación obligatoria requerida",
+    "zeroLivesDesktopHint": "Llegaste a 0 vidas en este curso. Resuelve un desafío aleatorio del pool para recuperar 1 vida.",
+    "zeroLivesMobileHint": "Llegaste a 0 vidas. Ingresa desde una computadora (>= 1024px) para resolver el desafío de recuperación en el IDE.",
+    "goToRecoveryAction": "Recuperar 1 vida",
+    "levelLabel": "Nivel {{level}} de {{max}}",
+    "nextLevelThreshold": "Próximo nivel a los {{xp}} XP",
+    "blockedCoinsLabel": "Bloqueadas: {{blocked}}",
+    "courseIsolationHint": "Uso exclusivo en este curso",
+    "historicalHint": "Contador histórico irrevocable para P90 y desempate",
+    "ledgerTitle": "Movimientos del Ledger",
+    "ledgerEmpty": "Todavía no registras movimientos en la billetera de este curso.",
+    "cards": {
+      "xpLevel": "XP y Nivel",
+      "coins": "Monedas disponibles",
+      "currentLives": "Vidas vigentes",
+      "historicalLivesLost": "Vidas perdidas históricas"
+    },
+    "ledgerColumns": {
+      "type": "Evento",
+      "xpDelta": "XP",
+      "coinsDelta": "Monedas",
+      "balanceAfter": "Saldo resultante",
+      "date": "Fecha"
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar la billetera de este curso."
+    }
+  },
+  "ranking": {
+    "title": "Ranking del curso",
+    "subtitle": "Posiciones deterministas con desempate en cascada, zonas P90/P10 y resguardo de privacidad.",
+    "courseSelectorAria": "Seleccionar curso para ranking",
+    "refreshAction": "Actualizar",
+    "noCourseSelected": "Inscríbete o selecciona un curso para consultar su ranking.",
+    "percentilesInactiveHint": "Percentiles P90/P10 desactivados: se requieren al menos 10 alumnos inscriptos (actual: {{count}}).",
+    "percentilesActiveSummary": "Cohortes activas sobre {{total}} alumnos (corte P90/P10: top/bottom {{cut}}).",
+    "tieBreakersHint": "Desempate: XP → Insignias → Vidas perdidas → Desafíos",
+    "myPositionTitle": "Tu posición actual",
+    "unassignedLegajo": "Sin legajo",
+    "levelShort": "Nv.",
+    "mandatoryProgress": "{{done}}/{{total}} obligatorios",
+    "promotionCandidateBadge": "Candidato a promoción",
+    "promotionShortBadge": "Promo",
+    "maskedStudentLabel": "Alumno protegido",
+    "youBadge": "Vos",
+    "empty": "Todavía no hay alumnos registrados en el ranking de este curso.",
+    "columns": {
+      "student": "Alumno",
+      "xpLevel": "XP / Nivel",
+      "badges": "Insignias",
+      "livesLost": "Vidas perdidas",
+      "mandatory": "Obligatorios",
+      "zone": "Zona"
+    },
+    "zone": {
+      "P90": "P90",
+      "NEUTRAL": "Neutral",
+      "P10": "P10"
+    },
+    "errors": {
+      "loadFailed": "No se pudo consultar el ranking del curso."
+    }
+  },
+  "recovery": {
+    "title": "Pool de recuperación de vidas",
+    "subtitle": "Transición estricta 0 → 1 vida sin XP ni monedas adicionales.",
+    "backToRoadmapAction": "Volver al roadmap",
+    "reloadAction": "Consultar desafío asignado",
+    "notRequiredMessage": "Aún tienes vidas disponibles en este curso; puedes continuar normalmente en el roadmap.",
+    "poolEmptyTitle": "Pool de recuperación sin desafíos habilitados",
+    "poolEmptyDetail": "Solicita a tu profesor titular que habilite al menos un desafío en el pool de recuperación.",
+    "passedBanner": "¡Recuperaste 1 vida! Las entregas normales ya quedaron desbloqueadas (el historial de vidas perdidas se mantiene intacto).",
+    "continueRoadmapAction": "Continuar al roadmap",
+    "unlimitedRetriesHint": "Reintentos ilimitados: los fallos aquí no descuentan vidas adicionales.",
+    "submitAction": "Enviar intento de recuperación",
+    "errors": {
+      "loadFailed": "No se pudo obtener un desafío del pool de recuperación.",
+      "submitFailed": "No se pudo evaluar el intento de recuperación."
+    }
+  },
+  "closure": {
+    "title": "Cierre académico del curso",
+    "subtitle": "Confirmación manual del 100% de alumnos y exportación segura antes de archivar.",
+    "archiveGateHint": "El curso no puede archivarse hasta confirmar el estado académico final de todos los alumnos.",
+    "statusSelectPlaceholder": "Seleccionar estado...",
+    "emptyStudents": "No hay alumnos matriculados en este curso todavía.",
+    "status": {
+      "confirmed": "Notas confirmadas ({{total}}/{{total}} alumnos). Listo para archivar (re-editable mientras siga activo).",
+      "pending": "Pendiente de confirmación: faltan {{pending}} de {{total}} alumnos."
+    },
+    "actions": {
+      "exportCsv": "Exportar CSV",
+      "exportJson": "Exportar JSON",
+      "refresh": "Actualizar",
+      "applySuggested": "Aplicar sugeridos a pendientes",
+      "confirmClosure": "Confirmar cierre académico",
+      "saving": "Confirmando..."
+    },
+    "columns": {
+      "student": "Alumno",
+      "xpLevel": "XP / Nivel",
+      "livesLost": "Vidas perdidas",
+      "mandatory": "Obligatorios",
+      "zone": "Zona",
+      "suggested": "Sugerido",
+      "finalStatus": "Estado final"
+    },
+    "academicStatuses": {
+      "PROMOCIONADO": "Promocionado",
+      "REGULAR": "Regular",
+      "NO_REGULAR": "No regular",
+      "ABANDONO": "Abandono"
+    },
+    "levels": {
+      "title": "Curva de niveles cosméticos (hasta 10 niveles)",
+      "subtitle": "Define umbrales ascendentes de XP separados por coma sin reiniciar el XP histórico de los alumnos.",
+      "customBadge": "Personalizada",
+      "saveAction": "Guardar niveles"
+    },
+    "messages": {
+      "confirmedSuccess": "Cierre académico confirmado y auditado correctamente.",
+      "levelsUpdated": "Curva de niveles del curso actualizada correctamente."
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar la grilla de cierre académico.",
+      "confirmFailed": "No se pudo confirmar el cierre: verifica que el 100% tenga estado asignado y el curso siga activo.",
+      "levelsFailed": "Curva inválida: usa entre 1 y 10 enteros no negativos estrictamente ascendentes.",
+      "exportFailed": "No se pudo exportar el resumen de cierre."
     }
   },
   "desktopOnly": {

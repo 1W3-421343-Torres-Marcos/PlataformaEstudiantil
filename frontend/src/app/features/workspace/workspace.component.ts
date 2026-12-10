@@ -17,6 +17,7 @@ import {
 } from '../../core/models/academic.models';
 import { AcademicService } from '../../core/services/academic.service';
 import { AuthService } from '../../core/services/auth.service';
+import { GamificationService } from '../../core/services/gamification.service';
 import { ParsedApiError, parseApiError } from '../../core/utils/api-error.util';
 import { MonacoEditorComponent } from '../../shared/components/monaco-editor/monaco-editor.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
@@ -45,6 +46,7 @@ export class WorkspaceComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly academicService = inject(AcademicService);
   private readonly authService = inject(AuthService);
+  private readonly gamificationService = inject(GamificationService);
 
   readonly CodeIcon = Code2;
   readonly PlayIcon = Play;
@@ -69,6 +71,7 @@ export class WorkspaceComponent implements OnInit {
   readonly theoreticalFreeText = signal<string>('');
 
   readonly submitting = signal(false);
+  readonly zeroLivesLocked = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
 
   readonly monacoLanguage = computed(
@@ -153,6 +156,7 @@ export class WorkspaceComponent implements OnInit {
     }
 
     this.submitting.set(true);
+    this.zeroLivesLocked.set(false);
     this.apiError.set(null);
 
     const payload =
@@ -176,9 +180,12 @@ export class WorkspaceComponent implements OnInit {
         this.latestSubmission.set(submission);
         this.submissions.update((list) => [submission, ...list]);
         this.submitting.set(false);
+        this.gamificationService.refreshActiveWallet(cId);
       },
       error: (err: unknown) => {
-        this.apiError.set(parseApiError(err, 'workspace.errors.submitFailed'));
+        const parsed = parseApiError(err, 'workspace.errors.submitFailed');
+        this.zeroLivesLocked.set(parsed.code === 'STUDENT_ZERO_LIVES_LOCKED');
+        this.apiError.set(parsed);
         this.submitting.set(false);
       }
     });
