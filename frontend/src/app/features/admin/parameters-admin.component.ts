@@ -118,13 +118,18 @@ export class ParametersAdminComponent implements OnInit {
     if (
       normalizedType === 'INTEGER' ||
       normalizedType === 'INT' ||
+      normalizedType === 'PERCENT' ||
       normalizedType === 'DECIMAL' ||
       normalizedType === 'NUMBER'
     ) {
       const num = Number(trimmed);
       return Number.isNaN(num) ? trimmed : num;
     }
-    if (normalizedType === 'JSON') {
+    if (
+      normalizedType === 'JSON' ||
+      normalizedType === 'JSON_OBJECT' ||
+      normalizedType === 'JSON_ARRAY'
+    ) {
       try {
         return JSON.parse(trimmed);
       } catch {
