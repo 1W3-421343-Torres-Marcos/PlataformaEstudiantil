@@ -27,7 +27,9 @@ tags:
   - name: skeleton
     description: Eventos base de verificación de topología en F0
   - name: config
-    description: Eventos de invalidación de parámetros globales PAR-01..18
+    description: Eventos de invalidacion de parametros globales PAR-01..18
+  - name: iam
+    description: Eventos de identidad, registro, activacion y alertas de seguridad
   - name: academic
     description: Eventos del ciclo académico y desafíos
   - name: ai
@@ -96,6 +98,86 @@ channels:
         - name: config
       message:
         $ref: "#/components/messages/ConfigParameterUpdatedMessage"
+
+  user.activation.requested:
+    description: Solicitud de activacion por email tras paso 1 de registro.
+    x-rf-ids: [RF-USR-04, RF-NOT-05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishUserActivationRequested
+      summary: Emitido por ms-iam-config al registrar un usuario elegible
+      description: Dispara envio transaccional del link de activacion single-use.
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/UserActivationRequestedMessage"
+
+  user.activated:
+    description: Confirmacion de activacion de cuenta tras consumir enlace unico.
+    x-rf-ids: [RF-USR-04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishUserActivated
+      summary: Emitido por ms-iam-config al activar una cuenta
+      description: Señaliza que la cuenta quedo activa en db_iam.
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/UserLifecycleMessage"
+
+  user.registered:
+    description: Alta completa confirmada del usuario en plataforma.
+    x-rf-ids: [RF-USR-01..05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishUserRegistered
+      summary: Emitido por ms-iam-config tras activacion exitosa
+      description: Publica alta confirmada de usuario con rol y legajo.
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/UserLifecycleMessage"
+
+  admin.security.alert:
+    description: Alerta critica de seguridad (ej. ejecucion CLI break-glass).
+    x-rf-ids: [RF-ROL-06]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAdminSecurityAlert
+      summary: Emitido por ms-iam-config ante recuperacion break-glass o evento critico
+      description: Notifica eventos administrativos criticos para auditoria y monitoreo.
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/AdminSecurityAlertMessage"
 
   challenge.completed:
     description: Dispara acreditación Ledger de XP, monedas y progreso en ms-gamification.
@@ -183,6 +265,42 @@ components:
               payload:
                 $ref: "#/components/schemas/ConfigParameterUpdatedPayload"
 
+    UserActivationRequestedMessage:
+      name: UserActivationRequestedMessage
+      title: UserActivationRequestedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/UserActivationRequestedPayload"
+
+    UserLifecycleMessage:
+      name: UserLifecycleMessage
+      title: UserLifecycleEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/UserLifecyclePayload"
+
+    AdminSecurityAlertMessage:
+      name: AdminSecurityAlertMessage
+      title: AdminSecurityAlertEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AdminSecurityAlertPayload"
+
     ChallengeCompletedMessage:
       name: ChallengeCompletedMessage
       title: ChallengeCompletedEvent
@@ -262,7 +380,7 @@ components:
 
     ConfigParameterUpdatedPayload:
       type: object
-      required: [parameter_code, new_value, updated_by]
+      required: [parameter_code, new_value, updated_by, effective_from]
       properties:
         parameter_code:
           type: string
@@ -271,6 +389,57 @@ components:
           type: string
         updated_by:
           type: string
+        effective_from:
+          type: string
+          format: date-time
+
+    UserActivationRequestedPayload:
+      type: object
+      required: [user_id, email, role, activation_url]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+        activation_url:
+          type: string
+
+    UserLifecyclePayload:
+      type: object
+      required: [user_id, username, email, role]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+        legajo:
+          type: string
+
+    AdminSecurityAlertPayload:
+      type: object
+      required: [alert_type, target_user_id, target_username, reason, detected_at]
+      properties:
+        alert_type:
+          type: string
+        target_user_id:
+          type: string
+        target_username:
+          type: string
+        reason:
+          type: string
+        detected_at:
+          type: string
+          format: date-time
 
     ChallengeCompletedPayload:
       type: object

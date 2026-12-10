@@ -23,6 +23,7 @@ public class IamEventPublisher {
     public static final String ROUTING_USER_ACTIVATION_REQUESTED = "user.activation.requested";
     public static final String ROUTING_USER_ACTIVATED = "user.activated";
     public static final String ROUTING_USER_REGISTERED = "user.registered";
+    public static final String ROUTING_CONFIG_PARAMETER_UPDATED = "config.parameter.updated";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -79,6 +80,20 @@ public class IamEventPublisher {
                 "email", email,
                 "role", role,
                 "legajo", legajo != null ? legajo : ""
+        ));
+    }
+
+    public void publishConfigParameterUpdated(
+            String parameterCode,
+            String newValueJson,
+            UUID updatedBy,
+            Instant effectiveFrom
+    ) {
+        publishUserEvent(ROUTING_CONFIG_PARAMETER_UPDATED, Map.of(
+                "parameter_code", parameterCode,
+                "new_value", newValueJson,
+                "updated_by", updatedBy.toString(),
+                "effective_from", effectiveFrom.toString()
         ));
     }
 

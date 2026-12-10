@@ -2,10 +2,10 @@
 
 ## Estado actual
 
-- **Fase activa**: `F1 en curso (F1.2 completado)`
-- **Rama actual**: `feat/F1.2-iam-auth-2fa-jwks`
-- **Último paso completado**: `F1.2 — Auth propio + 2FA TOTP obligatorio + Alta 2 pasos + T&C + GitHub + Switch JWKS`
-- **Próximo paso exacto**: `F1.3 — Catálogo global PAR-01..18, caché Redis, eventos, preferencias y auditoría`
+- **Fase activa**: `F1 en curso (F1.3 completado)`
+- **Rama actual**: `feat/F1.3-iam-config-par-audit`
+- **Último paso completado**: `F1.3 — Catálogo global PAR-01..18, caché Redis, eventos, preferencias y auditoría`
+- **Próximo paso exacto**: `F1.4 — Padrón por curso, código de invitación y excepciones auditadas (ms-academic)`
 - **Bloqueos / Deuda técnica**: `Judge0 1.13.1 isolate requiere cgroup v1 en WSL2 (reportó falta de /sys/fs/cgroup/memory/box-1 al ejecutar submission; atender antes de F1.6)`
 
 ## Resumen de fases
@@ -15,7 +15,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | ID de fase | Nombre | Estado | % de avance |
 | :--- | :--- | :---: | :---: |
 | F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [x] | 100% |
-| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [~] | 29% |
+| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [~] | 43% |
 | F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [ ] | 0% |
 | F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
 | F4 | Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`) | [ ] | 0% |
@@ -40,7 +40,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 
 - [x] **F1.1** — Implementar roles (`ADMIN`/`PROFESOR`/`ALUMNO`), bloqueo incondicional último `ADMIN`, baja reforzada (password+2FA+username) y CLI `break-glass` server-side | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-ROL-01..06` | Hecho: Tests prueban bloqueo con 1 `ADMIN`, rechazo sin 3 factores y recuperación CLI auditada.
 - [x] **F1.2** — Implementar Auth propio + 2FA TOTP obligatorio, alta en 2 pasos (elegibilidad + activación), T&C 4 puntos, vinculación GitHub y visibilidad | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config` | IDs: `RF-NFR-02`, `RF-USR-01..08`, `RF-NFR-09` | Hecho: Flujo registro→activación→2FA→T&C→JWT RS256 validado en verde con tests de integración.
-- [ ] **F1.3** — Implementar catálogo global `PAR-01..18` (vigencia hacia adelante), caché Redis, evento `config.parameter.updated`, preferencias e auditoría | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config`, `/docs/contracts` | IDs: `RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10` | Hecho: Cambio de `PAR-*` invalida Redis, publica evento, queda auditado y no recalcula histórico.
+- [x] **F1.3** — Implementar catálogo global `PAR-01..18` (vigencia hacia adelante), caché Redis, evento `config.parameter.updated`, preferencias e auditoría | Módulos/archivos: `ms-iam-config`, `/services/ms-iam-config`, `/docs/contracts` | IDs: `RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10` | Hecho: Cambio de `PAR-*` invalida Redis, publica evento, queda auditado y no recalcula histórico.
 - [ ] **F1.4** — Implementar padrón por curso (CRUD + carga masiva acumulativa), código invitación regenerable, validación pendiente y excepciones auditadas | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-USR-05b..05i` | Hecho: Carga CSV reporta errores sin abortar, alumnos fuera de padrón bloqueados y excepción auditada.
 - [ ] **F1.5** — Implementar cursos desde templates, ciclo `draft → activo → archivado` (hooks bloqueantes REST) y roadmaps lineales desbloqueados por XP | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-CUR-01..09`, `PAR-08` | Hecho: Transiciones respetan validaciones bloqueantes y sección siguiente abre al superar umbral XP.
 - [ ] **F1.6** — Implementar desafíos teóricos y prácticos (dificultad, obligatoriedad, reintentos `0..PAR-13`) e integración sandbox Judge0 | Módulos/archivos: `ms-academic`, `/services/ms-academic`, `/infra` | IDs: `RF-DES-01..08`, `RF-REC-04`, `PAR-13` | Hecho: Código alumno se ejecuta aislado en Judge0 y publica `challenge.submitted/completed/failed`.
@@ -113,3 +113,4 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | 2026-12-08 | F0.5 | Proxy Angular (`/frontend/proxy.conf.json`), script Walking Skeleton `/infra/scripts/smoke-f0.ps1`, `/CHANGELOG.md` (`v0.1.0-F0`) y cierre de criterios F0 en `SKILL.md` | `smoke-f0.ps1` en verde (`Frontend :4200 → Gateway :8080 → /actuator/health` `UP` + Redis `UP`, `401`/`200` `/ping-auth` con JWT RS256 local y `X-Correlation-Id` en headers y logs JSON) | `infra/F0.5-walking-skeleton-e2e → develop / main (v0.1.0-F0)` | `/plan F1` (`F1.1`) |
 | 2026-12-09 | F1.1 | Servicio `/services/ms-iam-config` (Spring Boot 3.4 / Java 21, Flyway `V1` en `db_iam`, `GatewayAuthFilter` + logs JSON `correlationId`), roles planos (`ADMIN`/`PROFESOR`/`ALUMNO`), seeder `ADMIN` inicial desde `.env`, cifrado AES-256-GCM de secretos TOTP (`TotpSecretCryptoService`), gobierno `ADMIN` (anti auto-eliminación, bloqueo transaccional `FOR UPDATE` del último `ADMIN`, baja lógica con triple confirmación password+TOTP+username) y CLI server-side `break-glass` auditado con alerta `admin.security.alert` (`RF-ROL-01..06`, `RF-NFR-01`) | `mvn test` en verde (`9/9`: `AdminGovernanceIntegrationTest` con PostgreSQL 16 Testcontainers + concurrencia `FOR UPDATE`, `TotpServiceTest`, `TotpSecretCryptoServiceTest`) | `feat/F1.1-iam-roles-governance` | `F1.2` |
 | 2026-12-09 | F1.2 | Alta en 2 pasos (`professor_whitelist`, `allowed_student_domains`, token single-use Redis SHA-256 + Mailpit + eventos `user.*`), Auth propio + TOTP RFC 6238 con anti-replay Redis + cambio password forzado + T&C 4 puntos (`terms_acceptances`), emisión JWT RS256 con par RSA PEM persistente y `/.well-known/jwks.json`, onboarding GitHub/avatar, visibilidad estricta (`RF-USR-07..08`) y propagación anti-spoofing `X-User-Email`/`X-User-Legajo` en `/gateway` (`RF-NFR-02`, `RF-USR-01..08`, `RF-NFR-09`) | `mvn test` en verde: `ms-iam-config` (`13/13` con PostgreSQL 16 + Redis 7 Testcontainers) y `gateway` (`10/10` incluyendo `JwtDecoderJwksIntegrationTest` e `InternalHeadersGatewayFilterTest`) | `feat/F1.2-iam-auth-2fa-jwks` | `F1.3` |
+| 2026-12-09 | F1.3 | Flyway `V3` (`global_parameters` con 18 defaults `PAR-01..18`, `global_parameter_history` forward-only, `user_preferences`), caché Redis cache-aside + invalidación, publicación `config.parameter.updated`, preferencias idioma/tema, consulta paginada `audit_logs` y contratos `iam-config.yaml` + `platform-events.yaml` (`RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10`) | `mvn test` (`16/16` en verde con PostgreSQL 16 + Redis 7 Testcontainers) + `@redocly/cli lint` (`0` err/`0` warn) + `@stoplight/spectral-cli lint` (`0` err/`0` warn) | `feat/F1.3-iam-config-par-audit` | `F1.4` |
