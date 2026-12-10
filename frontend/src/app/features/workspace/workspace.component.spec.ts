@@ -44,25 +44,41 @@ describe('WorkspaceComponent', () => {
     const component = fixture.componentInstance;
     fixture.detectChanges();
 
-    const listReq = httpMock.expectOne('/api/v1/academic/challenges');
-    listReq.flush([
-      {
-        id: 'ch-1',
-        authorUserId: 'prof-1',
-        title: 'Eco en Python',
-        statementMd: 'Imprime la entrada recibida.',
-        category: 'PRACTICAL',
-        subtype: 'ALGORITHMS',
-        difficulty: 'BASICO',
-        mandatory: true,
-        maxRetries: 3,
-        languageId: 71,
-        starterCode: 'print(input())',
-        theoreticalConfig: null,
-        testCases: [{ stdin: 'hola', expectedOutput: 'hola', visible: true }],
-        lifeRecoveryPool: false
-      }
-    ]);
+    const roadmapReq = httpMock.expectOne('/api/v1/academic/courses/c-1/roadmap');
+    roadmapReq.flush({
+      courseId: 'c-1',
+      title: 'Curso 1',
+      courseStatus: 'ACTIVE',
+      readOnly: false,
+      studentXp: 0,
+      sections: [
+        {
+          id: 'sec-0',
+          title: 'Inicial',
+          description: null,
+          orderIndex: 0,
+          unlockXpThreshold: 0,
+          unlocked: true,
+          status: 'AVAILABLE',
+          nodes: [
+            { id: 'n-1', challengeId: 'ch-1', title: 'Eco en Python', orderIndex: 0, mandatory: true }
+          ]
+        },
+        {
+          id: 'sec-1',
+          title: 'Bloqueada',
+          description: null,
+          orderIndex: 1,
+          unlockXpThreshold: 500,
+          unlocked: false,
+          status: 'LOCKED',
+          nodes: [
+            { id: 'n-2', challengeId: 'ch-locked', title: 'Avanzado bloqueado', orderIndex: 0, mandatory: false }
+          ]
+        }
+      ]
+    });
+    expect(component.challenges()).toEqual([{ id: 'ch-1', title: 'Eco en Python' }]);
 
     const getChallengeReq = httpMock.expectOne('/api/v1/academic/challenges/ch-1');
     getChallengeReq.flush({
@@ -140,6 +156,7 @@ describe('WorkspaceComponent', () => {
     expect(component.latestSubmission()?.status).toBe('PASSED');
     expect(component.latestSubmission()?.passedTests).toBe(1);
     expect(component.submissions().length).toBe(1);
+    fixture.destroy();
   });
 
   it('activa alerta de recuperación al recibir 409 STUDENT_ZERO_LIVES_LOCKED', () => {
@@ -147,7 +164,14 @@ describe('WorkspaceComponent', () => {
     const component = fixture.componentInstance;
     fixture.detectChanges();
 
-    httpMock.expectOne('/api/v1/academic/challenges').flush([]);
+    httpMock.expectOne('/api/v1/academic/courses/c-1/roadmap').flush({
+      courseId: 'c-1',
+      title: 'Curso 1',
+      courseStatus: 'ACTIVE',
+      readOnly: false,
+      studentXp: 0,
+      sections: []
+    });
     httpMock.expectOne('/api/v1/academic/challenges/ch-1').flush({
       id: 'ch-1',
       authorUserId: 'prof-1',
@@ -182,9 +206,85 @@ describe('WorkspaceComponent', () => {
       },
       { status: 409, statusText: 'Conflict' }
     );
+    httpMock.expectOne('/api/v1/gamification/courses/c-1/wallet').flush({
+      id: 'w-1',
+      courseId: 'c-1',
+      studentUserId: 'alu-1',
+      legajo: '42101',
+      totalXp: 0,
+      availableCoins: 0,
+      blockedCoins: 0,
+      currentLives: 0,
+      maxLives: 3,
+      historicalLivesLost: 3,
+      completedChallengesCount: 0,
+      badgesCount: 0,
+      recoveryRequired: true,
+      walletVersion: 3,
+      level: 1,
+      maxLevel: 10,
+      nextLevelMinXp: 250,
+      levelProgressPercent: 0
+    });
     fixture.detectChanges();
 
     expect(component.zeroLivesLocked()).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('workspace.zeroLives.action');
+    fixture.destroy();
+  });
+
+  it('muestra banner de modo práctica cuando el desafío ya tiene una entrega PASSED', () => {
+    const fixture = TestBed.createComponent(WorkspaceComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/academic/courses/c-1/roadmap').flush({
+      courseId: 'c-1',
+      title: 'Curso 1',
+      courseStatus: 'ACTIVE',
+      readOnly: false,
+      studentXp: 115,
+      sections: []
+    });
+    httpMock.expectOne('/api/v1/academic/challenges/ch-1').flush({
+      id: 'ch-1',
+      authorUserId: 'prof-1',
+      title: 'Eco en Python',
+      statementMd: 'Imprime la entrada recibida.',
+      category: 'PRACTICAL',
+      subtype: 'ALGORITHMS',
+      difficulty: 'BASICO',
+      mandatory: true,
+      maxRetries: 1,
+      languageId: 71,
+      starterCode: 'print(input())',
+      theoreticalConfig: null,
+      testCases: [],
+      lifeRecoveryPool: false
+    });
+    httpMock
+      .expectOne('/api/v1/academic/courses/c-1/challenges/ch-1/submissions/mine')
+      .flush([
+        {
+          id: 'sub-prev',
+          courseId: 'c-1',
+          challengeId: 'ch-1',
+          studentUserId: 'alu-1',
+          attemptNumber: 1,
+          submissionType: 'PRACTICAL',
+          status: 'PASSED',
+          passedTests: 1,
+          totalTests: 1,
+          executionTimeMs: 12,
+          memoryKb: 2500,
+          feedback: null,
+          lifeLost: false,
+          createdAt: '2026-12-10T12:00:00Z'
+        }
+      ]);
+    fixture.detectChanges();
+
+    expect(component.alreadyPassed()).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('workspace.practiceMode.title');
   });
 });

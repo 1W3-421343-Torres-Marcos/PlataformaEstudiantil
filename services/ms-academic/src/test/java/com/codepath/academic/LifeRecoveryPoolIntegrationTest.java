@@ -63,7 +63,7 @@ class LifeRecoveryPoolIntegrationTest extends AbstractAcademicIntegrationTest {
         restTemplate.postForEntity("/api/v1/academic/courses/" + courseId + "/activate", new HttpEntity<>(profHeaders), Map.class);
         restTemplate.postForEntity("/api/v1/academic/enrollments/join", new HttpEntity<>(Map.of("inviteCode", inviteCode), studentHeaders), Map.class);
 
-        // 2. Crear desafio teorico normal (inicialmente fuera del pool) y completar con exito antes de perder vidas
+        // 2. Crear desafio teorico normal (inicialmente fuera del pool)
         ResponseEntity<Map> normalResp = restTemplate.postForEntity(
                 "/api/v1/academic/challenges",
                 new HttpEntity<>(Map.of(
@@ -80,6 +80,39 @@ class LifeRecoveryPoolIntegrationTest extends AbstractAcademicIntegrationTest {
                 Map.class
         );
         UUID normalChallengeId = UUID.fromString((String) normalResp.getBody().get("id"));
+
+        // Antes de vincularlo al roadmap, ALUMNO recibe 403 CHALLENGE_NOT_IN_COURSE_ROADMAP
+        ResponseEntity<Map> notInRoadmap = restTemplate.postForEntity(
+                "/api/v1/academic/courses/" + courseId + "/challenges/" + normalChallengeId + "/submit",
+                new HttpEntity<>(Map.of("theoreticalAnswer", Map.of("selectedIndex", 1)), studentHeaders),
+                Map.class
+        );
+        assertThat(notInRoadmap.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(notInRoadmap.getBody()).containsEntry("error", "CHALLENGE_NOT_IN_COURSE_ROADMAP");
+
+        // Vincular normalChallengeId a la seccion 0 del roadmap
+        ResponseEntity<Map> roadmap = restTemplate.exchange(
+                "/api/v1/academic/courses/" + courseId + "/roadmap",
+                HttpMethod.GET,
+                new HttpEntity<>(profHeaders),
+                Map.class
+        );
+        List<Map<String, Object>> sections = (List<Map<String, Object>>) roadmap.getBody().get("sections");
+        UUID sec0Id = UUID.fromString((String) sections.get(0).get("id"));
+        restTemplate.postForEntity(
+                "/api/v1/academic/courses/" + courseId + "/roadmap/sections/" + sec0Id + "/nodes",
+                new HttpEntity<>(Map.of("challengeId", normalChallengeId, "title", "Quiz 1", "orderIndex", 0, "mandatory", true), profHeaders),
+                Map.class
+        );
+
+        // Vincular el mismo desafio otra vez en el curso -> 409 CHALLENGE_ALREADY_IN_ROADMAP
+        ResponseEntity<Map> duplicateNode = restTemplate.postForEntity(
+                "/api/v1/academic/courses/" + courseId + "/roadmap/sections/" + sec0Id + "/nodes",
+                new HttpEntity<>(Map.of("challengeId", normalChallengeId, "title", "Quiz 1 Duplicado", "orderIndex", 1, "mandatory", true), profHeaders),
+                Map.class
+        );
+        assertThat(duplicateNode.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(duplicateNode.getBody()).containsEntry("error", "CHALLENGE_ALREADY_IN_ROADMAP");
 
         // Simular wallet.xp.updated previo (wallet_version=1) -> current_lives=3 por defecto V5 => NO bloquea entregas
         assertThat(walletXpUpdatedHandler.handleEvent(envelope("wallet.xp.updated", Map.of(
@@ -238,6 +271,19 @@ class LifeRecoveryPoolIntegrationTest extends AbstractAcademicIntegrationTest {
         );
         assertThat(unlockedSubmit.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(unlockedSubmit.getBody()).containsEntry("status", "PASSED");
+
+        // 9. Modo practica: tras haber aprobado normalChallengeId, un fallo posterior superando maxRetries NO descuenta vida
+        for (int i = 0; i < 2; i++) {
+            ResponseEntity<Map> practiceFail = restTemplate.postForEntity(
+                    "/api/v1/academic/courses/" + courseId + "/challenges/" + normalChallengeId + "/submit",
+                    new HttpEntity<>(Map.of("theoreticalAnswer", Map.of("selectedIndex", 0)), studentHeaders),
+                    Map.class
+            );
+            assertThat(practiceFail.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(practiceFail.getBody())
+                    .containsEntry("status", "FAILED")
+                    .containsEntry("lifeLost", false);
+        }
     }
 
     private EventEnvelope envelope(String type, Map<String, Object> payload) {
