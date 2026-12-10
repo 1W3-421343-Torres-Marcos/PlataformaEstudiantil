@@ -8,6 +8,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ public class AcademicEventPublisher {
     public static final String ROUTING_ENROLLMENT_VALIDATED = "course.enrollment.validated";
     public static final String ROUTING_ENROLLMENT_PENDING = "course.enrollment.pending";
     public static final String ROUTING_ENROLLMENT_EXCEPTION_GRANTED = "course.enrollment.exception_granted";
+    public static final String ROUTING_COURSE_ACTIVATED = "course.activated";
+    public static final String ROUTING_COURSE_ARCHIVED = "course.archived";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -64,6 +67,20 @@ public class AcademicEventPublisher {
                 "user_id", studentUserId.toString(),
                 "granted_by", grantedBy.toString(),
                 "reason", reason
+        ));
+    }
+
+    public void publishCourseActivated(UUID courseId, UUID actorUserId) {
+        publish(ROUTING_COURSE_ACTIVATED, Map.of(
+                "course_id", courseId.toString(),
+                "activated_by", actorUserId.toString()
+        ));
+    }
+
+    public void publishCourseArchived(UUID courseId, Instant archivedAt) {
+        publish(ROUTING_COURSE_ARCHIVED, Map.of(
+                "course_id", courseId.toString(),
+                "archived_at", archivedAt.toString()
         ));
     }
 
