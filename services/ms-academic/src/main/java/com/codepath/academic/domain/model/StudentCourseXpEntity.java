@@ -29,6 +29,15 @@ public class StudentCourseXpEntity {
     @Column(name = "wallet_version", nullable = false)
     private long walletVersion;
 
+    @Column(name = "current_lives", nullable = false)
+    private int currentLives;
+
+    @Column(name = "recovery_required", nullable = false)
+    private boolean recoveryRequired;
+
+    @Column(name = "active_recovery_challenge_id")
+    private UUID activeRecoveryChallengeId;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -41,6 +50,9 @@ public class StudentCourseXpEntity {
         entity.studentUserId = studentUserId;
         entity.totalXp = totalXp;
         entity.walletVersion = 0L;
+        entity.currentLives = 3;
+        entity.recoveryRequired = false;
+        entity.activeRecoveryChallengeId = null;
         entity.updatedAt = now;
         return entity;
     }
@@ -60,8 +72,53 @@ public class StudentCourseXpEntity {
         return true;
     }
 
+    public boolean applyAuthoritativeLives(
+            int authoritativeLives,
+            boolean recoveryRequired,
+            long incomingVersion,
+            Instant now
+    ) {
+        if (incomingVersion <= this.walletVersion) {
+            return false;
+        }
+        this.currentLives = Math.max(0, authoritativeLives);
+        this.recoveryRequired = recoveryRequired;
+        if (!recoveryRequired) {
+            this.activeRecoveryChallengeId = null;
+        }
+        this.walletVersion = incomingVersion;
+        this.updatedAt = now;
+        return true;
+    }
+
+    public boolean isZeroLivesLocked() {
+        return this.recoveryRequired || (this.walletVersion > 0 && this.currentLives <= 0);
+    }
+
+    public void assignActiveRecoveryChallenge(UUID challengeId, Instant now) {
+        this.activeRecoveryChallengeId = challengeId;
+        this.updatedAt = now;
+    }
+
+    public void clearActiveRecoveryChallenge(Instant now) {
+        this.activeRecoveryChallengeId = null;
+        this.updatedAt = now;
+    }
+
     public long getWalletVersion() {
         return walletVersion;
+    }
+
+    public int getCurrentLives() {
+        return currentLives;
+    }
+
+    public boolean isRecoveryRequired() {
+        return recoveryRequired;
+    }
+
+    public UUID getActiveRecoveryChallengeId() {
+        return activeRecoveryChallengeId;
     }
 
     public UUID getCourseId() {

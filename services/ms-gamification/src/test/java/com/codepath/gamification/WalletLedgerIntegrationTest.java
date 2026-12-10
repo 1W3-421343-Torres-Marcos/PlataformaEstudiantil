@@ -56,6 +56,7 @@ class WalletLedgerIntegrationTest extends AbstractGamificationIntegrationTest {
         redisTemplate.delete(List.of(
                 ParameterCacheReader.CACHE_KEY_ALL,
                 ParameterCacheReader.CACHE_KEY_PREFIX + "PAR-01",
+                ParameterCacheReader.CACHE_KEY_PREFIX + "PAR-02",
                 ParameterCacheReader.CACHE_KEY_PREFIX + "PAR-03",
                 ParameterCacheReader.CACHE_KEY_PREFIX + "PAR-04",
                 ParameterCacheReader.CACHE_KEY_PREFIX + "PAR-09",
@@ -228,6 +229,59 @@ class WalletLedgerIntegrationTest extends AbstractGamificationIntegrationTest {
                 Map.class
         );
         assertThat(forbiddenOther.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void llmChallengeAwardsPar02XpWithZeroCoinsAndIgnoresPar04() {
+        UUID courseId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+
+        parameterCacheReader.putParameterValue("PAR-04", "50");
+
+        walletLedgerService.handleEvent(envelope("challenge.completed", Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentId.toString(),
+                "challenge_id", UUID.randomUUID().toString(),
+                "difficulty", "BASICO",
+                "mandatory", true,
+                "is_llm_generated", true,
+                "attempt_number", 1,
+                "max_retries", 3
+        )));
+        walletLedgerService.handleEvent(envelope("challenge.completed", Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentId.toString(),
+                "challenge_id", UUID.randomUUID().toString(),
+                "difficulty", "MEDIO",
+                "mandatory", false,
+                "is_llm_generated", true,
+                "attempt_number", 5,
+                "max_retries", 2
+        )));
+        walletLedgerService.handleEvent(envelope("challenge.completed", Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentId.toString(),
+                "challenge_id", UUID.randomUUID().toString(),
+                "difficulty", "AVANZADO",
+                "mandatory", true,
+                "is_llm_generated", true,
+                "attempt_number", 1,
+                "max_retries", 1
+        )));
+
+        // PAR-02 defaults: BASICO=10, MEDIO=20, AVANZADO=30 -> 60 XP, 0 monedas
+        var wallet = walletRepository.findByCourseIdAndStudentUserId(courseId, studentId).orElseThrow();
+        assertThat(wallet.getTotalXp()).isEqualTo(60);
+        assertThat(wallet.getAvailableCoins()).isZero();
+        assertThat(wallet.getCompletedChallengesCount()).isEqualTo(3);
+
+        var ledger = ledgerRepository.findByCourseIdAndStudentUserIdOrderByCreatedAtDesc(courseId, studentId);
+        assertThat(ledger).hasSize(3);
+        assertThat(ledger).allSatisfy(entry -> {
+            assertThat(entry.getEntryType()).isEqualTo("LLM_CHALLENGE_COMPLETED");
+            assertThat(entry.getCoinsDelta()).isZero();
+            assertThat(entry.getMetadataJson().path("par04VariationPct").asInt()).isZero();
+        });
     }
 
     private EventEnvelope envelope(String type, Map<String, Object> payload) {

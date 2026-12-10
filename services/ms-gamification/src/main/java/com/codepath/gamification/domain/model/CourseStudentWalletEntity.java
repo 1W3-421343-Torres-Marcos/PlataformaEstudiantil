@@ -123,6 +123,33 @@ public class CourseStudentWalletEntity {
         this.updatedAt = now;
     }
 
+    public boolean deductLife(Instant now) {
+        if (this.currentLives <= 0) {
+            return false;
+        }
+        this.currentLives--;
+        this.historicalLivesLost++;
+        this.recoveryRequired = (this.currentLives == 0);
+        this.walletVersion++;
+        this.updatedAt = now;
+        return true;
+    }
+
+    /**
+     * Transicion estricta 0 -> 1 al aprobar el pool de recuperacion.
+     * Nunca decrementa historical_lives_lost ni sube por encima de 1 vida.
+     */
+    public boolean recoverSingleLife(Instant now) {
+        if (this.currentLives != 0) {
+            return false;
+        }
+        this.currentLives = 1;
+        this.recoveryRequired = false;
+        this.walletVersion++;
+        this.updatedAt = now;
+        return true;
+    }
+
     public UUID getId() {
         return id;
     }

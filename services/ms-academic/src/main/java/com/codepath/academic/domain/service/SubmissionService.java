@@ -132,22 +132,22 @@ public class SubmissionService {
 
         enrollmentService.assertStudentHasCourseAccess(courseId, actor);
 
+        if (actor.role() == Role.ALUMNO) {
+            StudentCourseXpEntity xp = xpRepository
+                    .findById(new StudentCourseXpEntity.StudentCourseXpId(courseId, actor.userId()))
+                    .orElse(null);
+            if (xp != null && xp.isZeroLivesLocked()) {
+                throw DomainException.conflict("STUDENT_ZERO_LIVES_LOCKED",
+                        "Sin vidas disponibles: debes aprobar un desafio del pool de recuperacion para continuar.");
+            }
+        }
+
         ChallengeEntity challenge = challengeRepository.findByIdAndActiveTrue(challengeId)
                 .orElseThrow(() -> DomainException.notFound("CHALLENGE_NOT_FOUND", "Desafio no encontrado."));
 
         assertSectionUnlockedIfAssigned(course, challengeId, actor);
 
-        Integer effectiveLangId = command.languageId() != null ? command.languageId() : challenge.getLanguageId();
-        if (challenge.getCategory() == ChallengeCategory.PRACTICAL) {
-            if (!StringUtils.hasText(command.sourceCode())) {
-                throw DomainException.badRequest("SOURCE_CODE_REQUIRED", "Debe enviar codigo fuente para desafios practicos.");
-            }
-            if (effectiveLangId == null) {
-                throw DomainException.badRequest("LANGUAGE_ID_REQUIRED", "Falta languageId de Judge0.");
-            }
-        } else if (command.theoreticalAnswer() == null || command.theoreticalAnswer().isNull()) {
-            throw DomainException.badRequest("THEORETICAL_ANSWER_REQUIRED", "Debe enviar una respuesta para el desafio teorico.");
-        }
+        Integer effectiveLangId = validateAndResolveLanguageId(challenge, command);
 
         int attemptNumber = (int) submissionRepository.countByCourseIdAndChallengeIdAndStudentUserId(
                 courseId, challengeId, actor.userId()) + 1;
@@ -182,7 +182,22 @@ public class SubmissionService {
         );
     }
 
-    private EvaluationOutcome evaluateOutsideTransaction(PendingContext ctx, SubmitCommand command) {
+    Integer validateAndResolveLanguageId(ChallengeEntity challenge, SubmitCommand command) {
+        Integer effectiveLangId = command.languageId() != null ? command.languageId() : challenge.getLanguageId();
+        if (challenge.getCategory() == ChallengeCategory.PRACTICAL) {
+            if (!StringUtils.hasText(command.sourceCode())) {
+                throw DomainException.badRequest("SOURCE_CODE_REQUIRED", "Debe enviar codigo fuente para desafios practicos.");
+            }
+            if (effectiveLangId == null) {
+                throw DomainException.badRequest("LANGUAGE_ID_REQUIRED", "Falta languageId de Judge0.");
+            }
+        } else if (command.theoreticalAnswer() == null || command.theoreticalAnswer().isNull()) {
+            throw DomainException.badRequest("THEORETICAL_ANSWER_REQUIRED", "Debe enviar una respuesta para el desafio teorico.");
+        }
+        return effectiveLangId;
+    }
+
+    EvaluationOutcome evaluateOutsideTransaction(PendingContext ctx, SubmitCommand command) {
         if (ctx.category() == ChallengeCategory.PRACTICAL) {
             ExecutionSummary summary = judge0Client.executeTestCases(ctx.languageId(), command.sourceCode(), ctx.testCases());
             ObjectNode feedback = objectMapper.createObjectNode();
@@ -325,7 +340,7 @@ public class SubmissionService {
     public record SubmitCommand(String sourceCode, Integer languageId, JsonNode theoreticalAnswer) {
     }
 
-    private record PendingContext(
+    record PendingContext(
             UUID submissionId,
             UUID courseId,
             UUID challengeId,
@@ -342,7 +357,7 @@ public class SubmissionService {
     ) {
     }
 
-    private record EvaluationOutcome(
+    record EvaluationOutcome(
             SubmissionStatus status,
             int passedTests,
             int totalTests,

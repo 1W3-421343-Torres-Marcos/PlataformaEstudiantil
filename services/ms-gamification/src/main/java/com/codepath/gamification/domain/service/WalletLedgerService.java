@@ -105,6 +105,8 @@ public class WalletLedgerService {
             case "course.enrollment.validated", "course.enrollment.exception_granted" ->
                     handleStudentEnrolled(payload, now);
             case "challenge.completed" -> handleChallengeCompleted(envelope.event_id(), payload, now);
+            case "challenge.failed" -> handleChallengeFailed(envelope.event_id(), payload, now);
+            case "life_recovery.completed" -> handleLifeRecoveryCompleted(envelope.event_id(), payload, now);
             default -> log.debug("Evento ignorado por WalletLedgerService type={}", envelope.event_type());
         }
         return true;
@@ -306,6 +308,86 @@ public class WalletLedgerService {
                 studentUserId,
                 savedWallet.getTotalXp(),
                 savedWallet.getAvailableCoins(),
+                savedWallet.getWalletVersion()
+        );
+    }
+
+    private void handleChallengeFailed(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        UUID challengeId = readUuid(payload.get("challenge_id"));
+        if (courseId == null || studentUserId == null || !Boolean.TRUE.equals(payload.get("life_lost"))) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        if (!wallet.deductLife(now)) {
+            log.info("No se desconto vida porque currentLives ya es 0 courseId={} userId={}", courseId, studentUserId);
+            return;
+        }
+        recordLifeChangeAndPublish(eventId, courseId, studentUserId, challengeId, "LIFE_LOST",
+                readInt(payload.get("attempt_number"), 1), walletRepository.save(wallet), now);
+    }
+
+    private void handleLifeRecoveryCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        UUID challengeId = readUuid(payload.get("challenge_id"));
+        if (courseId == null || studentUserId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        if (!wallet.recoverSingleLife(now)) {
+            log.info("Recuperacion de vida omitida por no cumplir transicion estricta 0->1 courseId={} userId={} currentLives={}",
+                    courseId, studentUserId, wallet.getCurrentLives());
+            return;
+        }
+        recordLifeChangeAndPublish(eventId, courseId, studentUserId, challengeId, "LIFE_RECOVERED",
+                readInt(payload.get("attempt_number"), 1), walletRepository.save(wallet), now);
+    }
+
+    private void recordLifeChangeAndPublish(
+            UUID eventId,
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            String entryType,
+            int attemptNumber,
+            CourseStudentWalletEntity savedWallet,
+            Instant now
+    ) {
+        ObjectNode metadata = objectMapper.createObjectNode();
+        if (challengeId != null) {
+            metadata.put("challengeId", challengeId.toString());
+        }
+        metadata.put("attemptNumber", attemptNumber);
+        metadata.put("currentLivesAfter", savedWallet.getCurrentLives());
+        metadata.put("historicalLivesLost", savedWallet.getHistoricalLivesLost());
+        metadata.put("recoveryRequired", savedWallet.isRecoveryRequired());
+
+        ledgerRepository.save(WalletLedgerEntity.append(
+                courseId,
+                studentUserId,
+                eventId,
+                entryType,
+                0,
+                0,
+                0,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                challengeId,
+                metadata,
+                now
+        ));
+
+        eventPublisher.publishWalletLivesUpdated(
+                courseId,
+                studentUserId,
+                savedWallet.getCurrentLives(),
+                savedWallet.getMaxLives(),
+                savedWallet.getHistoricalLivesLost(),
+                savedWallet.isRecoveryRequired(),
                 savedWallet.getWalletVersion()
         );
     }

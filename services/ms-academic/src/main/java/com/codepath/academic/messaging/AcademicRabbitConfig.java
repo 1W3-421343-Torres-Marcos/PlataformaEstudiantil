@@ -58,6 +58,11 @@ public class AcademicRabbitConfig {
     }
 
     @Bean
+    Binding bindAcademicWalletLivesUpdated(Queue academicEventsQueue, TopicExchange codepathEventsExchange) {
+        return BindingBuilder.bind(academicEventsQueue).to(codepathEventsExchange).with("wallet.lives.updated");
+    }
+
+    @Bean
     Binding bindAcademicDlq(Queue academicEventsDlq, TopicExchange codepathDlxExchange) {
         return BindingBuilder.bind(academicEventsDlq).to(codepathDlxExchange).with(QUEUE_ACADEMIC_DLQ);
     }
@@ -67,13 +72,16 @@ public class AcademicRabbitConfig {
 
         private final ConfigParameterUpdatedHandler configHandler;
         private final WalletXpUpdatedHandler walletXpHandler;
+        private final WalletLivesUpdatedHandler walletLivesHandler;
 
         public AcademicEventsListener(
                 ConfigParameterUpdatedHandler configHandler,
-                WalletXpUpdatedHandler walletXpHandler
+                WalletXpUpdatedHandler walletXpHandler,
+                WalletLivesUpdatedHandler walletLivesHandler
         ) {
             this.configHandler = configHandler;
             this.walletXpHandler = walletXpHandler;
+            this.walletLivesHandler = walletLivesHandler;
         }
 
         @RabbitListener(queues = QUEUE_ACADEMIC_EVENTS)
@@ -88,6 +96,7 @@ public class AcademicRabbitConfig {
                 switch (envelope.event_type()) {
                     case "config.parameter.updated" -> configHandler.handleEvent(envelope);
                     case "wallet.xp.updated" -> walletXpHandler.handleEvent(envelope);
+                    case "wallet.lives.updated" -> walletLivesHandler.handleEvent(envelope);
                     default -> {
                         // Evento no suscrito por ms-academic
                     }
