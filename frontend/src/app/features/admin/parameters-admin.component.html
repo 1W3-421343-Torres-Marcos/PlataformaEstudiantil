@@ -93,35 +93,45 @@
   </div>
 
   @if (selectedHistoryCode(); as histCode) {
-    <div class="space-y-3 rounded-xl border border-border bg-panel p-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold">
-          {{ 'parameters.historyTitle' | translate }} —
-          <span class="font-mono text-brand-secondary">{{ histCode }}</span>
-        </h2>
-        <button
-          type="button"
-          (click)="selectedHistoryCode.set(null)"
-          class="text-xs text-ink-secondary hover:text-ink-primary"
-        >
-          {{ 'common.close' | translate }}
-        </button>
-      </div>
-
-      @if (historyEntries().length === 0) {
-        <p class="text-xs text-ink-muted">{{ 'parameters.historyEmpty' | translate }}</p>
-      } @else {
-        <div class="space-y-2">
-          @for (entry of historyEntries(); track entry.id) {
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs">
-              <span class="font-mono text-ink-primary">
-                v{{ entry.version }}: {{ formatValue(entry.previousValue) }} -> {{ formatValue(entry.newValue) }}
-              </span>
-              <span class="font-mono text-ink-muted">{{ entry.effectiveFrom }}</span>
-            </div>
-          }
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      (click)="selectedHistoryCode.set(null)"
+    >
+      <div
+        class="w-full max-w-2xl max-h-[80vh] overflow-y-auto space-y-4 rounded-xl border border-border bg-panel p-5"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between border-b border-border pb-3">
+          <h2 class="text-base font-semibold text-ink-primary">
+            {{ 'parameters.historyTitle' | translate }} —
+            <span class="font-mono text-brand-secondary">{{ histCode }}</span>
+          </h2>
+          <button
+            type="button"
+            (click)="selectedHistoryCode.set(null)"
+            class="rounded-lg border border-border bg-elevated px-2.5 py-1 text-xs text-ink-secondary hover:text-ink-primary"
+          >
+            {{ 'common.close' | translate }}
+          </button>
         </div>
-      }
+
+        @if (loadingHistory()) {
+          <p class="text-xs text-ink-secondary">{{ 'parameters.historyLoading' | translate }}</p>
+        } @else if (historyEntries().length === 0) {
+          <p class="text-xs text-ink-muted">{{ 'parameters.historyEmpty' | translate }}</p>
+        } @else {
+          <div class="space-y-2">
+            @for (entry of historyEntries(); track entry.id) {
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs">
+                <span class="font-mono text-ink-primary">
+                  v{{ entry.version }}: {{ formatValue(entry.previousValue) }} -> {{ formatValue(entry.newValue) }}
+                </span>
+                <span class="font-mono text-ink-muted">{{ entry.effectiveFrom }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
     </div>
   }
 </section>

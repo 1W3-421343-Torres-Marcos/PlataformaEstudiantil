@@ -133,4 +133,35 @@ describe('ParametersAdminComponent', () => {
       updatedAt: '2026-12-10T08:15:00Z'
     });
   });
+
+  it('consulta historial de un parámetro y puebla el modal', () => {
+    const fixture = TestBed.createComponent(ParametersAdminComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const listReq = httpMock.expectOne('/api/v1/iam/parameters');
+    listReq.flush([]);
+
+    component.loadHistory('PAR-08');
+    expect(component.selectedHistoryCode()).toBe('PAR-08');
+    expect(component.loadingHistory()).toBeTrue();
+
+    const histReq = httpMock.expectOne('/api/v1/iam/admin/parameters/PAR-08/history');
+    expect(histReq.request.method).toBe('GET');
+    histReq.flush([
+      {
+        id: 'h-1',
+        parameterCode: 'PAR-08',
+        previousValue: 500,
+        newValue: 250,
+        effectiveFrom: '2026-12-10T08:15:00Z',
+        updatedBy: 'u-admin',
+        version: 2
+      }
+    ]);
+
+    expect(component.loadingHistory()).toBeFalse();
+    expect(component.historyEntries().length).toBe(1);
+    expect(component.historyEntries()[0].version).toBe(2);
+  });
 });

@@ -127,6 +127,7 @@
     "forwardOnlyNotice": "Vigencia estricta hacia adelante (sin recálculo histórico)",
     "savedNotice": "Parámetro actualizado",
     "historyTitle": "Historial de vigencia",
+    "historyLoading": "Cargando historial...",
     "historyEmpty": "No hay modificaciones previas registradas para este parámetro.",
     "columns": {
       "code": "Código",

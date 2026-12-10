@@ -23,6 +23,7 @@ export class ParametersAdminComponent implements OnInit {
   readonly draftValues = signal<Record<string, string>>({});
   readonly selectedHistoryCode = signal<string | null>(null);
   readonly historyEntries = signal<ParameterHistoryView[]>([]);
+  readonly loadingHistory = signal(false);
   readonly loading = signal(false);
   readonly savingCode = signal<string | null>(null);
   readonly savedCode = signal<string | null>(null);
@@ -89,12 +90,18 @@ export class ParametersAdminComponent implements OnInit {
 
   loadHistory(code: string): void {
     this.selectedHistoryCode.set(code);
+    this.historyEntries.set([]);
+    this.loadingHistory.set(true);
     this.apiError.set(null);
 
     this.parametersService.getHistory(code).subscribe({
-      next: (entries) => this.historyEntries.set(entries),
+      next: (entries) => {
+        this.historyEntries.set(entries);
+        this.loadingHistory.set(false);
+      },
       error: (err: unknown) => {
         this.apiError.set(parseApiError(err, 'parameters.errors.historyFailed'));
+        this.loadingHistory.set(false);
       }
     });
   }
