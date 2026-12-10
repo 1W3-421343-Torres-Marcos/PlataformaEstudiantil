@@ -1,0 +1,212 @@
+<section class="space-y-5">
+  <header class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-panel p-4">
+    <div class="flex items-center gap-3">
+      <lucide-icon [img]="RecoveryIcon" [size]="20" [strokeWidth]="1.75" class="text-gamif-lives" />
+      <div>
+        <h1 class="text-xl font-bold text-ink-primary">{{ 'recovery.title' | translate }}</h1>
+        <p class="text-xs text-ink-secondary">
+          {{ activeCourse()?.title || courseId() }} · {{ 'recovery.subtitle' | translate }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (courseId()) {
+        <a
+          [routerLink]="['/courses', courseId(), 'roadmap']"
+          class="rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+        >
+          {{ 'recovery.backToRoadmapAction' | translate }}
+        </a>
+      }
+      <button
+        type="button"
+        (click)="loadRecoveryChallenge()"
+        [disabled]="loadingChallenge()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'recovery.reloadAction' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (recoveryNotRequired()) {
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rank-p90/40 bg-rank-p90/10 p-4 text-xs text-rank-p90">
+      <span>{{ 'recovery.notRequiredMessage' | translate }}</span>
+      <a
+        [routerLink]="['/courses', courseId(), 'roadmap']"
+        class="rounded-lg bg-brand-primary px-3 py-1.5 font-semibold text-white"
+      >
+        {{ 'recovery.backToRoadmapAction' | translate }}
+      </a>
+    </div>
+  }
+
+  @if (recoveryPoolEmpty()) {
+    <div class="rounded-xl border border-gamif-coins/50 bg-gamif-coins/10 p-4 text-xs text-gamif-coins">
+      <p class="font-semibold">{{ 'recovery.poolEmptyTitle' | translate }}</p>
+      <p class="mt-1 text-ink-secondary">{{ 'recovery.poolEmptyDetail' | translate }}</p>
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (latestSubmission()?.status === 'PASSED') {
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rank-p90/50 bg-rank-p90/15 p-4 text-xs text-rank-p90">
+      <div class="flex items-center gap-2 font-semibold">
+        <lucide-icon [img]="CheckIcon" [size]="18" [strokeWidth]="1.75" />
+        <span>{{ 'recovery.passedBanner' | translate }}</span>
+      </div>
+      <a
+        [routerLink]="['/courses', courseId(), 'roadmap']"
+        class="rounded-lg bg-brand-primary px-3.5 py-2 font-semibold text-white"
+      >
+        {{ 'recovery.continueRoadmapAction' | translate }}
+      </a>
+    </div>
+  }
+
+  @if (challenge(); as ch) {
+    <div class="grid gap-4 lg:grid-cols-12">
+      <aside class="space-y-4 rounded-xl border border-border bg-panel p-5 lg:col-span-5">
+        <div class="rounded-lg border border-semantic-info/40 bg-semantic-info/10 px-3 py-2 text-xs text-semantic-info">
+          {{ 'recovery.unlimitedRetriesHint' | translate }}
+        </div>
+
+        <h2 class="text-lg font-bold text-ink-primary">{{ ch.title }}</h2>
+        <p class="whitespace-pre-wrap text-sm leading-relaxed text-ink-secondary">{{ ch.statementMd }}</p>
+
+        @if (ch.testCases && ch.testCases.length > 0) {
+          <div class="space-y-2 border-t border-border pt-3">
+            <h3 class="text-xs font-semibold uppercase text-ink-muted">
+              {{ 'workspace.visibleCasesTitle' | translate }}
+            </h3>
+            @for (tc of ch.testCases; track $index) {
+              <div class="rounded-lg border border-border bg-app p-2.5 font-mono text-xs">
+                <p class="text-ink-muted">{{ 'workspace.stdinLabel' | translate }}: {{ tc.stdin }}</p>
+                <p class="text-rank-p90">{{ 'workspace.expectedLabel' | translate }}: {{ tc.expectedOutput }}</p>
+              </div>
+            }
+          </div>
+        }
+      </aside>
+
+      <div class="space-y-4 lg:col-span-7">
+        <div class="space-y-3 rounded-xl border border-border bg-panel p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            @if (ch.category === 'PRACTICAL') {
+              <div class="flex items-center gap-2">
+                <label class="text-xs text-ink-secondary" for="rec-language">
+                  {{ 'workspace.languageLabel' | translate }}
+                </label>
+                <select
+                  id="rec-language"
+                  name="recoveryLanguageId"
+                  [ngModel]="selectedLanguageId()"
+                  (ngModelChange)="selectedLanguageId.set(+$event)"
+                  class="rounded-lg border border-border bg-app px-2.5 py-1 text-xs text-ink-primary"
+                >
+                  <option [value]="71">{{ 'languages.python' | translate }} (71)</option>
+                  <option [value]="62">{{ 'languages.java' | translate }} (62)</option>
+                  <option [value]="63">{{ 'languages.javascript' | translate }} (63)</option>
+                  <option [value]="54">{{ 'languages.cpp' | translate }} (54)</option>
+                </select>
+              </div>
+            } @else {
+              <span class="text-xs font-semibold text-brand-secondary">
+                {{ 'workspace.theoreticalAnswerTitle' | translate }}
+              </span>
+            }
+
+            <button
+              type="button"
+              (click)="submitRecovery()"
+              [disabled]="submitting() || latestSubmission()?.status === 'PASSED'"
+              class="inline-flex items-center gap-2 rounded-lg bg-gamif-lives px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+            >
+              <lucide-icon [img]="PlayIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ (submitting() ? 'workspace.submitting' : 'recovery.submitAction') | translate }}</span>
+            </button>
+          </div>
+
+          @if (ch.category === 'PRACTICAL') {
+            <app-monaco-editor
+              [code]="sourceCode()"
+              [language]="monacoLanguage()"
+              [readOnly]="latestSubmission()?.status === 'PASSED'"
+              (codeChange)="sourceCode.set($event)"
+            />
+          } @else {
+            <div class="space-y-3 rounded-lg border border-border bg-app p-4">
+              @if (ch.theoreticalConfig?.options?.length) {
+                @for (opt of ch.theoreticalConfig?.options ?? []; track $index) {
+                  <label class="flex items-center gap-2 text-sm text-ink-primary">
+                    <input
+                      type="radio"
+                      name="recoveryTheoreticalOption"
+                      [value]="$index"
+                      [checked]="theoreticalOptionIndex() === $index"
+                      (change)="theoreticalOptionIndex.set($index)"
+                    />
+                    <span>{{ opt }}</span>
+                  </label>
+                }
+              } @else {
+                <textarea
+                  name="recoveryTheoreticalFreeText"
+                  rows="6"
+                  [ngModel]="theoreticalFreeText()"
+                  (ngModelChange)="theoreticalFreeText.set($event)"
+                  [placeholder]="'workspace.theoreticalPlaceholder' | translate"
+                  class="w-full rounded-lg border border-border bg-panel p-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+                ></textarea>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="space-y-3 rounded-xl border border-border bg-panel p-4">
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase text-ink-secondary">
+            <lucide-icon [img]="TerminalIcon" [size]="15" [strokeWidth]="1.75" />
+            <span>{{ 'workspace.consoleTitle' | translate }}</span>
+          </div>
+
+          @if (latestSubmission(); as latest) {
+            <div class="space-y-2 rounded-lg border border-border bg-app p-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono">
+                <span
+                  class="inline-flex items-center gap-1.5 font-semibold"
+                  [class.text-rank-p90]="latest.status === 'PASSED'"
+                  [class.text-semantic-error]="latest.status !== 'PASSED'"
+                >
+                  @if (latest.status === 'PASSED') {
+                    <lucide-icon [img]="CheckIcon" [size]="15" [strokeWidth]="1.75" />
+                  } @else {
+                    <lucide-icon [img]="AlertIcon" [size]="15" [strokeWidth]="1.75" />
+                  }
+                  <span>{{ ('submission.status.' + latest.status) | translate }}</span>
+                </span>
+                <span class="text-ink-secondary">
+                  {{ 'workspace.testsPassedLabel' | translate }}: {{ latest.passedTests }}/{{ latest.totalTests }}
+                </span>
+              </div>
+              @if (latest.feedback) {
+                <pre class="max-h-44 overflow-auto rounded bg-panel p-2 font-mono text-[11px] text-ink-secondary">{{ formatFeedback(latest.feedback) }}</pre>
+              }
+            </div>
+          } @else {
+            <p class="text-xs text-ink-muted">{{ 'workspace.consoleIdle' | translate }}</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

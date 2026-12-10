@@ -1,0 +1,56 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-panel p-4">
+    <div class="flex items-center gap-3">
+      <lucide-icon [img]="TrophyIcon" [size]="20" [strokeWidth]="1.75" class="text-gamif-xp" />
+      <div>
+        <h1 class="text-xl font-bold text-ink-primary">{{ 'ranking.title' | translate }}</h1>
+        <p class="text-xs text-ink-secondary">{{ 'ranking.subtitle' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (availableCourses().length > 0) {
+        <select
+          name="rankingCourse"
+          [ngModel]="courseId()"
+          (ngModelChange)="selectCourse($event)"
+          [attr.aria-label]="'ranking.courseSelectorAria' | translate"
+          class="rounded-lg border border-border bg-app px-3 py-1.5 text-xs text-ink-primary"
+        >
+          @for (item of availableCourses(); track item.id) {
+            <option [value]="item.id">{{ item.label }}</option>
+          }
+        </select>
+      }
+
+      <button
+        type="button"
+        (click)="loadRanking()"
+        [disabled]="loading() || !courseId()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'ranking.refreshAction' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (!courseId() && !loading()) {
+    <div class="rounded-xl border border-border bg-panel p-6 text-sm text-ink-secondary">
+      {{ 'ranking.noCourseSelected' | translate }}
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (ranking(); as data) {
+    <app-ranking-table [ranking]="data" />
+  }
+</section>

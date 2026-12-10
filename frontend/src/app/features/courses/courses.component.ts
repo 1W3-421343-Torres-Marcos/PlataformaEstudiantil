@@ -5,11 +5,14 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   Archive,
   BookOpen,
+  ClipboardCheck,
+  Coins,
   LucideAngularModule,
   Play,
   Plus,
   RefreshCw,
   Route,
+  Trophy,
   Users
 } from 'lucide-angular';
 import {
@@ -42,6 +45,9 @@ export class CoursesComponent implements OnInit {
   readonly RefreshIcon = RefreshCw;
   readonly UsersIcon = Users;
   readonly RouteIcon = Route;
+  readonly TrophyIcon = Trophy;
+  readonly ClosureIcon = ClipboardCheck;
+  readonly CoinsIcon = Coins;
 
   readonly isManager = computed(() => {
     const role = this.authService.userRole();

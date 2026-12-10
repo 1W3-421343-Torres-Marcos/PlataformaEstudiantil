@@ -58,6 +58,70 @@
         </a>
       }
 
+      @if (isAuthenticated()) {
+        <a
+          [routerLink]="activeCourse() ? ['/courses', activeCourse()!.id, 'ranking'] : ['/ranking']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <lucide-icon [img]="TrophyIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.ranking' | translate }}</span>
+          }
+        </a>
+      }
+
+      @if (isAuthenticated() && activeCourse() && isStudent()) {
+        <a
+          [routerLink]="['/courses', activeCourse()!.id, 'wallet']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <lucide-icon [img]="CoinsIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.wallet' | translate }}</span>
+          }
+        </a>
+
+        <a
+          [routerLink]="['/courses', activeCourse()!.id, 'recovery']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="RecoveryIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.recovery' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
+      }
+
+      @if (isAuthenticated() && activeCourse() && isManager()) {
+        <a
+          [routerLink]="['/courses', activeCourse()!.id, 'closure']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="ClosureIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.closure' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
+      }
+
       <a
         routerLink="/workspace"
         routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
@@ -124,18 +188,33 @@
 
       <div class="flex items-center gap-3">
         <div class="hidden md:flex items-center gap-2 text-xs font-mono">
-          <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-xp">
-            <lucide-icon [img]="XpIcon" [size]="14" [strokeWidth]="1.75" />
-            <span>{{ 'topbar.xpLabel' | translate }}</span>
-          </span>
-          <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-coins">
-            <lucide-icon [img]="CoinsIcon" [size]="14" [strokeWidth]="1.75" />
-            <span>{{ 'topbar.coinsLabel' | translate }}</span>
-          </span>
-          <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-lives">
-            <lucide-icon [img]="HeartIcon" [size]="14" [strokeWidth]="1.75" />
-            <span>{{ 'topbar.livesLabel' | translate }}</span>
-          </span>
+          @if (activeWallet(); as w) {
+            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-xp">
+              <lucide-icon [img]="XpIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ w.totalXp }} {{ 'topbar.xpLabel' | translate }} · {{ 'ranking.levelShort' | translate }} {{ w.level }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-coins">
+              <lucide-icon [img]="CoinsIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ w.availableCoins }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-lives">
+              <lucide-icon [img]="HeartIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ w.currentLives }}/{{ w.maxLives }}</span>
+            </span>
+          } @else {
+            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-xp">
+              <lucide-icon [img]="XpIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'topbar.xpLabel' | translate }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-coins">
+              <lucide-icon [img]="CoinsIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'topbar.coinsLabel' | translate }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-lives">
+              <lucide-icon [img]="HeartIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'topbar.livesLabel' | translate }}</span>
+            </span>
+          }
         </div>
 
         @if (profile(); as user) {

@@ -115,8 +115,76 @@ describe('WorkspaceComponent', () => {
       createdAt: '2026-12-09T18:00:00Z'
     });
 
+    const walletReq = httpMock.expectOne('/api/v1/gamification/courses/c-1/wallet');
+    walletReq.flush({
+      id: 'w-1',
+      courseId: 'c-1',
+      studentUserId: 'alu-1',
+      legajo: '42101',
+      totalXp: 115,
+      availableCoins: 100,
+      blockedCoins: 0,
+      currentLives: 3,
+      maxLives: 3,
+      historicalLivesLost: 0,
+      completedChallengesCount: 1,
+      badgesCount: 0,
+      recoveryRequired: false,
+      walletVersion: 1,
+      level: 1,
+      maxLevel: 10,
+      nextLevelMinXp: 250,
+      levelProgressPercent: 46
+    });
+
     expect(component.latestSubmission()?.status).toBe('PASSED');
     expect(component.latestSubmission()?.passedTests).toBe(1);
     expect(component.submissions().length).toBe(1);
+  });
+
+  it('activa alerta de recuperación al recibir 409 STUDENT_ZERO_LIVES_LOCKED', () => {
+    const fixture = TestBed.createComponent(WorkspaceComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/academic/challenges').flush([]);
+    httpMock.expectOne('/api/v1/academic/challenges/ch-1').flush({
+      id: 'ch-1',
+      authorUserId: 'prof-1',
+      title: 'Eco en Python',
+      statementMd: 'Imprime la entrada recibida.',
+      category: 'PRACTICAL',
+      subtype: 'ALGORITHMS',
+      difficulty: 'BASICO',
+      mandatory: true,
+      maxRetries: 3,
+      languageId: 71,
+      starterCode: 'print(input())',
+      theoreticalConfig: null,
+      testCases: [],
+      lifeRecoveryPool: false
+    });
+    httpMock
+      .expectOne('/api/v1/academic/courses/c-1/challenges/ch-1/submissions/mine')
+      .flush([]);
+
+    component.sourceCode.set('print(42)');
+    component.submitSolution();
+
+    const submitReq = httpMock.expectOne('/api/v1/academic/courses/c-1/challenges/ch-1/submit');
+    submitReq.flush(
+      {
+        status: 409,
+        error: 'STUDENT_ZERO_LIVES_LOCKED',
+        message: 'Sin vidas disponibles',
+        correlationId: 'cid-1',
+        timestamp: '2026-12-10T13:00:00Z'
+      },
+      { status: 409, statusText: 'Conflict' }
+    );
+    fixture.detectChanges();
+
+    expect(component.zeroLivesLocked()).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('workspace.zeroLives.action');
   });
 });

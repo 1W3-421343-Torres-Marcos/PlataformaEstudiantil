@@ -172,4 +172,15 @@ export class AcademicService {
       `${this.baseUrl}/courses/${courseId}/challenges/${challengeId}/submissions/mine`
     );
   }
+
+  nextLifeRecovery(courseId: string): Observable<ChallengeView> {
+    return this.http.post<ChallengeView>(`${this.baseUrl}/courses/${courseId}/life-recovery/next`, {});
+  }
+
+  submitLifeRecovery(courseId: string, payload: SubmitRequest): Observable<SubmissionView> {
+    return this.http.post<SubmissionView>(
+      `${this.baseUrl}/courses/${courseId}/life-recovery/submit`,
+      payload
+    );
+  }
 }
