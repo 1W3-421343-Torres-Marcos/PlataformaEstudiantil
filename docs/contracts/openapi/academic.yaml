@@ -600,6 +600,30 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/courses/{courseId}/resync-gamification:
+    post:
+      operationId: resyncCourseGamification
+      summary: Re-emitir eventos de curso e inscripciones hacia RabbitMQ (ADMIN)
+      description: Publica course.created, course.roadmap.mandatory_updated e inscripciones activas para sincronizar ms-gamification.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Re-sincronizacion publicada en codepath.events
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /courses/{courseId}/roadmap:
     get:
       operationId: getCourseRoadmap

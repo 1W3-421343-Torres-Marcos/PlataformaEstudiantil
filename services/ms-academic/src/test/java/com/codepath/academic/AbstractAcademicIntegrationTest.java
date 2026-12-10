@@ -46,6 +46,8 @@ abstract class AbstractAcademicIntegrationTest {
     static void overrideProps(DynamicPropertyRegistry registry) {
         String baseUrl = "http://127.0.0.1:" + HOOKS_MOCK_SERVER.getAddress().getPort();
         registry.add("management.health.rabbit.enabled", () -> "false");
+        registry.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
+        registry.add("spring.rabbitmq.dynamic", () -> "false");
         registry.add("spring.data.redis.host", redis::getHost);
         registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
         registry.add("spring.data.redis.password", () -> "");

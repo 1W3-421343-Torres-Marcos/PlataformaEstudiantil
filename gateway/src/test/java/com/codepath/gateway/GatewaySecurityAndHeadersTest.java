@@ -3,13 +3,19 @@ package com.codepath.gateway;
 import com.codepath.gateway.filter.AntiSpoofingHeadersFilter;
 import com.codepath.gateway.filter.CorrelationIdFilter;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -19,6 +25,9 @@ class GatewaySecurityAndHeadersTest {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private RouteLocator routeLocator;
 
     private WebTestClient client() {
         return WebTestClient.bindToServer()
@@ -100,5 +109,33 @@ class GatewaySecurityAndHeadersTest {
                 .expectBody()
                 .jsonPath("$.status").isEqualTo("UP")
                 .jsonPath("$.components").doesNotExist();
+    }
+
+    @Test
+    void configuresGamificationAndAcademicRoutes() {
+        List<String> routeIds = routeLocator.getRoutes()
+                .map(Route::getId)
+                .collectList()
+                .block();
+        assertThat(routeIds).contains("ms-academic", "ms-gamification");
+    }
+
+    @Test
+    void internalEndpointsAreBlockedEvenWithAdminJwt() {
+        String adminToken = TestJwtSupport.signToken("admin-1", "ADMIN");
+        client().get()
+                .uri("/api/v1/gamification/internal/courses/11111111-1111-1111-1111-111111111111/closure-status")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403)
+                .jsonPath("$.error").isEqualTo("FORBIDDEN");
+
+        client().get()
+                .uri("/internal/ping")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().isForbidden();
     }
 }

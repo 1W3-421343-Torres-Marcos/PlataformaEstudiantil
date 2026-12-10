@@ -1,0 +1,437 @@
+package com.codepath.gamification.domain.service;
+
+import com.codepath.gamification.domain.model.CourseGamificationConfigEntity;
+import com.codepath.gamification.domain.model.CourseMandatoryChallengeEntity;
+import com.codepath.gamification.domain.model.CourseStudentWalletEntity;
+import com.codepath.gamification.domain.model.ProcessedEventEntity;
+import com.codepath.gamification.domain.model.StudentCompletedChallengeEntity;
+import com.codepath.gamification.domain.model.WalletLedgerEntity;
+import com.codepath.gamification.domain.repository.CourseGamificationConfigRepository;
+import com.codepath.gamification.domain.repository.CourseMandatoryChallengeRepository;
+import com.codepath.gamification.domain.repository.CourseStudentWalletRepository;
+import com.codepath.gamification.domain.repository.ProcessedEventRepository;
+import com.codepath.gamification.domain.repository.StudentCompletedChallengeRepository;
+import com.codepath.gamification.domain.repository.WalletLedgerRepository;
+import com.codepath.gamification.infrastructure.cache.ParameterCacheReader;
+import com.codepath.gamification.infrastructure.cache.ParameterCacheReader.LivesConfig;
+import com.codepath.gamification.messaging.EventEnvelope;
+import com.codepath.gamification.messaging.GamificationEventPublisher;
+import com.codepath.gamification.security.AuthenticatedUser;
+import com.codepath.gamification.security.Role;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Ledger inmutable aislado por (user_id, course_id) con consumo idempotente por event_id (RF-REC-01..03).
+ */
+@Service
+public class WalletLedgerService {
+
+    private static final Logger log = LoggerFactory.getLogger(WalletLedgerService.class);
+
+    private final ProcessedEventRepository processedEventRepository;
+    private final CourseGamificationConfigRepository courseConfigRepository;
+    private final CourseMandatoryChallengeRepository mandatoryChallengeRepository;
+    private final CourseStudentWalletRepository walletRepository;
+    private final WalletLedgerRepository ledgerRepository;
+    private final StudentCompletedChallengeRepository completedChallengeRepository;
+    private final ParameterCacheReader parameterCacheReader;
+    private final GamificationEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
+    private final Clock clock;
+
+    public WalletLedgerService(
+            ProcessedEventRepository processedEventRepository,
+            CourseGamificationConfigRepository courseConfigRepository,
+            CourseMandatoryChallengeRepository mandatoryChallengeRepository,
+            CourseStudentWalletRepository walletRepository,
+            WalletLedgerRepository ledgerRepository,
+            StudentCompletedChallengeRepository completedChallengeRepository,
+            ParameterCacheReader parameterCacheReader,
+            GamificationEventPublisher eventPublisher,
+            ObjectMapper objectMapper,
+            Clock clock
+    ) {
+        this.processedEventRepository = processedEventRepository;
+        this.courseConfigRepository = courseConfigRepository;
+        this.mandatoryChallengeRepository = mandatoryChallengeRepository;
+        this.walletRepository = walletRepository;
+        this.ledgerRepository = ledgerRepository;
+        this.completedChallengeRepository = completedChallengeRepository;
+        this.parameterCacheReader = parameterCacheReader;
+        this.eventPublisher = eventPublisher;
+        this.objectMapper = objectMapper;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public boolean handleEvent(EventEnvelope envelope) {
+        if (envelope == null || envelope.event_id() == null || envelope.event_type() == null) {
+            return false;
+        }
+        if (processedEventRepository.existsById(envelope.event_id())) {
+            log.info("Evento duplicado ignorado por idempotencia eventId={} type={}",
+                    envelope.event_id(), envelope.event_type());
+            return false;
+        }
+        Instant now = clock.instant();
+        processedEventRepository.save(ProcessedEventEntity.of(envelope.event_id(), envelope.event_type(), now));
+
+        Map<String, Object> payload = envelope.payload();
+        if (payload == null) {
+            return true;
+        }
+
+        switch (envelope.event_type()) {
+            case "config.parameter.updated" -> handleConfigUpdated(payload);
+            case "course.created" -> handleCourseCreated(payload, now);
+            case "course.activated" -> handleCourseStatusUpdate(payload, "ACTIVE", now);
+            case "course.archived" -> handleCourseStatusUpdate(payload, "ARCHIVED", now);
+            case "course.roadmap.mandatory_updated" -> handleRoadmapMandatoryUpdated(payload, now);
+            case "course.enrollment.validated", "course.enrollment.exception_granted" ->
+                    handleStudentEnrolled(payload, now);
+            case "challenge.completed" -> handleChallengeCompleted(envelope.event_id(), payload, now);
+            default -> log.debug("Evento ignorado por WalletLedgerService type={}", envelope.event_type());
+        }
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public WalletView getWallet(UUID courseId, UUID targetStudentId, AuthenticatedUser actor) {
+        UUID resolvedStudentId = resolveAuthorizedStudentId(courseId, targetStudentId, actor);
+        CourseStudentWalletEntity wallet = walletRepository.findByCourseIdAndStudentUserId(courseId, resolvedStudentId)
+                .orElseThrow(() -> DomainException.notFound("WALLET_NOT_FOUND",
+                        "No existe billetera registrada para este usuario en el curso."));
+        return WalletView.from(wallet);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LedgerEntryView> listLedger(UUID courseId, UUID targetStudentId, AuthenticatedUser actor) {
+        UUID resolvedStudentId = resolveAuthorizedStudentId(courseId, targetStudentId, actor);
+        return ledgerRepository.findByCourseIdAndStudentUserIdOrderByCreatedAtDesc(courseId, resolvedStudentId)
+                .stream()
+                .map(LedgerEntryView::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<WalletView> listMyWallets(AuthenticatedUser actor) {
+        return walletRepository.findByStudentUserIdOrderByUpdatedAtDesc(actor.userId()).stream()
+                .map(WalletView::from)
+                .toList();
+    }
+
+    private UUID resolveAuthorizedStudentId(UUID courseId, UUID requestedStudentId, AuthenticatedUser actor) {
+        if (requestedStudentId == null || requestedStudentId.equals(actor.userId())) {
+            return actor.userId();
+        }
+        if (actor.role() == Role.ADMIN) {
+            return requestedStudentId;
+        }
+        if (actor.role() == Role.PROFESOR) {
+            CourseGamificationConfigEntity config = courseConfigRepository.findById(courseId).orElse(null);
+            if (config != null && actor.userId().equals(config.getProfessorId())) {
+                return requestedStudentId;
+            }
+        }
+        throw DomainException.forbidden("WALLET_ACCESS_FORBIDDEN", "No puedes consultar la billetera de otro alumno.");
+    }
+
+    private void handleConfigUpdated(Map<String, Object> payload) {
+        if (payload.get("parameter_code") == null || payload.get("new_value") == null) {
+            return;
+        }
+        String code = String.valueOf(payload.get("parameter_code")).trim().toUpperCase();
+        String newValue = String.valueOf(payload.get("new_value"));
+        parameterCacheReader.putParameterValue(code, newValue);
+    }
+
+    private void handleCourseCreated(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        UUID professorId = readUuid(payload.get("professor_id"));
+        String title = payload.get("title") != null ? String.valueOf(payload.get("title")) : "";
+        String status = payload.get("status") != null ? String.valueOf(payload.get("status")) : "DRAFT";
+
+        CourseGamificationConfigEntity config = courseConfigRepository.findById(courseId)
+                .orElseGet(() -> CourseGamificationConfigEntity.createStub(courseId, now));
+        config.applyCourseDetails(professorId, title, status, now);
+        courseConfigRepository.save(config);
+    }
+
+    private void handleCourseStatusUpdate(Map<String, Object> payload, String status, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        CourseGamificationConfigEntity config = courseConfigRepository.findById(courseId)
+                .orElseGet(() -> CourseGamificationConfigEntity.createStub(courseId, now));
+        config.updateStatus(status, now);
+        courseConfigRepository.save(config);
+    }
+
+    private void handleRoadmapMandatoryUpdated(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        mandatoryChallengeRepository.deleteByCourseId(courseId);
+
+        Object rawIds = payload.get("mandatory_challenge_ids");
+        if (rawIds instanceof Collection<?> collection) {
+            Set<UUID> uniqueIds = new LinkedHashSet<>();
+            for (Object item : collection) {
+                UUID id = readUuid(item);
+                if (id != null) {
+                    uniqueIds.add(id);
+                }
+            }
+            for (UUID challengeId : uniqueIds) {
+                mandatoryChallengeRepository.save(CourseMandatoryChallengeEntity.of(courseId, challengeId));
+            }
+        }
+    }
+
+    private void handleStudentEnrolled(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        if (courseId == null || studentUserId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        String legajo = payload.get("legajo") != null ? String.valueOf(payload.get("legajo")) : null;
+        String email = payload.get("email") != null ? String.valueOf(payload.get("email")) : null;
+
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, legajo, email, now);
+        wallet.enrichIdentity(legajo, email, now);
+        walletRepository.save(wallet);
+    }
+
+    private void handleChallengeCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        UUID challengeId = readUuid(payload.get("challenge_id"));
+        if (courseId == null || studentUserId == null || challengeId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+
+        if (completedChallengeRepository.existsByCourseIdAndStudentUserIdAndChallengeId(courseId, studentUserId, challengeId)) {
+            log.info("Anti-farming: desafio ya acreditado previamente courseId={} userId={} challengeId={}",
+                    courseId, studentUserId, challengeId);
+            return;
+        }
+        completedChallengeRepository.save(StudentCompletedChallengeEntity.record(courseId, studentUserId, challengeId, now));
+
+        String difficulty = payload.get("difficulty") != null
+                ? String.valueOf(payload.get("difficulty")).trim().toUpperCase()
+                : "BASICO";
+        boolean mandatory = Boolean.TRUE.equals(payload.get("mandatory"));
+        boolean llmGenerated = Boolean.TRUE.equals(payload.get("is_llm_generated"));
+        int attemptNumber = readInt(payload.get("attempt_number"), 1);
+        int maxRetries = readInt(payload.get("max_retries"), 0);
+
+        int xpDelta;
+        int coinsDelta;
+        int appliedPar04Pct = 0;
+        String entryType;
+
+        if (llmGenerated) {
+            xpDelta = parameterCacheReader.getPar02LlmXp(difficulty);
+            coinsDelta = 0;
+            entryType = "LLM_CHALLENGE_COMPLETED";
+        } else {
+            int baseXp = parameterCacheReader.getPar01BaseXp(difficulty);
+            int par04Pct = parameterCacheReader.getPar04VariationPercent();
+            if (attemptNumber <= 1) {
+                appliedPar04Pct = par04Pct;
+            } else if (attemptNumber <= maxRetries) {
+                appliedPar04Pct = 0;
+            } else {
+                appliedPar04Pct = -par04Pct;
+            }
+            xpDelta = Math.max(0, (int) Math.round(baseXp * (1.0 + appliedPar04Pct / 100.0)));
+            coinsDelta = parameterCacheReader.getPar03Coins(mandatory);
+            entryType = "CHALLENGE_COMPLETED";
+        }
+
+        wallet.creditChallengeReward(xpDelta, coinsDelta, now);
+        CourseStudentWalletEntity savedWallet = walletRepository.save(wallet);
+
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("challengeId", challengeId.toString());
+        metadata.put("difficulty", difficulty);
+        metadata.put("mandatory", mandatory);
+        metadata.put("llmGenerated", llmGenerated);
+        metadata.put("attemptNumber", attemptNumber);
+        metadata.put("maxRetries", maxRetries);
+        metadata.put("par04VariationPct", appliedPar04Pct);
+
+        ledgerRepository.save(WalletLedgerEntity.append(
+                courseId,
+                studentUserId,
+                eventId,
+                entryType,
+                xpDelta,
+                coinsDelta,
+                0,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                challengeId,
+                metadata,
+                now
+        ));
+
+        eventPublisher.publishWalletXpUpdated(
+                courseId,
+                studentUserId,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                savedWallet.getWalletVersion()
+        );
+    }
+
+    private void ensureCourseConfigExists(UUID courseId, Instant now) {
+        if (!courseConfigRepository.existsById(courseId)) {
+            courseConfigRepository.save(CourseGamificationConfigEntity.createStub(courseId, now));
+        }
+    }
+
+    private CourseStudentWalletEntity findOrCreateWalletForUpdate(
+            UUID courseId,
+            UUID studentUserId,
+            String legajo,
+            String email,
+            Instant now
+    ) {
+        return walletRepository.findByCourseIdAndStudentUserIdForUpdate(courseId, studentUserId)
+                .orElseGet(() -> {
+                    LivesConfig lives = parameterCacheReader.getPar12LivesConfig();
+                    String cleanLegajo = legajo != null && !legajo.isBlank() ? legajo.trim() : null;
+                    String cleanEmail = email != null && !email.isBlank() ? email.trim().toLowerCase() : null;
+                    return walletRepository.saveAndFlush(CourseStudentWalletEntity.create(
+                            courseId,
+                            studentUserId,
+                            cleanLegajo,
+                            cleanEmail,
+                            lives.initial(),
+                            lives.max(),
+                            now
+                    ));
+                });
+    }
+
+    private UUID readUuid(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.isEmpty() || "null".equalsIgnoreCase(text)) {
+            return null;
+        }
+        return UUID.fromString(text);
+    }
+
+    private int readInt(Object raw, int defaultValue) {
+        if (raw instanceof Number number) {
+            return number.intValue();
+        }
+        if (raw != null) {
+            try {
+                return Integer.parseInt(String.valueOf(raw).trim());
+            } catch (NumberFormatException ignored) {
+                return defaultValue;
+            }
+        }
+        return defaultValue;
+    }
+
+    public record WalletView(
+            UUID id,
+            UUID courseId,
+            UUID studentUserId,
+            String legajo,
+            int totalXp,
+            int availableCoins,
+            int blockedCoins,
+            int currentLives,
+            int maxLives,
+            int historicalLivesLost,
+            int completedChallengesCount,
+            int badgesCount,
+            boolean recoveryRequired,
+            long walletVersion
+    ) {
+        public static WalletView from(CourseStudentWalletEntity w) {
+            return new WalletView(
+                    w.getId(),
+                    w.getCourseId(),
+                    w.getStudentUserId(),
+                    w.getLegajo(),
+                    w.getTotalXp(),
+                    w.getAvailableCoins(),
+                    w.getBlockedCoins(),
+                    w.getCurrentLives(),
+                    w.getMaxLives(),
+                    w.getHistoricalLivesLost(),
+                    w.getCompletedChallengesCount(),
+                    w.getBadgesCount(),
+                    w.isRecoveryRequired(),
+                    w.getWalletVersion()
+            );
+        }
+    }
+
+    public record LedgerEntryView(
+            UUID id,
+            UUID courseId,
+            UUID studentUserId,
+            UUID sourceEventId,
+            String entryType,
+            int xpDelta,
+            int coinsDelta,
+            int blockedCoinsDelta,
+            int xpBalanceAfter,
+            int coinsBalanceAfter,
+            UUID referenceId,
+            JsonNode metadata,
+            Instant createdAt
+    ) {
+        public static LedgerEntryView from(WalletLedgerEntity e) {
+            return new LedgerEntryView(
+                    e.getId(),
+                    e.getCourseId(),
+                    e.getStudentUserId(),
+                    e.getSourceEventId(),
+                    e.getEntryType(),
+                    e.getXpDelta(),
+                    e.getCoinsDelta(),
+                    e.getBlockedCoinsDelta(),
+                    e.getXpBalanceAfter(),
+                    e.getCoinsBalanceAfter(),
+                    e.getReferenceId(),
+                    e.getMetadataJson(),
+                    e.getCreatedAt()
+            );
+        }
+    }
+}

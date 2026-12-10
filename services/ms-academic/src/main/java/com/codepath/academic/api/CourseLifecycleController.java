@@ -2,6 +2,7 @@ package com.codepath.academic.api;
 
 import com.codepath.academic.domain.service.CourseLifecycleService;
 import com.codepath.academic.domain.service.CourseLifecycleService.CourseTemplateView;
+import com.codepath.academic.domain.service.CourseLifecycleService.ResyncResult;
 import com.codepath.academic.domain.service.RosterService.CourseView;
 import com.codepath.academic.security.AuthenticatedUser;
 import com.codepath.academic.security.GatewayAuthFilter;
@@ -65,6 +66,14 @@ public class CourseLifecycleController {
             @PathVariable UUID courseId
     ) {
         return lifecycleService.archiveCourse(courseId, actor);
+    }
+
+    @PostMapping("/admin/courses/{courseId}/resync-gamification")
+    public ResyncResult resyncGamification(
+            @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
+            @PathVariable UUID courseId
+    ) {
+        return lifecycleService.resyncGamification(courseId, actor);
     }
 
     public record CreateFromTemplateRequest(

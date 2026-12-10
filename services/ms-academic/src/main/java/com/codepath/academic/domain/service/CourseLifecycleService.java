@@ -1,15 +1,19 @@
 package com.codepath.academic.domain.service;
 
+import com.codepath.academic.domain.model.CourseEnrollmentEntity;
 import com.codepath.academic.domain.model.CourseEntity;
 import com.codepath.academic.domain.model.CourseStatus;
 import com.codepath.academic.domain.model.CourseTemplateEntity;
+import com.codepath.academic.domain.model.EnrollmentStatus;
 import com.codepath.academic.domain.model.RoadmapSectionEntity;
 import com.codepath.academic.domain.model.RosterAuditLogEntity;
 import com.codepath.academic.domain.port.AiCalibrationGateway;
 import com.codepath.academic.domain.port.GamificationClosureGateway;
+import com.codepath.academic.domain.repository.CourseEnrollmentRepository;
 import com.codepath.academic.domain.repository.CourseRepository;
 import com.codepath.academic.domain.repository.CourseRosterEntryRepository;
 import com.codepath.academic.domain.repository.CourseTemplateRepository;
+import com.codepath.academic.domain.repository.RoadmapNodeRepository;
 import com.codepath.academic.domain.repository.RoadmapSectionRepository;
 import com.codepath.academic.domain.repository.RosterAuditLogRepository;
 import com.codepath.academic.domain.service.RosterService.CourseView;
@@ -37,7 +41,9 @@ public class CourseLifecycleService {
     private final CourseTemplateRepository templateRepository;
     private final CourseRepository courseRepository;
     private final CourseRosterEntryRepository rosterRepository;
+    private final CourseEnrollmentRepository enrollmentRepository;
     private final RoadmapSectionRepository sectionRepository;
+    private final RoadmapNodeRepository nodeRepository;
     private final RosterAuditLogRepository auditRepository;
     private final RosterService rosterService;
     private final ParameterCacheReader parameterCacheReader;
@@ -50,7 +56,9 @@ public class CourseLifecycleService {
             CourseTemplateRepository templateRepository,
             CourseRepository courseRepository,
             CourseRosterEntryRepository rosterRepository,
+            CourseEnrollmentRepository enrollmentRepository,
             RoadmapSectionRepository sectionRepository,
+            RoadmapNodeRepository nodeRepository,
             RosterAuditLogRepository auditRepository,
             RosterService rosterService,
             ParameterCacheReader parameterCacheReader,
@@ -62,7 +70,9 @@ public class CourseLifecycleService {
         this.templateRepository = templateRepository;
         this.courseRepository = courseRepository;
         this.rosterRepository = rosterRepository;
+        this.enrollmentRepository = enrollmentRepository;
         this.sectionRepository = sectionRepository;
+        this.nodeRepository = nodeRepository;
         this.auditRepository = auditRepository;
         this.rosterService = rosterService;
         this.parameterCacheReader = parameterCacheReader;
@@ -190,6 +200,48 @@ public class CourseLifecycleService {
         ));
         eventPublisher.publishCourseArchived(courseId, archivedAt);
         return CourseView.from(course);
+    }
+
+    @Transactional
+    public ResyncResult resyncGamification(UUID courseId, AuthenticatedUser actor) {
+        if (actor.role() != Role.ADMIN) {
+            throw DomainException.forbidden("ADMIN_ROLE_REQUIRED", "Re-sincronizacion restringida a ADMIN.");
+        }
+        CourseEntity course = courseRepository.findById(courseId)
+                .filter(CourseEntity::isActive)
+                .orElseThrow(() -> DomainException.notFound("COURSE_NOT_FOUND", "Curso no encontrado."));
+
+        eventPublisher.publishCourseCreated(
+                course.getId(),
+                course.getProfessorId(),
+                course.getTitle(),
+                course.getStatus().name()
+        );
+        List<UUID> mandatoryIds = nodeRepository.findActiveMandatoryChallengeIdsByCourseId(courseId);
+        eventPublisher.publishRoadmapMandatoryUpdated(courseId, mandatoryIds);
+
+        int enrollmentsPublished = 0;
+        for (CourseEnrollmentEntity e : enrollmentRepository.findByCourseIdAndStatusOrderByCreatedAtAsc(
+                courseId, EnrollmentStatus.VALIDATED)) {
+            eventPublisher.publishEnrollmentValidated(courseId, e.getStudentUserId(), e.getLegajo(), e.getEmail());
+            enrollmentsPublished++;
+        }
+        for (CourseEnrollmentEntity e : enrollmentRepository.findByCourseIdAndStatusOrderByCreatedAtAsc(
+                courseId, EnrollmentStatus.EXCEPTION_GRANTED)) {
+            eventPublisher.publishEnrollmentExceptionGranted(
+                    courseId,
+                    e.getStudentUserId(),
+                    e.getExceptionGrantedBy() != null ? e.getExceptionGrantedBy() : actor.userId(),
+                    e.getExceptionReason() != null ? e.getExceptionReason() : "RESYNC_F2",
+                    e.getLegajo(),
+                    e.getEmail()
+            );
+            enrollmentsPublished++;
+        }
+        return new ResyncResult(courseId, mandatoryIds.size(), enrollmentsPublished);
+    }
+
+    public record ResyncResult(UUID courseId, int mandatoryChallengesCount, int enrollmentsPublished) {
     }
 
     public record CourseTemplateView(String code, String name, String description, JsonNode defaultSections) {

@@ -53,6 +53,7 @@ public class SecurityConfig {
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .pathMatchers("/api/v1/*/internal/**", "/internal/**").denyAll()
                         .pathMatchers(
                                 "/actuator/health",
                                 "/api/v1/gateway/health",
