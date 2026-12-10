@@ -15,6 +15,8 @@ public interface CourseStudentWalletRepository extends JpaRepository<CourseStude
 
     Optional<CourseStudentWalletEntity> findByCourseIdAndStudentUserId(UUID courseId, UUID studentUserId);
 
+    List<CourseStudentWalletEntity> findByCourseId(UUID courseId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT w FROM CourseStudentWalletEntity w WHERE w.courseId = :courseId AND w.studentUserId = :studentUserId")
     Optional<CourseStudentWalletEntity> findByCourseIdAndStudentUserIdForUpdate(

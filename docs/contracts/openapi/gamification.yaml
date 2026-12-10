@@ -24,6 +24,8 @@ tags:
     description: Salud del microservicio ms-gamification
   - name: Wallet
     description: Billetera aislada por curso y movimientos append-only del Ledger
+  - name: Ranking
+    description: Niveles cosmeticos y ranking por curso P90/P10 con enmascaramiento
 
 paths:
   /health:
@@ -145,6 +147,108 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /courses/{courseId}/levels:
+    get:
+      operationId: getCourseLevels
+      summary: Obtener umbrales de nivel del curso
+      description: Devuelve la curva personalizada del curso o PAR-09 desde Redis.
+      tags: [Ranking]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Configuracion de niveles del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateCourseLevels
+      summary: Configurar hasta 10 niveles cosmeticos personalizados
+      description: Edita umbrales ascendentes no negativos sin resetear total_xp (RF-NIV-01..05).
+      tags: [Ranking]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [thresholds]
+              properties:
+                thresholds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: integer
+                    minimum: 0
+      responses:
+        "200":
+          description: Umbrales actualizados
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Umbrales invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/ranking:
+    get:
+      operationId: getCourseRanking
+      summary: Consultar ranking determinista del curso con P90/P10 y enmascaramiento
+      description: Aplica percentiles solo con >=10 alumnos y enmascaramiento server-side para rol ALUMNO (RF-RNK-01..11).
+      tags: [Ranking]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Ranking del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Sin acceso al ranking del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Curso no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -210,6 +314,14 @@ components:
         walletVersion:
           type: integer
           format: int64
+        level:
+          type: integer
+        maxLevel:
+          type: integer
+        nextLevelMinXp:
+          type: [integer, "null"]
+        levelProgressPercent:
+          type: integer
 
     LedgerEntryView:
       type: object

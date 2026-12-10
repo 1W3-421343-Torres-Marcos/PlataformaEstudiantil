@@ -18,6 +18,7 @@ public class GamificationEventPublisher {
 
     public static final String ROUTING_WALLET_XP_UPDATED = "wallet.xp.updated";
     public static final String ROUTING_WALLET_LIVES_UPDATED = "wallet.lives.updated";
+    public static final String ROUTING_RANKING_ZONE_CHANGED = "ranking.zone.changed";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -72,5 +73,27 @@ public class GamificationEventPublisher {
         rabbitTemplate.convertAndSend(eventsExchange, ROUTING_WALLET_LIVES_UPDATED, envelope);
         log.info("Evento gamification publicado routingKey={} eventId={} courseId={} userId={} currentLives={} recoveryRequired={}",
                 ROUTING_WALLET_LIVES_UPDATED, envelope.event_id(), courseId, studentUserId, currentLives, recoveryRequired);
+    }
+
+    public void publishRankingZoneChanged(
+            UUID courseId,
+            UUID studentUserId,
+            String previousZone,
+            String newZone,
+            int position,
+            int totalStudents
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_RANKING_ZONE_CHANGED, correlationId, Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentUserId.toString(),
+                "previous_zone", previousZone,
+                "new_zone", newZone,
+                "position", position,
+                "total_students", totalStudents
+        ));
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_RANKING_ZONE_CHANGED, envelope);
+        log.info("Evento gamification publicado routingKey={} eventId={} courseId={} userId={} {}->{}",
+                ROUTING_RANKING_ZONE_CHANGED, envelope.event_id(), courseId, studentUserId, previousZone, newZone);
     }
 }
