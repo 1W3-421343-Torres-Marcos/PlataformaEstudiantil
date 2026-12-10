@@ -3,11 +3,28 @@
     "name": "CodePath",
     "logoAlt": "Logotipo de CodePath"
   },
+  "common": {
+    "close": "Cerrar",
+    "actions": "Acciones"
+  },
+  "roles": {
+    "ADMIN": "Administrador",
+    "PROFESOR": "Profesor",
+    "ALUMNO": "Alumno"
+  },
+  "errors": {
+    "generic": "Ocurrió un error al procesar la solicitud.",
+    "network": "No se pudo establecer conexión con el API Gateway."
+  },
   "nav": {
     "menuToggleAria": "Alternar menú lateral",
     "dashboard": "Inicio y estado",
+    "courses": "Cursos",
+    "parameters": "Parámetros PAR-*",
     "workspace": "Espacio de trabajo (IDE)",
-    "desktopOnlyBadge": "Solo escritorio"
+    "desktopOnlyBadge": "Solo escritorio",
+    "login": "Iniciar sesión",
+    "logout": "Cerrar sesión"
   },
   "topbar": {
     "courseSelectorLabel": "Curso activo",
@@ -15,7 +32,8 @@
     "xpLabel": "XP",
     "coinsLabel": "Monedas",
     "livesLabel": "Vidas",
-    "notificationsAria": "Notificaciones"
+    "notificationsAria": "Notificaciones",
+    "guestUser": "Invitado"
   },
   "dashboard": {
     "title": "Estado de la plataforma",
@@ -33,10 +51,287 @@
     "viewportDesktop": "Escritorio (>= 1024px)",
     "viewportMobile": "Móvil / Tablet (< 1024px)"
   },
+  "auth": {
+    "login": {
+      "title": "Ingresar a CodePath",
+      "subtitle": "Autenticación con doble factor TOTP obligatorio.",
+      "identifierLabel": "Usuario o correo institucional",
+      "identifierPlaceholder": "usuario o correo@universidad.edu",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Ingresa tu contraseña",
+      "submitCredentials": "Continuar"
+    },
+    "totp": {
+      "title": "Verificación 2FA (TOTP)",
+      "setupHint": "Escanea el URI o ingresa el secreto manual en tu app autenticadora antes de validar el código de 6 dígitos.",
+      "manualSecretLabel": "Secreto manual Base32:",
+      "otpauthLabel": "URI otpauth:",
+      "codeLabel": "Código TOTP de 6 dígitos",
+      "codePlaceholder": "000000",
+      "verifyAction": "Verificar código 2FA"
+    },
+    "passwordChange": {
+      "title": "Cambio obligatorio de contraseña",
+      "subtitle": "Por seguridad debes reemplazar la contraseña temporal inicial antes de continuar.",
+      "newPasswordLabel": "Nueva contraseña",
+      "newPasswordPlaceholder": "Mínimo 10 caracteres",
+      "submit": "Actualizar contraseña"
+    },
+    "terms": {
+      "title": "Aceptación de Términos y Condiciones",
+      "pointAcademicRetention": "Acepto la conservación íntegra del historial académico por 5 años conforme normativa institucional.",
+      "pointSocialChatPurge": "Comprendo que el chat social entre alumnos se purga físicamente al archivar el curso, salvo mensajes reportados.",
+      "pointAnonymousSurveys": "Acepto que las encuestas CSAT son estructuralmente anónimas e impiden trazabilidad individual.",
+      "pointLlmProviders": "Autorizo el procesamiento pedagógico de código mediante proveedores LLM configurados sin fuga de soluciones.",
+      "submit": "Aceptar términos y acceder"
+    },
+    "register": {
+      "title": "Alta de cuenta universitaria",
+      "subtitle": "Elegibilidad automática para alumnos (dominio permitido) y profesores en lista blanca.",
+      "tabRegister": "Solicitar alta",
+      "tabActivate": "Activar token",
+      "firstNameLabel": "Nombre",
+      "lastNameLabel": "Apellido",
+      "legajoLabel": "Legajo",
+      "roleLabel": "Rol",
+      "emailLabel": "Correo institucional",
+      "usernameLabel": "Nombre de usuario",
+      "passwordLabel": "Contraseña",
+      "submit": "Registrar cuenta",
+      "successTitle": "Registro iniciado",
+      "successMessage": "Revisa tu correo (Mailpit en desarrollo) y pega el token de activación de un solo uso."
+    },
+    "activate": {
+      "tokenLabel": "Token de activación",
+      "tokenPlaceholder": "Pega el token recibido por correo",
+      "submit": "Activar cuenta",
+      "successTitle": "Cuenta activada correctamente"
+    },
+    "links": {
+      "goToRegister": "Crear cuenta nueva",
+      "goToActivate": "Tengo un token de activación",
+      "goToLogin": "Volver a iniciar sesión"
+    },
+    "errors": {
+      "invalidCredentials": "Credenciales inválidas o cuenta pendiente de activación.",
+      "invalidTotp": "Código TOTP inválido, expirado o reutilizado.",
+      "passwordChangeFailed": "No se pudo actualizar la contraseña inicial.",
+      "termsRequired": "Debes aceptar los cuatro puntos obligatorios.",
+      "registerFailed": "No se pudo completar el registro. Verifica elegibilidad y datos.",
+      "activationFailed": "El token de activación es inválido o ya fue utilizado."
+    }
+  },
+  "parameters": {
+    "title": "Parámetros globales PAR-01..18",
+    "subtitle": "Configuración institucional gestionada con auditoría e invalidación de caché Redis.",
+    "forwardOnlyNotice": "Vigencia estricta hacia adelante (sin recálculo histórico)",
+    "savedNotice": "Parámetro actualizado",
+    "historyTitle": "Historial de vigencia",
+    "historyEmpty": "No hay modificaciones previas registradas para este parámetro.",
+    "columns": {
+      "code": "Código",
+      "name": "Parámetro",
+      "type": "Tipo",
+      "value": "Valor vigente",
+      "defaultValue": "Default",
+      "version": "Versión",
+      "actions": "Acciones"
+    },
+    "actions": {
+      "save": "Guardar",
+      "history": "Historial"
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar los parámetros globales.",
+      "saveFailed": "No se pudo actualizar el parámetro (verifica rango o permisos ADMIN).",
+      "historyFailed": "No se pudo consultar el historial de vigencia."
+    }
+  },
+  "course": {
+    "status": {
+      "DRAFT": "Borrador (DRAFT)",
+      "ACTIVE": "Activo",
+      "ARCHIVED": "Archivado (Solo lectura)"
+    },
+    "archivedReadOnlyBanner": "Este curso se encuentra archivado en modo estrictamente solo lectura."
+  },
+  "courses": {
+    "title": "Gestión de cursos y admisión",
+    "subtitle": "Ciclo de vida DRAFT → ACTIVE → ARCHIVED, plantillas, códigos de invitación y padrón.",
+    "createTitle": "Crear curso o instanciar plantilla",
+    "inviteCodeLabel": "Código de invitación",
+    "fields": {
+      "templateLabel": "Plantilla base",
+      "noTemplateOption": "Sin plantilla (curso en blanco)",
+      "codeLabel": "Código de materia",
+      "codePlaceholder": "Ej: AED-2026",
+      "titleLabel": "Título del curso",
+      "titlePlaceholder": "Ej: Algoritmos y Estructuras de Datos",
+      "descriptionLabel": "Descripción breve"
+    },
+    "actions": {
+      "create": "Crear curso en borrador",
+      "regenerateInvite": "Regenerar código",
+      "openRoster": "Padrón",
+      "openRoadmap": "Roadmap",
+      "activate": "Activar curso",
+      "archive": "Archivar curso"
+    },
+    "studentJoin": {
+      "title": "Unirse a un curso por código",
+      "subtitle": "El sistema valida tu legajo y correo contra el padrón docente del curso.",
+      "codePlaceholder": "Ingresa el código de invitación",
+      "submit": "Solicitar inscripción"
+    },
+    "enrollmentStatus": {
+      "VALIDATED": "Inscripción validada en padrón. Ya puedes acceder al roadmap.",
+      "PENDING_ROSTER": "Acceso bloqueado (PENDING_ROSTER): tus datos no coinciden aún con el padrón del curso. Solicita verificación al docente.",
+      "EXCEPTION_GRANTED": "Acceso habilitado por excepción docente auditada."
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar los cursos.",
+      "createFailed": "No se pudo crear el curso.",
+      "activateBlocked": "Bloqueo al activar: verifica padrón cargado y calibración IA aprobada.",
+      "archiveBlocked": "Bloqueo al archivar: verifica evaluaciones pendientes y notas confirmadas.",
+      "inviteFailed": "No se pudo regenerar el código de invitación.",
+      "joinFailed": "No se pudo procesar la inscripción con ese código."
+    }
+  },
+  "roster": {
+    "backToCourses": "Volver a cursos",
+    "title": "Padrón y excepciones",
+    "manualAddTitle": "Alta manual en padrón",
+    "csvImportTitle": "Carga masiva CSV acumulativa",
+    "activeEntriesTitle": "Entradas activas en padrón",
+    "emptyEntries": "El padrón no tiene alumnos cargados todavía.",
+    "pendingTitle": "Inscripciones bloqueadas (PENDING_ROSTER)",
+    "emptyPending": "No hay alumnos pendientes de validación.",
+    "fields": {
+      "legajo": "Legajo",
+      "email": "Correo institucional",
+      "csvPlaceholder": "legajo,email\n42101,alumno1@universidad.edu",
+      "exceptionReasonPlaceholder": "Motivo obligatorio auditado por ADMIN"
+    },
+    "actions": {
+      "addManual": "Agregar al padrón",
+      "uploadCsvFile": "Subir archivo CSV",
+      "importCsvText": "Importar texto CSV",
+      "deactivate": "Baja lógica",
+      "approveIntoRoster": "Agregar y aprobar",
+      "grantException": "Otorgar excepción"
+    },
+    "importSummary": {
+      "processed": "Procesadas",
+      "imported": "Importadas",
+      "duplicates": "Duplicadas"
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar el padrón del curso.",
+      "addFailed": "No se pudo agregar la entrada al padrón.",
+      "deleteFailed": "No se pudo dar de baja la entrada.",
+      "importFailed": "Error al procesar la carga CSV.",
+      "approveFailed": "No se pudo aprobar la solicitud pendiente.",
+      "exceptionFailed": "Para otorgar una excepción debes indicar un motivo obligatorio."
+    }
+  },
+  "roadmap": {
+    "backToCourses": "Volver a cursos",
+    "title": "Roadmap lineal",
+    "xpProgressLabel": "XP en curso",
+    "thresholdLabel": "Umbral",
+    "statusUnlocked": "Disponible",
+    "statusLocked": "Bloqueado por XP",
+    "emptyNodes": "Esta sección aún no tiene desafíos vinculados.",
+    "mandatoryBadge": "Obligatorio",
+    "optionalBadge": "Opcional",
+    "openChallenge": "Abrir en IDE / Resolver",
+    "authoring": {
+      "addSectionTitle": "Agregar sección lineal",
+      "sectionTitlePlaceholder": "Título de la sección",
+      "sectionDescPlaceholder": "Descripción de la unidad",
+      "orderLabel": "Orden",
+      "thresholdLabel": "Umbral XP",
+      "defaultPar08Placeholder": "Default PAR-08",
+      "addSectionAction": "Crear sección",
+      "addNodeTitle": "Vincular nodo a sección",
+      "noChallengeOption": "Hito sin desafío asociado",
+      "nodeTitlePlaceholder": "Título visible del nodo",
+      "addNodeAction": "Agregar nodo",
+      "createChallengeTitle": "Crear desafío en banco",
+      "challengeTitlePlaceholder": "Título del desafío",
+      "statementPlaceholder": "Enunciado completo del problema (Markdown)",
+      "languageLabel": "Lenguaje Judge0",
+      "stdinLabel": "Entrada estándar (stdin)",
+      "expectedStdoutLabel": "Salida esperada (stdout)",
+      "optionsPlaceholder": "Una opción por línea",
+      "correctOptionPlaceholder": "Opción correcta exacta",
+      "maxRetriesLabel": "Máximo de reintentos (0..PAR-13)",
+      "createChallengeAction": "Guardar desafío"
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar el roadmap del curso.",
+      "addSectionFailed": "No se pudo agregar la sección al roadmap.",
+      "addNodeFailed": "No se pudo agregar el nodo al roadmap.",
+      "createChallengeFailed": "No se pudo crear el desafío (revisa formato o límite PAR-13)."
+    }
+  },
+  "challenge": {
+    "category": {
+      "PRACTICAL": "Práctico (Judge0)",
+      "THEORETICAL": "Teórico"
+    },
+    "difficulty": {
+      "EASY": "Inicial",
+      "MEDIUM": "Intermedio",
+      "HARD": "Avanzado"
+    }
+  },
+  "submission": {
+    "status": {
+      "PENDING": "Pendiente",
+      "PASSED": "Aprobado",
+      "FAILED": "Fallido",
+      "COMPILE_ERROR": "Error de compilación",
+      "RUNTIME_ERROR": "Error de ejecución",
+      "TIME_LIMIT_EXCEEDED": "Tiempo excedido",
+      "SANDBOX_ERROR": "Error en sandbox Judge0"
+    }
+  },
+  "languages": {
+    "python": "Python 3",
+    "java": "Java",
+    "javascript": "JavaScript (Node)",
+    "cpp": "C++"
+  },
   "workspace": {
-    "title": "Espacio de trabajo de escritorio",
-    "subtitle": "Sección reservada para IDE Monaco, editor de roadmaps y gestión académica.",
-    "badge": "Habilitado en escritorio"
+    "title": "Espacio de trabajo (IDE + Judge0)",
+    "subtitle": "Resolución aislada en sandbox Judge0 o cuestionario teórico.",
+    "badge": "Habilitado en escritorio",
+    "editorAria": "Editor de código Monaco",
+    "challengeSelectorAria": "Seleccionar desafío",
+    "noCourseSelected": "Selecciona o abre un desafío desde el roadmap de un curso para habilitar las entregas.",
+    "goToCourses": "Ir a cursos",
+    "maxRetriesLabel": "Reintentos máx",
+    "statementTitle": "Consigna",
+    "visibleCasesTitle": "Casos de prueba visibles",
+    "stdinLabel": "stdin",
+    "expectedLabel": "stdout esperado",
+    "historyTitle": "Mis intentos anteriores",
+    "emptyHistory": "Aún no registras entregas para este desafío.",
+    "languageLabel": "Lenguaje",
+    "theoreticalAnswerTitle": "Respuesta teórica",
+    "theoreticalPlaceholder": "Redacta tu respuesta...",
+    "submitting": "Ejecutando en sandbox...",
+    "submitAction": "Ejecutar y entregar",
+    "consoleTitle": "Consola de resultados Judge0",
+    "testsPassedLabel": "Casos aprobados",
+    "lifeLostWarning": "Agotaste los reintentos sin costo: esta entrega registra pérdida de vida.",
+    "consoleIdle": "Ejecuta una entrega para ver métricas de tiempo, memoria y casos evaluados.",
+    "emptyChallenge": "No hay desafíos cargados todavía. Crea uno desde el roadmap de un curso.",
+    "errors": {
+      "loadChallengeFailed": "No se pudo cargar el detalle del desafío.",
+      "submitFailed": "No se pudo procesar la entrega."
+    }
   },
   "desktopOnly": {
     "title": "Sección exclusiva de escritorio",

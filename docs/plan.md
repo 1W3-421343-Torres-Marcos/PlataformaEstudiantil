@@ -2,10 +2,10 @@
 
 ## Estado actual
 
-- **Fase activa**: `F1 en curso (F1.6 completado)`
-- **Rama actual**: `feat/F1.6-academic-challenges-judge0`
-- **Último paso completado**: `F1.6 — Desafíos teóricos/prácticos, sandbox Judge0 y flujo 3 fases sin retener HikariCP`
-- **Próximo paso exacto**: `F1.7 — Integrar vistas Angular de F1 (Auth/2FA, panel PAR-*, padrón, cursos/roadmap e IDE Monaco)`
+- **Fase activa**: `F1 completada (pendiente integración a develop y release v0.2.0-F1)`
+- **Rama actual**: `feat/F1.7-frontend-f1-views`
+- **Último paso completado**: `F1.7 — Vistas Angular F1 (Auth/2FA/T&C, panel PAR-*, padrón, cursos/roadmap e IDE Monaco + Judge0)`
+- **Próximo paso exacto**: `Cierre F1: integrar F1.7 en develop → merge develop a main + tag v0.2.0-F1 → /plan F2`
 - **Bloqueos / Deuda técnica**: `Ninguno (Judge0 1.13.1 WSL2 cgroup v2 resuelto con límites por proceso/hilo en judge0.conf; ver ADR-004)`
 
 ## Resumen de fases
@@ -15,7 +15,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | ID de fase | Nombre | Estado | % de avance |
 | :--- | :--- | :---: | :---: |
 | F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [x] | 100% |
-| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [~] | 86% |
+| F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [x] | 100% |
 | F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [ ] | 0% |
 | F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
 | F4 | Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`) | [ ] | 0% |
@@ -44,7 +44,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 - [x] **F1.4** — Implementar padrón por curso (CRUD + carga masiva acumulativa), código invitación regenerable, validación pendiente y excepciones auditadas | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-USR-05b..05i` | Hecho: Carga CSV reporta errores sin abortar, alumnos fuera de padrón bloqueados y excepción auditada.
 - [x] **F1.5** — Implementar cursos desde templates, ciclo `draft → activo → archivado` (hooks bloqueantes REST) y roadmaps lineales desbloqueados por XP | Módulos/archivos: `ms-academic`, `/services/ms-academic` | IDs: `RF-CUR-01..09`, `PAR-08` | Hecho: Transiciones respetan validaciones bloqueantes y sección siguiente abre al superar umbral XP.
 - [x] **F1.6** — Implementar desafíos teóricos y prácticos (dificultad, obligatoriedad, reintentos `0..PAR-13`) e integración sandbox Judge0 | Módulos/archivos: `ms-academic`, `/services/ms-academic`, `/infra` | IDs: `RF-DES-01..08`, `RF-REC-04`, `PAR-13` | Hecho: Código alumno se ejecuta aislado en Judge0 y publica `challenge.submitted/completed/failed`.
-- [ ] **F1.7** — Integrar vistas Angular de F1 (Auth/2FA, panel `PAR-*`, padrón, cursos/roadmap lineal e IDE Monaco conectado a Judge0) | Módulos/archivos: `frontend-shell`, `/frontend` | IDs: `RF-NFR-05..07`, `RF-DES-01..08` | Hecho: Flujo completo docente crea curso/desafío → alumno resuelve en Monaco y aprueba tests Judge0.
+- [x] **F1.7** — Integrar vistas Angular de F1 (Auth/2FA, panel `PAR-*`, padrón, cursos/roadmap lineal e IDE Monaco conectado a Judge0) | Módulos/archivos: `frontend-shell`, `/frontend` | IDs: `RF-NFR-05..07`, `RF-DES-01..08` | Hecho: Flujo completo docente crea curso/desafío → alumno resuelve en Monaco y aprueba tests Judge0.
 
 ## F2 — Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`)
 
@@ -116,4 +116,5 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | 2026-12-09 | F1.3 | Flyway `V3` (`global_parameters` con 18 defaults `PAR-01..18`, `global_parameter_history` forward-only, `user_preferences`), caché Redis cache-aside + invalidación, publicación `config.parameter.updated`, preferencias idioma/tema, consulta paginada `audit_logs` y contratos `iam-config.yaml` + `platform-events.yaml` (`RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10`) | `mvn test` (`16/16` en verde con PostgreSQL 16 + Redis 7 Testcontainers) + `@redocly/cli lint` (`0` err/`0` warn) + `@stoplight/spectral-cli lint` (`0` err/`0` warn) | `feat/F1.3-iam-config-par-audit` | `F1.4` |
 | 2026-12-09 | F1.4 | Servicio `/services/ms-academic` (Spring Boot 3.4 / Java 21, Flyway `V1` en `db_academic`, `GatewayAuthFilter` con `X-User-Email`/`X-User-Legajo` + logs JSON `correlationId`), CRUD lógico de padrón y carga CSV acumulativa con reporte parcial sin abortar, código de invitación regenerable e inválido en `ARCHIVED`, bloqueo estricto `PENDING_ROSTER`, excepción auditada con motivo obligatorio visible a `ADMIN` y eventos `course.enrollment.*` (`RF-USR-05b..05i`, `RF-NFR-01`) | `mvn test` en verde (`2/2` en `RosterAndEnrollmentIntegrationTest` con PostgreSQL 16 Testcontainers) | `feat/F1.4-academic-roster-admission` | `F1.5` |
 | 2026-12-09 | F1.5 | Flyway `V2` (`course_templates`, `roadmap_sections`, `roadmap_nodes`, `student_course_xp_cache`), creación de cursos desde templates, ciclo `DRAFT → ACTIVE → ARCHIVED` con adaptadores HTTP fail-closed (`RestAiCalibrationGateway`, `RestGamificationClosureGateway`, cero override `ADMIN`) + perfil aislado `dev-f1-stub`, roadmaps lineales por umbral XP (`PAR-08` en Redis + consumidor idempotente `config.parameter.updated` vía `processed_events`) y modo solo lectura estricto en `ARCHIVED` (`RF-CUR-01..02`, `RF-CUR-04..09`, `PAR-08`, `RF-IA-36`) | `mvn test` en verde (`3/3` con PostgreSQL 16 + Redis 7 Testcontainers, incluyendo hooks REST HTTP reales en `CourseLifecycleAndRoadmapIntegrationTest`) | `feat/F1.5-academic-courses-roadmaps` | `F1.6` |
-| 2026-12-09 | F1.6 | Resolución Judge0 `1.13.1` en WSL2 cgroup v2 (`judge0.conf` + `ADR-004` + `verify-infra.ps1` estricto), Flyway `V3` (`challenges`, `challenge_submissions`), banco reutilizable teórico/práctico (`0..PAR-13`), `Judge0Client` Base64, `SubmissionService` en 3 fases fuera de `@Transactional`, `CourseXpProjectionUpdater` aislado bajo `@Profile("dev-f1-stub")`, eventos `challenge.submitted/completed/failed` y contratos `academic.yaml` + `platform-events.yaml` (`RF-DES-01..08`, `RF-REC-04`, `PAR-13`) | `verify-infra.ps1` (`Judge0 Accepted ok_sandbox`) + `mvn test` (`4/4` en verde con PostgreSQL 16 + Redis 7 Testcontainers) + `@redocly/cli lint` (`0` err/`0` warn) + `@stoplight/spectral-cli lint` (`0` err/`0` warn) | `feat/F1.6-academic-challenges-judge0` | `F1.7` |
+| 2026-12-09 | F1.6 | Resolución Judge0 `1.13.1` en WSL2 cgroup v2 (`judge0.conf` + `ADR-004` + `verify-infra.ps1` estricto), Flyway `V3` (`challenges`, `challenge_submissions`), banco reutilizable teórico/práctico (`0..PAR-13`), `Judge0Client` Base64, `SubmissionService` en 3 fases fuera de `@Transactional`, `CourseXpProjectionUpdater` aislado bajo `@Profile("dev-f1-stub")`, eventos `challenge.submitted/completed/failed` y contratos `academic.yaml` + `platform-events.yaml` (`RF-DES-01..08`, `RF-REC-04`, `PAR-13`) | `verify-infra.ps1` (`Judge0 Accepted ok_sandbox`) + `mvn test` (`4/4` en verde con PostgreSQL 16 + Redis 7 Testcontainers) + `@redocly/cli lint` (`0` err/`0` warn) + `@stoplight/spectral-cli lint` (`0` err/`0` warn) | `feat/F1.6-academic-challenges-judge0 → develop` | `F1.7` |
+| 2026-12-09 | F1.7 | Vistas Angular F1 en `/frontend`: modelos/servicios tipados (`AuthService`, `ParametersService`, `AcademicService`), `authInterceptor` + `authGuard` + `roleGuard`, flujo Login/TOTP/Cambio Password/T&C 4 puntos + Registro/Activación, panel `PAR-01..18` + historial `ADMIN`, gestión de cursos/plantillas/ciclo `DRAFT→ACTIVE→ARCHIVED`, padrón CSV + excepciones auditadas, roadmap lineal por XP + creación de desafíos, `MonacoEditorComponent` + consola Judge0 (`StatusBadgeComponent`) y `100%` textos i18n en `es.json` (`RF-NFR-05..07`, `RF-DES-01..08`) | `es.json` JSON válido + `npm run build` en verde (`328.97 kB` inicial) + `ng test --watch=false --browsers=ChromeHeadless` (`15/15 SUCCESS`) | `feat/F1.7-frontend-f1-views` | `Cierre F1 (v0.2.0-F1) / F2.1` |

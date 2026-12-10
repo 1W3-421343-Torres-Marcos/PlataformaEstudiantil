@@ -1,0 +1,224 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-brand-primary">
+        <lucide-icon [img]="BookIcon" [size]="22" [strokeWidth]="1.75" />
+        <h1 class="text-2xl font-bold text-ink-primary">{{ 'courses.title' | translate }}</h1>
+      </div>
+      <p class="mt-1 text-sm text-ink-secondary">{{ 'courses.subtitle' | translate }}</p>
+    </div>
+  </header>
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (isManager()) {
+    <form (ngSubmit)="createCourse()" class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <h2 class="text-lg font-semibold">{{ 'courses.createTitle' | translate }}</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="course-template">
+            {{ 'courses.fields.templateLabel' | translate }}
+          </label>
+          <select
+            id="course-template"
+            name="templateCode"
+            [ngModel]="selectedTemplateCode()"
+            (ngModelChange)="selectedTemplateCode.set($event)"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          >
+            <option value="">{{ 'courses.fields.noTemplateOption' | translate }}</option>
+            @for (tpl of templates(); track tpl.code) {
+              <option [value]="tpl.code">{{ tpl.name }} ({{ tpl.code }})</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="course-code">
+            {{ 'courses.fields.codeLabel' | translate }}
+          </label>
+          <input
+            id="course-code"
+            name="code"
+            type="text"
+            [ngModel]="newCode()"
+            (ngModelChange)="newCode.set($event)"
+            [placeholder]="'courses.fields.codePlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="course-title">
+            {{ 'courses.fields.titleLabel' | translate }}
+          </label>
+          <input
+            id="course-title"
+            name="title"
+            type="text"
+            [required]="!selectedTemplateCode()"
+            [ngModel]="newTitle()"
+            (ngModelChange)="newTitle.set($event)"
+            [placeholder]="'courses.fields.titlePlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="course-desc">
+            {{ 'courses.fields.descriptionLabel' | translate }}
+          </label>
+          <input
+            id="course-desc"
+            name="description"
+            type="text"
+            [ngModel]="newDescription()"
+            (ngModelChange)="newDescription.set($event)"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-primary-hover"
+      >
+        <lucide-icon [img]="PlusIcon" [size]="16" [strokeWidth]="1.75" />
+        <span>{{ 'courses.actions.create' | translate }}</span>
+      </button>
+    </form>
+
+    <div class="grid gap-4 md:grid-cols-2">
+      @for (course of courses(); track course.id) {
+        <article class="flex flex-col justify-between gap-4 rounded-xl border border-border bg-panel p-5">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                @if (course.code) {
+                  <span class="font-mono text-xs text-brand-secondary">{{ course.code }}</span>
+                }
+                <h3 class="text-lg font-semibold text-ink-primary">{{ course.title }}</h3>
+              </div>
+              <app-status-badge [status]="course.status" />
+            </div>
+
+            @if (course.description) {
+              <p class="text-xs text-ink-secondary">{{ course.description }}</p>
+            }
+
+            <div class="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs">
+              <span class="text-ink-muted">{{ 'courses.inviteCodeLabel' | translate }}</span>
+              <span class="font-mono font-semibold text-ink-primary">{{ course.inviteCode }}</span>
+              @if (course.status !== 'ARCHIVED') {
+                <button
+                  type="button"
+                  (click)="regenerateInviteCode(course)"
+                  class="ml-auto inline-flex items-center gap-1 text-brand-secondary hover:underline"
+                >
+                  <lucide-icon [img]="RefreshIcon" [size]="12" [strokeWidth]="1.75" />
+                  <span>{{ 'courses.actions.regenerateInvite' | translate }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs">
+            <a
+              [routerLink]="['/courses', course.id, 'roster']"
+              (click)="selectCourse(course)"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary"
+            >
+              <lucide-icon [img]="UsersIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'courses.actions.openRoster' | translate }}</span>
+            </a>
+
+            <a
+              [routerLink]="['/courses', course.id, 'roadmap']"
+              (click)="selectCourse(course)"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary"
+            >
+              <lucide-icon [img]="RouteIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'courses.actions.openRoadmap' | translate }}</span>
+            </a>
+
+            @if (course.status === 'DRAFT') {
+              <button
+                type="button"
+                (click)="activateCourse(course)"
+                class="inline-flex items-center gap-1 rounded-lg bg-rank-p90/20 px-3 py-1.5 font-semibold text-rank-p90 hover:bg-rank-p90/30"
+              >
+                <lucide-icon [img]="PlayIcon" [size]="14" [strokeWidth]="1.75" />
+                <span>{{ 'courses.actions.activate' | translate }}</span>
+              </button>
+            }
+
+            @if (course.status === 'ACTIVE') {
+              <button
+                type="button"
+                (click)="archiveCourse(course)"
+                class="inline-flex items-center gap-1 rounded-lg bg-gamif-coins/20 px-3 py-1.5 font-semibold text-gamif-coins hover:bg-gamif-coins/30"
+              >
+                <lucide-icon [img]="ArchiveIcon" [size]="14" [strokeWidth]="1.75" />
+                <span>{{ 'courses.actions.archive' | translate }}</span>
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="max-w-xl space-y-4 rounded-xl border border-border bg-panel p-5">
+      <h2 class="text-lg font-semibold">{{ 'courses.studentJoin.title' | translate }}</h2>
+      <p class="text-xs text-ink-secondary">{{ 'courses.studentJoin.subtitle' | translate }}</p>
+
+      <form (ngSubmit)="joinCourse()" class="flex flex-wrap gap-3">
+        <input
+          type="text"
+          name="inviteCode"
+          required
+          [ngModel]="inviteCodeInput()"
+          (ngModelChange)="inviteCodeInput.set($event)"
+          [placeholder]="'courses.studentJoin.codePlaceholder' | translate"
+          class="flex-1 rounded-lg border border-border bg-app px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+        />
+        <button
+          type="submit"
+          class="rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
+        >
+          {{ 'courses.studentJoin.submit' | translate }}
+        </button>
+      </form>
+
+      @if (joinResult(); as enrollment) {
+        <div
+          class="space-y-2 rounded-lg border p-4 text-xs"
+          [class]="enrollment.status === 'PENDING_ROSTER' ? 'border-gamif-coins/40 bg-gamif-coins/10' : 'border-rank-p90/40 bg-rank-p90/10'"
+        >
+          <p class="font-semibold">
+            {{ ('courses.enrollmentStatus.' + enrollment.status) | translate }}
+          </p>
+          <p class="font-mono text-ink-secondary">
+            {{ enrollment.legajo }} — {{ enrollment.email }}
+          </p>
+          @if (enrollment.status === 'VALIDATED' || enrollment.status === 'EXCEPTION_GRANTED') {
+            <button
+              type="button"
+              (click)="openStudentRoadmap(enrollment.courseId)"
+              class="mt-2 inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 font-semibold text-white"
+            >
+              <lucide-icon [img]="RouteIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'courses.actions.openRoadmap' | translate }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -2,6 +2,18 @@
 
 Todos los cambios notables de **CodePath** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y Versionado Semántico (`SemVer`).
 
+## [0.2.0-F1] - 2026-12-09
+
+### Añadido
+
+- **Roles y Gobierno `ms-iam-config` (`F1.1`)**: microservicio Java 21 / Spring Boot 3.4 (`/services/ms-iam-config`), Flyway `V1` (`db_iam`), seeder `ADMIN` inicial desde `.env`, cifrado AES-256-GCM de secretos TOTP, bloqueo `FOR UPDATE` del último `ADMIN`, baja lógica con triple confirmación (password + TOTP + username), CLI `break-glass` auditado y evento `admin.security.alert` (`RF-ROL-01..06`).
+- **Auth 2FA, Alta en 2 Pasos, T&C y JWKS (`F1.2`)**: registro con whitelist/dominios y activación single-use Redis + Mailpit, TOTP RFC 6238 con anti-replay Redis, cambio forzado de contraseña inicial, T&C de 4 puntos (`RF-NFR-09`), emisión JWT RS256 con par RSA persistente y `/.well-known/jwks.json`, onboarding GitHub/avatar y switch JWKS en `/gateway` con propagación `X-User-Email`/`X-User-Legajo` (`RF-USR-01..08`, `RF-NFR-02`).
+- **Parámetros `PAR-01..18` y Auditoría (`F1.3`)**: Flyway `V3` (`global_parameters`, `global_parameter_history` forward-only, `user_preferences`), caché Redis con invalidación y evento `config.parameter.updated`, preferencias de idioma y consulta paginada `audit_logs` (`RF-CFG-01..06`, `RF-NFR-10`).
+- **Padrón y Admisión `ms-academic` (`F1.4`)**: microservicio `/services/ms-academic` (`db_academic`), padrón por curso con CRUD lógico y carga CSV acumulativa parcial, código de invitación regenerable, bloqueo `PENDING_ROSTER` y excepciones auditadas con motivo visible a `ADMIN` (`RF-USR-05b..05i`).
+- **Cursos, Ciclo de Vida y Roadmaps Lineales (`F1.5`)**: Flyway `V2`, templates de curso, transiciones `DRAFT → ACTIVE → ARCHIVED` con hooks HTTP fail-closed (`RestAiCalibrationGateway`, `RestGamificationClosureGateway`, sin override `ADMIN`), perfil aislado `dev-f1-stub`, roadmaps por umbral XP (`PAR-08`) y modo solo lectura estricto en `ARCHIVED` (`RF-CUR-01..09`).
+- **Desafíos y Sandbox Judge0 (`F1.6`)**: resolución WSL2 cgroup v2 en Judge0 `1.13.1` (`judge0.conf` + `ADR-004`), Flyway `V3` (`challenges`, `challenge_submissions`), ejecución 3 fases fuera de `@Transactional` sin retener HikariCP, proyección XP temporal aislada bajo `@Profile("dev-f1-stub")`, eventos `challenge.submitted/completed/failed` y contratos OpenAPI/AsyncAPI validados (`RF-DES-01..08`, `PAR-13`).
+- **Vistas Angular F1 (`F1.7`)**: SPA Angular 19 en `/frontend` con `AuthService`, `authInterceptor`, `authGuard`, `roleGuard`, flujo Login/2FA/Password/T&C y Registro/Activación, panel `ADMIN` `PAR-01..18`, gestión de cursos y ciclo de vida, padrón CSV + excepciones, roadmap lineal + creación de desafíos, `MonacoEditorComponent` conectado a Judge0 y `100%` strings i18n en `es.json` (`15/15` tests en verde).
+
 ## [0.1.0-F0] - 2026-12-08
 
 ### Añadido
