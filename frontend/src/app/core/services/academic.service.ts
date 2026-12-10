@@ -144,6 +144,12 @@ export class AcademicService {
     );
   }
 
+  deactivateRoadmapNode(courseId: string, sectionId: string, nodeId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/courses/${courseId}/roadmap/sections/${sectionId}/nodes/${nodeId}`
+    );
+  }
+
   listChallenges(): Observable<ChallengeView[]> {
     return this.http.get<ChallengeView[]>(`${this.baseUrl}/challenges`);
   }

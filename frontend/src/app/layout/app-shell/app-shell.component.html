@@ -197,7 +197,12 @@
               <lucide-icon [img]="CoinsIcon" [size]="14" [strokeWidth]="1.75" />
               <span>{{ w.availableCoins }}</span>
             </span>
-            <span class="inline-flex items-center gap-1 rounded-lg bg-elevated px-2.5 py-1 text-gamif-lives">
+            <span
+              class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1"
+              [class]="(w.currentLives <= 0 || w.recoveryRequired)
+                ? 'border border-gamif-lives/60 bg-gamif-lives/20 font-bold text-gamif-lives'
+                : 'bg-elevated text-gamif-lives'"
+            >
               <lucide-icon [img]="HeartIcon" [size]="14" [strokeWidth]="1.75" />
               <span>{{ w.currentLives }}/{{ w.maxLives }}</span>
             </span>

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -36,6 +36,9 @@ export class RecoveryComponent implements OnInit {
   private readonly academicService = inject(AcademicService);
   private readonly authService = inject(AuthService);
   private readonly gamificationService = inject(GamificationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private walletRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly RecoveryIcon = HeartPulse;
   readonly PlayIcon = Play;
@@ -65,6 +68,13 @@ export class RecoveryComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      if (this.walletRefreshTimer !== null) {
+        clearTimeout(this.walletRefreshTimer);
+        this.walletRefreshTimer = null;
+      }
+    });
+
     this.route.paramMap.subscribe((params) => {
       const id = params.get('courseId') ?? this.authService.activeCourse()?.id ?? '';
       this.courseId.set(id);
@@ -139,6 +149,13 @@ export class RecoveryComponent implements OnInit {
         this.submitting.set(false);
         if (res.status === 'PASSED') {
           this.gamificationService.refreshActiveWallet(id);
+          if (this.walletRefreshTimer !== null) {
+            clearTimeout(this.walletRefreshTimer);
+          }
+          this.walletRefreshTimer = setTimeout(() => {
+            this.walletRefreshTimer = null;
+            this.gamificationService.refreshActiveWallet(id);
+          }, 600);
         }
       },
       error: (err: unknown) => {

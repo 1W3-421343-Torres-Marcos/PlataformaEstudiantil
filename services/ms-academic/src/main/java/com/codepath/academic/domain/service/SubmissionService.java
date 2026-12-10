@@ -151,6 +151,8 @@ public class SubmissionService {
 
         int attemptNumber = (int) submissionRepository.countByCourseIdAndChallengeIdAndStudentUserId(
                 courseId, challengeId, actor.userId()) + 1;
+        boolean practiceMode = submissionRepository.existsByCourseIdAndChallengeIdAndStudentUserIdAndStatus(
+                courseId, challengeId, actor.userId(), SubmissionStatus.PASSED);
 
         ChallengeSubmissionEntity saved = submissionRepository.save(ChallengeSubmissionEntity.createPending(
                 courseId,
@@ -171,6 +173,7 @@ public class SubmissionService {
                 challengeId,
                 actor.userId(),
                 attemptNumber,
+                practiceMode,
                 challenge.getCategory(),
                 challenge.getSubtype(),
                 challenge.getDifficulty(),
@@ -233,7 +236,9 @@ public class SubmissionService {
         ChallengeSubmissionEntity submission = submissionRepository.findById(ctx.submissionId())
                 .orElseThrow(() -> new IllegalStateException("Entrega pendiente no encontrada."));
 
-        boolean lifeLost = outcome.status() == SubmissionStatus.FAILED && ctx.attemptNumber() > ctx.maxRetries();
+        boolean lifeLost = !ctx.practiceMode()
+                && outcome.status() == SubmissionStatus.FAILED
+                && ctx.attemptNumber() > ctx.maxRetries();
         submission.complete(
                 outcome.status(),
                 outcome.passedTests(),
@@ -286,7 +291,8 @@ public class SubmissionService {
         }
         List<RoadmapSectionEntity> sections = sectionRepository.findByCourseIdAndActiveTrueOrderByOrderIndexAsc(course.getId());
         if (sections.isEmpty()) {
-            return;
+            throw DomainException.forbidden("CHALLENGE_NOT_IN_COURSE_ROADMAP",
+                    "El desafio no pertenece al roadmap activo de este curso.");
         }
         List<UUID> sectionIds = sections.stream().map(RoadmapSectionEntity::getId).toList();
         List<RoadmapNodeEntity> nodes = nodeRepository.findBySectionIdInAndActiveTrueOrderByOrderIndexAsc(sectionIds);
@@ -295,7 +301,8 @@ public class SubmissionService {
                 .findFirst()
                 .orElse(null);
         if (match == null) {
-            return;
+            throw DomainException.forbidden("CHALLENGE_NOT_IN_COURSE_ROADMAP",
+                    "El desafio no pertenece al roadmap activo de este curso.");
         }
         RoadmapSectionEntity section = sections.stream()
                 .filter(s -> s.getId().equals(match.getSectionId()))
@@ -346,6 +353,7 @@ public class SubmissionService {
             UUID challengeId,
             UUID studentUserId,
             int attemptNumber,
+            boolean practiceMode,
             ChallengeCategory category,
             String subtype,
             com.codepath.academic.domain.model.ChallengeDifficulty difficulty,

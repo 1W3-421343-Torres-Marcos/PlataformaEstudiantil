@@ -46,6 +46,13 @@
     </div>
   }
 
+  @if (alreadyPassed()) {
+    <div class="rounded-xl border border-semantic-info/40 bg-semantic-info/10 p-3.5 text-xs text-semantic-info">
+      <p class="font-semibold">{{ 'workspace.practiceMode.title' | translate }}</p>
+      <p class="mt-0.5 text-ink-secondary">{{ 'workspace.practiceMode.subtitle' | translate }}</p>
+    </div>
+  }
+
   @if (zeroLivesLocked() && courseId()) {
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gamif-lives/50 bg-gamif-lives/15 p-3.5 text-xs text-gamif-lives">
       <div class="space-y-0.5">

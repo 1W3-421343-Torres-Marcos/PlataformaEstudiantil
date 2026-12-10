@@ -205,6 +205,10 @@ public class RoadmapService {
 
         RoadmapSectionEntity section = sectionRepository.findByIdAndCourseIdAndActiveTrue(sectionId, courseId)
                 .orElseThrow(() -> DomainException.notFound("SECTION_NOT_FOUND", "Seccion no encontrada."));
+        if (challengeId != null && nodeRepository.existsActiveChallengeInCourseRoadmap(courseId, challengeId)) {
+            throw DomainException.conflict("CHALLENGE_ALREADY_IN_ROADMAP",
+                    "Este desafio ya esta vinculado al roadmap activo de este curso.");
+        }
         RoadmapNodeEntity saved = nodeRepository.save(RoadmapNodeEntity.create(
                 section.getId(), challengeId, title, orderIndex, mandatory, clock.instant()));
         publishMandatoryChallenges(courseId);
