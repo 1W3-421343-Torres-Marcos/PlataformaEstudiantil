@@ -18,7 +18,7 @@ import java.util.UUID;
  * Cliente HTTP fail-closed hacia ms-ai (sin override ni de ADMIN).
  */
 @Component
-@Profile("!dev-f1-stub")
+@Profile("!dev-f1-stub & !dev-f2-no-ai")
 public class RestAiCalibrationGateway implements AiCalibrationGateway {
 
     private static final Logger log = LoggerFactory.getLogger(RestAiCalibrationGateway.class);

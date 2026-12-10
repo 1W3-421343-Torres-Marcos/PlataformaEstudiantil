@@ -219,12 +219,27 @@ public class CourseStudentWalletEntity {
         this.updatedAt = now;
     }
 
+    public void assignFinalAcademicStatus(String status, UUID confirmedBy, Instant confirmedAt) {
+        this.finalAcademicStatus = status;
+        this.finalStatusConfirmedBy = confirmedBy;
+        this.finalStatusConfirmedAt = confirmedAt;
+        this.updatedAt = confirmedAt;
+    }
+
     public long getWalletVersion() {
         return walletVersion;
     }
 
     public String getFinalAcademicStatus() {
         return finalAcademicStatus;
+    }
+
+    public UUID getFinalStatusConfirmedBy() {
+        return finalStatusConfirmedBy;
+    }
+
+    public Instant getFinalStatusConfirmedAt() {
+        return finalStatusConfirmedAt;
     }
 
     public Instant getUpdatedAt() {

@@ -82,6 +82,18 @@ public class CourseGamificationConfigEntity {
         this.updatedAt = now;
     }
 
+    public void markGradesConfirmed(UUID confirmedBy, Instant confirmedAt) {
+        this.gradesConfirmed = true;
+        this.confirmedBy = confirmedBy;
+        this.confirmedAt = confirmedAt;
+        this.updatedAt = confirmedAt;
+    }
+
+    public void invalidateGradesConfirmation(Instant now) {
+        this.gradesConfirmed = false;
+        this.updatedAt = now;
+    }
+
     public UUID getCourseId() {
         return courseId;
     }

@@ -246,6 +246,14 @@ public class WalletLedgerService {
         CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, legajo, email, now);
         wallet.enrichIdentity(legajo, email, now);
         walletRepository.saveAndFlush(wallet);
+        if (wallet.getFinalAcademicStatus() == null) {
+            courseConfigRepository.findById(courseId).ifPresent(cfg -> {
+                if (cfg.isGradesConfirmed()) {
+                    cfg.invalidateGradesConfirmation(now);
+                    courseConfigRepository.save(cfg);
+                }
+            });
+        }
         rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
