@@ -17,6 +17,7 @@ public class GamificationEventPublisher {
     private static final Logger log = LoggerFactory.getLogger(GamificationEventPublisher.class);
 
     public static final String ROUTING_WALLET_XP_UPDATED = "wallet.xp.updated";
+    public static final String ROUTING_WALLET_LIVES_UPDATED = "wallet.lives.updated";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -47,5 +48,29 @@ public class GamificationEventPublisher {
         rabbitTemplate.convertAndSend(eventsExchange, ROUTING_WALLET_XP_UPDATED, envelope);
         log.info("Evento gamification publicado routingKey={} eventId={} courseId={} userId={}",
                 ROUTING_WALLET_XP_UPDATED, envelope.event_id(), courseId, studentUserId);
+    }
+
+    public void publishWalletLivesUpdated(
+            UUID courseId,
+            UUID studentUserId,
+            int currentLives,
+            int maxLives,
+            int historicalLivesLost,
+            boolean recoveryRequired,
+            long walletVersion
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_WALLET_LIVES_UPDATED, correlationId, Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentUserId.toString(),
+                "current_lives", currentLives,
+                "max_lives", maxLives,
+                "historical_lives_lost", historicalLivesLost,
+                "recovery_required", recoveryRequired,
+                "wallet_version", walletVersion
+        ));
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_WALLET_LIVES_UPDATED, envelope);
+        log.info("Evento gamification publicado routingKey={} eventId={} courseId={} userId={} currentLives={} recoveryRequired={}",
+                ROUTING_WALLET_LIVES_UPDATED, envelope.event_id(), courseId, studentUserId, currentLives, recoveryRequired);
     }
 }

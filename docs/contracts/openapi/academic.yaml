@@ -990,6 +990,72 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /courses/{courseId}/life-recovery/next:
+    post:
+      operationId: nextLifeRecoveryChallenge
+      summary: Asignar u obtener desafio aleatorio del pool de recuperacion de vidas
+      description: Prioriza desafios del pool que el alumno aun no haya aprobado en el curso (RF-VID-04..09).
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Desafio de recuperacion asignado
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Solo alumnos matriculados en el curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Recuperacion no requerida (RECOVERY_NOT_REQUIRED), curso archivado o pool vacio (RECOVERY_POOL_EMPTY)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/life-recovery/submit:
+    post:
+      operationId: submitLifeRecoveryChallenge
+      summary: Enviar resolucion del desafio de recuperacion con reintentos ilimitados
+      description: Ejecuta fuera de TX DB y emite life_recovery.completed al aprobar sin perdida adicional de vidas.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Resultado de la entrega de recuperacion
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Solo alumnos matriculados en el curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Recuperacion no requerida o sin desafio asignado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:

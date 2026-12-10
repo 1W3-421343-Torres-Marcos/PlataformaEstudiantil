@@ -301,6 +301,46 @@ channels:
       message:
         $ref: "#/components/messages/WalletXpUpdatedMessage"
 
+  wallet.lives.updated:
+    description: Sincronizacion autoritativa de vidas vigentes, historial y bandera de recuperacion por curso.
+    x-rf-ids: [RF-REC-04, RF-REC-06, PAR-12]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishWalletLivesUpdated
+      summary: Emitido por ms-gamification ante perdida o recuperacion de vida
+      description: Permite a ms-academic habilitar o levantar el bloqueo STUDENT_ZERO_LIVES_LOCKED.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/WalletLivesUpdatedMessage"
+
+  life_recovery.completed:
+    description: Emision al aprobar un desafio del pool aleatorio de recuperacion de vidas (transicion 0 -> 1).
+    x-rf-ids: [RF-REC-06, RF-VID-04..09]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishLifeRecoveryCompleted
+      summary: Emitido por ms-academic al aprobar el pool de recuperacion de vidas
+      description: Dispara en ms-gamification la transicion estricta 0 -> 1 sin modificar historical_lives_lost ni acreditar XP/monedas.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/LifeRecoveryCompletedMessage"
+
   course.activated:
     description: Curso transiciona de DRAFT a ACTIVE tras validar padron y calibracion IA.
     x-rf-ids: [RF-CUR-08, RF-IA-36]
@@ -627,6 +667,30 @@ components:
               payload:
                 $ref: "#/components/schemas/WalletXpUpdatedPayload"
 
+    WalletLivesUpdatedMessage:
+      name: WalletLivesUpdatedMessage
+      title: WalletLivesUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/WalletLivesUpdatedPayload"
+
+    LifeRecoveryCompletedMessage:
+      name: LifeRecoveryCompletedMessage
+      title: LifeRecoveryCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/LifeRecoveryCompletedPayload"
+
   schemas:
     EventEnvelope:
       type: object
@@ -944,3 +1008,41 @@ components:
         wallet_version:
           type: integer
           format: int64
+
+    WalletLivesUpdatedPayload:
+      type: object
+      required: [course_id, user_id, current_lives, max_lives, historical_lives_lost, recovery_required, wallet_version]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        current_lives:
+          type: integer
+        max_lives:
+          type: integer
+        historical_lives_lost:
+          type: integer
+        recovery_required:
+          type: boolean
+        wallet_version:
+          type: integer
+          format: int64
+
+    LifeRecoveryCompletedPayload:
+      type: object
+      required: [course_id, user_id, challenge_id, attempt_number]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer

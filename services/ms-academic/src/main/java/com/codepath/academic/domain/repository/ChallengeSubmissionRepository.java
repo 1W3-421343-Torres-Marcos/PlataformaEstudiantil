@@ -2,6 +2,8 @@ package com.codepath.academic.domain.repository;
 
 import com.codepath.academic.domain.model.ChallengeSubmissionEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
@@ -14,5 +16,17 @@ public interface ChallengeSubmissionRepository extends JpaRepository<ChallengeSu
             UUID courseId,
             UUID challengeId,
             UUID studentUserId
+    );
+
+    @Query("""
+            SELECT DISTINCT s.challengeId
+            FROM ChallengeSubmissionEntity s
+            WHERE s.courseId = :courseId
+              AND s.studentUserId = :studentUserId
+              AND s.status = com.codepath.academic.domain.model.SubmissionStatus.PASSED
+            """)
+    List<UUID> findPassedChallengeIdsByCourseIdAndStudentUserId(
+            @Param("courseId") UUID courseId,
+            @Param("studentUserId") UUID studentUserId
     );
 }

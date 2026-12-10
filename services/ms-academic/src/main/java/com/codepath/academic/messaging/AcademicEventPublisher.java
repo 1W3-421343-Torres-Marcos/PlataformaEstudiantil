@@ -31,6 +31,7 @@ public class AcademicEventPublisher {
     public static final String ROUTING_CHALLENGE_SUBMITTED = "challenge.submitted";
     public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
     public static final String ROUTING_CHALLENGE_FAILED = "challenge.failed";
+    public static final String ROUTING_LIFE_RECOVERY_COMPLETED = "life_recovery.completed";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -167,6 +168,20 @@ public class AcademicEventPublisher {
                 "attempt_number", attemptNumber,
                 "max_retries", maxRetries,
                 "life_lost", lifeLost
+        ));
+    }
+
+    public void publishLifeRecoveryCompleted(
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            int attemptNumber
+    ) {
+        publish(ROUTING_LIFE_RECOVERY_COMPLETED, Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentUserId.toString(),
+                "challenge_id", challengeId.toString(),
+                "attempt_number", attemptNumber
         ));
     }
 
