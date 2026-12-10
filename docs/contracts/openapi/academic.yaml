@@ -408,6 +408,30 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /enrollments/mine:
+    get:
+      operationId: listMyEnrollments
+      summary: Listar cursos e inscripciones propias del alumno
+      description: Devuelve los cursos en los que el alumno autenticado solicito inscripcion y su estado actual.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de inscripciones del alumno
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Solo disponible para rol ALUMNO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /enrollments/join:
     post:
       operationId: joinCourseByInviteCode

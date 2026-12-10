@@ -2,6 +2,7 @@ package com.codepath.academic.api;
 
 import com.codepath.academic.domain.service.EnrollmentService;
 import com.codepath.academic.domain.service.EnrollmentService.EnrollmentView;
+import com.codepath.academic.domain.service.EnrollmentService.StudentCourseEnrollmentView;
 import com.codepath.academic.security.AuthenticatedUser;
 import com.codepath.academic.security.GatewayAuthFilter;
 import jakarta.validation.Valid;
@@ -33,6 +34,13 @@ public class EnrollmentController {
             @Valid @RequestBody JoinRequest request
     ) {
         return enrollmentService.joinByInviteCode(actor, request.inviteCode());
+    }
+
+    @GetMapping("/enrollments/mine")
+    public List<StudentCourseEnrollmentView> listMyEnrollments(
+            @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor
+    ) {
+        return enrollmentService.listMyEnrollments(actor);
     }
 
     @GetMapping("/courses/{courseId}/access-check")

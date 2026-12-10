@@ -14,6 +14,8 @@ public interface CourseEnrollmentRepository extends JpaRepository<CourseEnrollme
 
     Optional<CourseEnrollmentEntity> findByIdAndCourseId(UUID id, UUID courseId);
 
+    List<CourseEnrollmentEntity> findByStudentUserIdOrderByCreatedAtDesc(UUID studentUserId);
+
     List<CourseEnrollmentEntity> findByCourseIdAndStatusOrderByCreatedAtAsc(UUID courseId, EnrollmentStatus status);
 
     List<CourseEnrollmentEntity> findByStatusOrderByExceptionGrantedAtDesc(EnrollmentStatus status);

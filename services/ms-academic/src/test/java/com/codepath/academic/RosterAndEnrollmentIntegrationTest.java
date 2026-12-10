@@ -247,6 +247,19 @@ class RosterAndEnrollmentIntegrationTest extends AbstractAcademicIntegrationTest
                 Map.class
         );
         UUID secondPendingId = UUID.fromString((String) secondPending.getBody().get("id"));
+
+        ResponseEntity<List> myEnrollmentsBefore = restTemplate.exchange(
+                "/api/v1/academic/enrollments/mine",
+                HttpMethod.GET,
+                new HttpEntity<>(secondOutsideHeaders),
+                List.class
+        );
+        assertThat(myEnrollmentsBefore.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(myEnrollmentsBefore.getBody()).hasSize(1);
+        assertThat((Map<String, Object>) myEnrollmentsBefore.getBody().get(0))
+                .containsEntry("enrollmentStatus", "PENDING_ROSTER")
+                .containsEntry("courseTitle", "Sistemas Distribuidos");
+
         ResponseEntity<Map> approvedViaRoster = restTemplate.postForEntity(
                 "/api/v1/academic/courses/" + courseId + "/enrollments/" + secondPendingId + "/approve-roster",
                 new HttpEntity<>(profHeaders),
@@ -254,6 +267,17 @@ class RosterAndEnrollmentIntegrationTest extends AbstractAcademicIntegrationTest
         );
         assertThat(approvedViaRoster.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(approvedViaRoster.getBody()).containsEntry("status", "VALIDATED");
+
+        ResponseEntity<List> myEnrollmentsAfter = restTemplate.exchange(
+                "/api/v1/academic/enrollments/mine",
+                HttpMethod.GET,
+                new HttpEntity<>(secondOutsideHeaders),
+                List.class
+        );
+        assertThat(myEnrollmentsAfter.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(myEnrollmentsAfter.getBody()).hasSize(1);
+        assertThat((Map<String, Object>) myEnrollmentsAfter.getBody().get(0))
+                .containsEntry("enrollmentStatus", "VALIDATED");
 
         // Curso ARCHIVED invalida codigo de invitacion y bloquea cambios en padron
         CourseEntity toArchive = courseRepository.findById(courseId).orElseThrow();

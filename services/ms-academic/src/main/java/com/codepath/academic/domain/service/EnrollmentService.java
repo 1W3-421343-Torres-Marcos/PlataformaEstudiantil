@@ -22,6 +22,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Admision por codigo de invitacion, bloqueo estricto PENDING_ROSTER y excepciones auditadas (RF-USR-05b..05i).
@@ -224,6 +226,40 @@ public class EnrollmentService {
     }
 
     @Transactional(readOnly = true)
+    public List<StudentCourseEnrollmentView> listMyEnrollments(AuthenticatedUser actor) {
+        if (actor.role() != Role.ALUMNO) {
+            throw DomainException.forbidden("ONLY_STUDENT_ENROLLMENTS",
+                    "Solo alumnos pueden consultar sus inscripciones propias.");
+        }
+        List<CourseEnrollmentEntity> enrollments = enrollmentRepository
+                .findByStudentUserIdOrderByCreatedAtDesc(actor.userId());
+        if (enrollments.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, CourseEntity> coursesById = courseRepository
+                .findAllById(enrollments.stream().map(CourseEnrollmentEntity::getCourseId).toList())
+                .stream()
+                .filter(CourseEntity::isActive)
+                .collect(Collectors.toMap(CourseEntity::getId, Function.identity()));
+
+        return enrollments.stream()
+                .filter(e -> coursesById.containsKey(e.getCourseId()))
+                .map(e -> {
+                    CourseEntity course = coursesById.get(e.getCourseId());
+                    return new StudentCourseEnrollmentView(
+                            e.getId(),
+                            course.getId(),
+                            course.getCode(),
+                            course.getTitle(),
+                            course.getStatus(),
+                            e.getStatus(),
+                            e.getCreatedAt()
+                    );
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<EnrollmentView> listAllAuditedExceptions(AuthenticatedUser actor) {
         if (actor.role() != Role.ADMIN) {
             throw DomainException.forbidden("ADMIN_ROLE_REQUIRED", "Consulta global de excepciones restringida a ADMIN.");
@@ -258,5 +294,16 @@ public class EnrollmentService {
                     entity.getExceptionGrantedAt()
             );
         }
+    }
+
+    public record StudentCourseEnrollmentView(
+            UUID enrollmentId,
+            UUID courseId,
+            String courseCode,
+            String courseTitle,
+            CourseStatus courseStatus,
+            EnrollmentStatus enrollmentStatus,
+            Instant createdAt
+    ) {
     }
 }
