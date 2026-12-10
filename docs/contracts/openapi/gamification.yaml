@@ -26,6 +26,8 @@ tags:
     description: Billetera aislada por curso y movimientos append-only del Ledger
   - name: Ranking
     description: Niveles cosmeticos y ranking por curso P90/P10 con enmascaramiento
+  - name: Closure
+    description: Cierre academico manual exportable y verificacion interna de archivo
 
 paths:
   /health:
@@ -244,6 +246,151 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Curso no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/closure:
+    get:
+      operationId: getCourseClosure
+      summary: Obtener grilla de cierre academico del curso
+      description: Expone posicion, metricas y estado final actual/sugerido para el docente titular o ADMIN.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Grilla de cierre del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: confirmCourseClosure
+      summary: Confirmar o actualizar estados academicos finales del 100% de alumnos
+      description: Re-editable mientras el curso este ACTIVE; bloqueado tras ARCHIVED y audita cambios.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grades]
+              properties:
+                grades:
+                  type: array
+                  items:
+                    type: object
+                    required: [studentUserId, finalAcademicStatus]
+                    properties:
+                      studentUserId:
+                        type: string
+                        format: uuid
+                      finalAcademicStatus:
+                        type: string
+                        enum: [PROMOCIONADO, REGULAR, NO_REGULAR, ABANDONO]
+      responses:
+        "200":
+          description: Cierre confirmado
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Cierre incompleto o estado invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/closure/export:
+    get:
+      operationId: exportCourseClosure
+      summary: Exportar resumen de cierre academico en CSV o JSON
+      description: CSV incluye BOM UTF-8, escape RFC 4180 y sanitizacion anti CSV Formula Injection.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [csv, json]
+            default: csv
+      responses:
+        "200":
+          description: Archivo CSV o JSON de cierre
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Formato no soportado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /internal/courses/{courseId}/closure-status:
+    get:
+      operationId: getInternalCourseClosureStatus
+      summary: Hook interno para validar cierre confirmado antes de archivar en ms-academic
+      description: Protegido exclusivamente por X-Gateway-Secret (bloqueado externamente con 403 en Gateway).
+      tags: [Closure]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Estado de confirmacion del cierre
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [confirmed]
+                properties:
+                  confirmed:
+                    type: boolean
+        "401":
+          description: Secreto interno ausente o invalido
           content:
             application/json:
               schema:

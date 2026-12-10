@@ -361,6 +361,26 @@ channels:
       message:
         $ref: "#/components/messages/RankingZoneChangedMessage"
 
+  course.grades.confirmed:
+    description: Confirmacion docente del 100% de estados academicos finales para habilitar archivo en ms-academic.
+    x-rf-ids: [RF-RNK-10, RF-RNK-12..13, RF-CUR-08b]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseGradesConfirmed
+      summary: Emitido por ms-gamification al confirmar notas de cierre
+      description: Registra totales por estado academico final y habilita auditoria/notificacion.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/CourseGradesConfirmedMessage"
+
   course.activated:
     description: Curso transiciona de DRAFT a ACTIVE tras validar padron y calibracion IA.
     x-rf-ids: [RF-CUR-08, RF-IA-36]
@@ -722,6 +742,18 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/RankingZoneChangedPayload"
+
+    CourseGradesConfirmedMessage:
+      name: CourseGradesConfirmedMessage
+      title: CourseGradesConfirmedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseGradesConfirmedPayload"
 
   schemas:
     EventEnvelope:
@@ -1099,3 +1131,21 @@ components:
           type: integer
         total_students:
           type: integer
+
+    CourseGradesConfirmedPayload:
+      type: object
+      required: [course_id, confirmed_by, total_students, status_counts, confirmed_at]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        confirmed_by:
+          type: string
+          format: uuid
+        total_students:
+          type: integer
+        status_counts:
+          type: object
+        confirmed_at:
+          type: string
+          format: date-time
