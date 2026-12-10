@@ -2,6 +2,13 @@
 
 Todos los cambios notables de **CodePath** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y Versionado Semántico (`SemVer`).
 
+## [0.3.1-F2] - 2026-12-10
+
+### Corregido
+
+- **Alcance de `/workspace` y nodos del roadmap (`F2.5`, `RF-CUR-04`, `RF-DES-06`)**: selector de desafíos en `/workspace` para rol `ALUMNO` restringido a nodos desbloqueados del roadmap del curso activo, validación `403 CHALLENGE_NOT_IN_COURSE_ROADMAP` en `SubmissionService` (`ms-academic`), prevención de nodos duplicados (`409 CHALLENGE_ALREADY_IN_ROADMAP` + filtrado en UI), botón **Quitar** nodo y numeración secuencial `#1..#N` en `/courses/:courseId/roadmap`.
+- **Modo práctica, pool de recuperación y refresco de vidas (`F2.5`, `RF-VID-04..09`)**: re-entregas sobre desafíos ya aprobados marcadas con banner i18n de modo práctica en `/workspace` y protegidas con `lifeLost = false` en `SubmissionService`; checkbox `lifeRecoveryPool` en la creación de desafíos desde el roadmap y refresco automático de la pastilla de vidas (marcada en rojo al llegar a `0/3`).
+
 ## [0.3.0-F2] - 2026-12-10
 
 ### Añadido

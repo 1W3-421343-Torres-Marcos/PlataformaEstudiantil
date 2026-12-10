@@ -2,9 +2,9 @@
 
 ## Estado actual
 
-- **Fase activa**: `F2 completada (v0.3.0-F2 lista para merge a main)`
+- **Fase activa**: `F2 cerrada en main (v0.3.1-F2)`
 - **Rama actual**: `develop`
-- **Último paso completado**: `Cierre F2 — Criterios marcados en SKILL.md, CHANGELOG.md v0.3.0-F2 y verificación integral en verde`
+- **Último paso completado**: `Cierre definitivo F2 — Fixes de verificación manual integrados en main (v0.3.1-F2) y CHANGELOG.md actualizado`
 - **Próximo paso exacto**: `/plan F3 (F3.1 — ms-ai multi-LLM, asignación auditada, rate-limit Redis y transcripciones MongoDB)`
 - **Bloqueos / Deuda técnica**: `Ninguno (Judge0 1.13.1 WSL2 cgroup v2 resuelto en ADR-004)`
 
