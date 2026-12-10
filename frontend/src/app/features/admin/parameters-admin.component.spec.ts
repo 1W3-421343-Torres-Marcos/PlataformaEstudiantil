@@ -67,4 +67,70 @@ describe('ParametersAdminComponent', () => {
     expect(component.parameters()[0].version).toBe(2);
     expect(component.savedCode()).toBe('PAR-08');
   });
+
+  it('parsea JSON_OBJECT (PAR-13) y PERCENT (PAR-04) antes de enviar PUT', () => {
+    const fixture = TestBed.createComponent(ParametersAdminComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const listReq = httpMock.expectOne('/api/v1/iam/parameters');
+    listReq.flush([
+      {
+        code: 'PAR-04',
+        name: 'Variacion calidad y tiempo',
+        description: 'Porcentaje',
+        valueType: 'PERCENT',
+        value: 15,
+        defaultValue: 15,
+        version: 1,
+        updatedBy: null,
+        updatedAt: '2026-12-09T12:00:00Z'
+      },
+      {
+        code: 'PAR-13',
+        name: 'Maximo reintentos desafio',
+        description: 'Objeto max/default',
+        valueType: 'JSON_OBJECT',
+        value: { max: 3, default: 0 },
+        defaultValue: { max: 3, default: 0 },
+        version: 1,
+        updatedBy: null,
+        updatedAt: '2026-12-09T12:00:00Z'
+      }
+    ]);
+
+    component.updateDraft('PAR-13', '{"max":4,"default":1}');
+    component.saveParameter(component.parameters()[1]);
+
+    const putPar13 = httpMock.expectOne('/api/v1/iam/admin/parameters/PAR-13');
+    expect(putPar13.request.body).toEqual({ value: { max: 4, default: 1 } });
+    putPar13.flush({
+      code: 'PAR-13',
+      name: 'Maximo reintentos desafio',
+      description: 'Objeto max/default',
+      valueType: 'JSON_OBJECT',
+      value: { max: 4, default: 1 },
+      defaultValue: { max: 3, default: 0 },
+      version: 2,
+      updatedBy: 'u-admin',
+      updatedAt: '2026-12-10T08:15:00Z'
+    });
+
+    component.updateDraft('PAR-04', '20');
+    component.saveParameter(component.parameters()[0]);
+
+    const putPar04 = httpMock.expectOne('/api/v1/iam/admin/parameters/PAR-04');
+    expect(putPar04.request.body).toEqual({ value: 20 });
+    putPar04.flush({
+      code: 'PAR-04',
+      name: 'Variacion calidad y tiempo',
+      description: 'Porcentaje',
+      valueType: 'PERCENT',
+      value: 20,
+      defaultValue: 15,
+      version: 2,
+      updatedBy: 'u-admin',
+      updatedAt: '2026-12-10T08:15:00Z'
+    });
+  });
 });
