@@ -14,6 +14,12 @@ Todos los cambios notables de **CodePath** se documentan en este archivo siguien
 - **Desafíos y Sandbox Judge0 (`F1.6`)**: resolución WSL2 cgroup v2 en Judge0 `1.13.1` (`judge0.conf` + `ADR-004`), Flyway `V3` (`challenges`, `challenge_submissions`), ejecución 3 fases fuera de `@Transactional` sin retener HikariCP, proyección XP temporal aislada bajo `@Profile("dev-f1-stub")`, eventos `challenge.submitted/completed/failed` y contratos OpenAPI/AsyncAPI validados (`RF-DES-01..08`, `PAR-13`).
 - **Vistas Angular F1 (`F1.7`)**: SPA Angular 19 en `/frontend` con `AuthService`, `authInterceptor`, `authGuard`, `roleGuard`, flujo Login/2FA/Password/T&C y Registro/Activación, panel `ADMIN` `PAR-01..18`, gestión de cursos y ciclo de vida, padrón CSV + excepciones, roadmap lineal + creación de desafíos, `MonacoEditorComponent` conectado a Judge0 y `100%` strings i18n en `es.json` (`15/15` tests en verde).
 
+### Corregido
+
+- **Panel `PAR-*` (`F1.7`)**: soporte de parseo para `JSON_OBJECT`, `JSON_ARRAY` y `PERCENT` en `ParametersAdminComponent` (`de3226c`), y renderizado del historial de vigencia en modal centrado con indicador de carga (`bf3c37d`).
+- **Cursos propios del alumno (`F1.7`, `RF-USR-05h`)**: nuevo endpoint `GET /api/v1/academic/enrollments/mine` en `ms-academic` (sincronizado en `academic.yaml`) y sección **Mis cursos e inscripciones** en `/courses` para ver cursos validados sin reingresar el código (`26090fc`).
+- **Alineación contrato desafíos/entregas (`F1.7`, `RF-DES-01..08`)**: alineación en frontend de `ChallengeDifficulty` (`BASICO`/`MEDIO`/`AVANZADO`), `subtype` (`ALGORITHMS`), `testCases[].expectedOutput`, `TheoreticalConfig.correctIndex`/`selectedIndex`, `ERROR_SANDBOX`, handler `400 INVALID_REQUEST_PAYLOAD` en `ms-academic` y envío de `Content-Length` explícito en `Judge0Client` para evitar `422` en Puma/Rails.
+
 ## [0.1.0-F0] - 2026-12-08
 
 ### Añadido

@@ -52,14 +52,14 @@ describe('WorkspaceComponent', () => {
         title: 'Eco en Python',
         statementMd: 'Imprime la entrada recibida.',
         category: 'PRACTICAL',
-        subtype: 'CODE_EXECUTION',
-        difficulty: 'EASY',
+        subtype: 'ALGORITHMS',
+        difficulty: 'BASICO',
         mandatory: true,
         maxRetries: 3,
         languageId: 71,
         starterCode: 'print(input())',
         theoreticalConfig: null,
-        testCases: [{ stdin: 'hola', expectedStdout: 'hola', visible: true }],
+        testCases: [{ stdin: 'hola', expectedOutput: 'hola', visible: true }],
         lifeRecoveryPool: false
       }
     ]);
@@ -71,14 +71,14 @@ describe('WorkspaceComponent', () => {
       title: 'Eco en Python',
       statementMd: 'Imprime la entrada recibida.',
       category: 'PRACTICAL',
-      subtype: 'CODE_EXECUTION',
-      difficulty: 'EASY',
+      subtype: 'ALGORITHMS',
+      difficulty: 'BASICO',
       mandatory: true,
       maxRetries: 3,
       languageId: 71,
       starterCode: 'print(input())',
       theoreticalConfig: null,
-      testCases: [{ stdin: 'hola', expectedStdout: 'hola', visible: true }],
+      testCases: [{ stdin: 'hola', expectedOutput: 'hola', visible: true }],
       lifeRecoveryPool: false
     });
 
