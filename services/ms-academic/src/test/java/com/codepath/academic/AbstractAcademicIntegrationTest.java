@@ -10,9 +10,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -50,6 +52,7 @@ abstract class AbstractAcademicIntegrationTest {
         registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
         registry.add("app.clients.ms-ai-base-url", () -> baseUrl);
         registry.add("app.clients.ms-gamification-base-url", () -> baseUrl);
+        registry.add("app.judge0.base-url", () -> baseUrl + "/judge0");
     }
 
     private static HttpServer startMockHooksServer() {
@@ -75,6 +78,23 @@ abstract class AbstractAcademicIntegrationTest {
             });
             server.createContext("/api/v1/gamification/internal/courses/", exchange -> {
                 String json = "{\"confirmed\":" + GAMIFICATION_GRADES_CONFIRMED.get() + "}";
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            });
+            server.createContext("/judge0/submissions", exchange -> {
+                String reqBody;
+                try (InputStream is = exchange.getRequestBody()) {
+                    reqBody = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+                }
+                boolean isPassing = reqBody.contains(Base64.getEncoder().encodeToString("print(42)".getBytes(StandardCharsets.UTF_8)));
+                String stdoutB64 = Base64.getEncoder().encodeToString((isPassing ? "42\n" : "0\n").getBytes(StandardCharsets.UTF_8));
+                String json = isPassing
+                        ? "{\"stdout\":\"" + stdoutB64 + "\",\"time\":\"0.012\",\"memory\":3100,\"status\":{\"id\":3,\"description\":\"Accepted\"}}"
+                        : "{\"stdout\":\"" + stdoutB64 + "\",\"time\":\"0.011\",\"memory\":3000,\"status\":{\"id\":4,\"description\":\"Wrong Answer\"}}";
                 byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, bytes.length);

@@ -25,6 +25,9 @@ public class AcademicEventPublisher {
     public static final String ROUTING_ENROLLMENT_EXCEPTION_GRANTED = "course.enrollment.exception_granted";
     public static final String ROUTING_COURSE_ACTIVATED = "course.activated";
     public static final String ROUTING_COURSE_ARCHIVED = "course.archived";
+    public static final String ROUTING_CHALLENGE_SUBMITTED = "challenge.submitted";
+    public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
+    public static final String ROUTING_CHALLENGE_FAILED = "challenge.failed";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -81,6 +84,61 @@ public class AcademicEventPublisher {
         publish(ROUTING_COURSE_ARCHIVED, Map.of(
                 "course_id", courseId.toString(),
                 "archived_at", archivedAt.toString()
+        ));
+    }
+
+    public void publishChallengeSubmitted(
+            UUID submissionId,
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            String category,
+            int attemptNumber
+    ) {
+        publish(ROUTING_CHALLENGE_SUBMITTED, Map.of(
+                "submission_id", submissionId.toString(),
+                "course_id", courseId.toString(),
+                "user_id", studentUserId.toString(),
+                "challenge_id", challengeId.toString(),
+                "category", category,
+                "attempt_number", attemptNumber
+        ));
+    }
+
+    public void publishChallengeCompleted(
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            String difficulty,
+            boolean mandatory,
+            int attemptNumber
+    ) {
+        publish(ROUTING_CHALLENGE_COMPLETED, Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentUserId.toString(),
+                "challenge_id", challengeId.toString(),
+                "difficulty", difficulty,
+                "mandatory", mandatory,
+                "is_llm_generated", false,
+                "attempt_number", attemptNumber
+        ));
+    }
+
+    public void publishChallengeFailed(
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            int attemptNumber,
+            int maxRetries,
+            boolean lifeLost
+    ) {
+        publish(ROUTING_CHALLENGE_FAILED, Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentUserId.toString(),
+                "challenge_id", challengeId.toString(),
+                "attempt_number", attemptNumber,
+                "max_retries", maxRetries,
+                "life_lost", lifeLost
         ));
     }
 

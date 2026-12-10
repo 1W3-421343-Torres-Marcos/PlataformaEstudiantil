@@ -50,3 +50,7 @@ app:
     ms-ai-base-url: ${MS_AI_URI:http://localhost:8084}
     ms-gamification-base-url: ${MS_GAMIFICATION_URI:http://localhost:8083}
     timeout-ms: 3000
+  judge0:
+    base-url: ${JUDGE0_BASE_URL:http://localhost:2358}
+    timeout-ms: 15000
+    per-process-limits: true
