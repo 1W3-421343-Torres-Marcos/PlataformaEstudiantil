@@ -1,0 +1,91 @@
+package com.codepath.academic;
+
+import com.sun.net.httpserver.HttpServer;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+abstract class AbstractAcademicIntegrationTest {
+
+    protected static final String GATEWAY_SECRET = "test_gateway_secret_value";
+
+    protected static final AtomicBoolean AI_CALIBRATION_APPROVED = new AtomicBoolean(false);
+    protected static final AtomicBoolean AI_PENDING_DEFERRED = new AtomicBoolean(true);
+    protected static final AtomicBoolean GAMIFICATION_GRADES_CONFIRMED = new AtomicBoolean(false);
+
+    @ServiceConnection
+    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+
+    static final GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine")
+            .withExposedPorts(6379);
+
+    private static final HttpServer HOOKS_MOCK_SERVER = startMockHooksServer();
+
+    static {
+        postgres.start();
+        redis.start();
+    }
+
+    @MockitoBean
+    RabbitTemplate rabbitTemplate;
+
+    @DynamicPropertySource
+    static void overrideProps(DynamicPropertyRegistry registry) {
+        String baseUrl = "http://127.0.0.1:" + HOOKS_MOCK_SERVER.getAddress().getPort();
+        registry.add("management.health.rabbit.enabled", () -> "false");
+        registry.add("spring.data.redis.host", redis::getHost);
+        registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
+        registry.add("spring.data.redis.password", () -> "");
+        registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
+        registry.add("app.clients.ms-ai-base-url", () -> baseUrl);
+        registry.add("app.clients.ms-gamification-base-url", () -> baseUrl);
+    }
+
+    private static HttpServer startMockHooksServer() {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/api/v1/ai/internal/courses/", exchange -> {
+                String path = exchange.getRequestURI().getPath();
+                String json;
+                if (path.endsWith("/calibration-status")) {
+                    json = "{\"approved\":" + AI_CALIBRATION_APPROVED.get() + "}";
+                } else if (path.endsWith("/deferred-scores/pending")) {
+                    boolean pending = AI_PENDING_DEFERRED.get();
+                    json = "{\"hasPending\":" + pending + ",\"pendingCount\":" + (pending ? 1 : 0) + "}";
+                } else {
+                    json = "{}";
+                }
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            });
+            server.createContext("/api/v1/gamification/internal/courses/", exchange -> {
+                String json = "{\"confirmed\":" + GAMIFICATION_GRADES_CONFIRMED.get() + "}";
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            });
+            server.start();
+            return server;
+        } catch (Exception ex) {
+            throw new IllegalStateException("No se pudo iniciar HttpServer mock para hooks de ms-ai/ms-gamification", ex);
+        }
+    }
+}

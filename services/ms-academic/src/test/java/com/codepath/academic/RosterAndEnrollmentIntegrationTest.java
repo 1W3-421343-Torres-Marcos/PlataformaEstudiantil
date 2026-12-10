@@ -10,23 +10,14 @@ import com.codepath.academic.messaging.EventEnvelope;
 import com.codepath.academic.security.GatewayAuthFilter;
 import com.codepath.academic.security.Role;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
 import java.util.List;
@@ -39,18 +30,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 
-@Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class RosterAndEnrollmentIntegrationTest {
-
-    private static final String GATEWAY_SECRET = "test_gateway_secret_value";
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    @MockitoBean
-    RabbitTemplate rabbitTemplate;
+class RosterAndEnrollmentIntegrationTest extends AbstractAcademicIntegrationTest {
 
     @Autowired
     TestRestTemplate restTemplate;
@@ -63,12 +43,6 @@ class RosterAndEnrollmentIntegrationTest {
 
     @Autowired
     RosterAuditLogRepository auditRepository;
-
-    @DynamicPropertySource
-    static void overrideProps(DynamicPropertyRegistry registry) {
-        registry.add("management.health.rabbit.enabled", () -> "false");
-        registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
-    }
 
     @Test
     void supportsRosterCrudLogicalDeleteAndCumulativeCsvWithPartialErrors() {
