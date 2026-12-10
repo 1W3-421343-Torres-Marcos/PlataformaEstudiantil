@@ -199,6 +199,126 @@ channels:
       message:
         $ref: "#/components/messages/ChallengeCompletedMessage"
 
+  challenge.submitted:
+    description: Registro de cada intento de entrega de desafio teorico o practico.
+    x-rf-ids: [RF-DES-01..08]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChallengeSubmitted
+      summary: Emitido por ms-academic al registrar una entrega evaluada
+      description: Registra intento de entrega con categoria y numero de intento.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/ChallengeSubmittedMessage"
+
+  challenge.failed:
+    description: Entrega fallida con indicador de perdida de vida cuando agota reintentos.
+    x-rf-ids: [RF-DES-08, RF-REC-04, PAR-13]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChallengeFailed
+      summary: Emitido por ms-academic cuando falla un desafio
+      description: Notifica fallo de desafio y si debe descontarse 1 vida al superar reintentos permitidos.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/ChallengeFailedMessage"
+
+  course.activated:
+    description: Curso transiciona de DRAFT a ACTIVE tras validar padron y calibracion IA.
+    x-rf-ids: [RF-CUR-08, RF-IA-36]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseActivated
+      summary: Emitido por ms-academic al activar un curso
+      description: Señaliza habilitacion del curso para inscripciones y entregas.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseActivatedMessage"
+
+  course.enrollment.validated:
+    description: Alumno validado contra el padron del curso.
+    x-rf-ids: [RF-USR-05b..05i]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseEnrollmentValidated
+      summary: Emitido por ms-academic al validar alumno en padron
+      description: Dispara bienvenida transaccional y habilitacion en el curso.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseEnrollmentValidatedMessage"
+
+  course.enrollment.pending:
+    description: Alumno fuera de padron queda pendiente de aprobacion docente.
+    x-rf-ids: [RF-USR-05f..05i]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseEnrollmentPending
+      summary: Emitido por ms-academic cuando un alumno no figura en padron
+      description: Rutea notificacion al profesor titular del curso.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseEnrollmentPendingMessage"
+
+  course.enrollment.exception_granted:
+    description: Profesor otorga excepcion auditada con motivo obligatorio.
+    x-rf-ids: [RF-USR-05g..05i]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseEnrollmentExceptionGranted
+      summary: Emitido por ms-academic al otorgar excepcion de padron
+      description: Notifica habilitacion por excepcion auditada.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseEnrollmentExceptionMessage"
+
   course.archived:
     description: Dispara purga física de chat_social (preservando reportados ±1) y base de retención 5 años.
     x-rf-ids: [RF-CUR-08, RF-CHT-08, PAR-16]
@@ -312,6 +432,78 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/ChallengeCompletedPayload"
+
+    ChallengeSubmittedMessage:
+      name: ChallengeSubmittedMessage
+      title: ChallengeSubmittedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChallengeSubmittedPayload"
+
+    ChallengeFailedMessage:
+      name: ChallengeFailedMessage
+      title: ChallengeFailedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChallengeFailedPayload"
+
+    CourseActivatedMessage:
+      name: CourseActivatedMessage
+      title: CourseActivatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseActivatedPayload"
+
+    CourseEnrollmentValidatedMessage:
+      name: CourseEnrollmentValidatedMessage
+      title: CourseEnrollmentValidatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseEnrollmentValidatedPayload"
+
+    CourseEnrollmentPendingMessage:
+      name: CourseEnrollmentPendingMessage
+      title: CourseEnrollmentPendingEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseEnrollmentPendingPayload"
+
+    CourseEnrollmentExceptionMessage:
+      name: CourseEnrollmentExceptionMessage
+      title: CourseEnrollmentExceptionEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseEnrollmentExceptionPayload"
 
     CourseArchivedMessage:
       name: CourseArchivedMessage
@@ -461,6 +653,111 @@ components:
           type: boolean
         is_llm_generated:
           type: boolean
+        attempt_number:
+          type: integer
+
+    ChallengeSubmittedPayload:
+      type: object
+      required: [submission_id, course_id, user_id, challenge_id, category, attempt_number]
+      properties:
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        attempt_number:
+          type: integer
+
+    ChallengeFailedPayload:
+      type: object
+      required: [course_id, user_id, challenge_id, attempt_number, max_retries, life_lost]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+        max_retries:
+          type: integer
+        life_lost:
+          type: boolean
+
+    CourseActivatedPayload:
+      type: object
+      required: [course_id, activated_by]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        activated_by:
+          type: string
+          format: uuid
+
+    CourseEnrollmentValidatedPayload:
+      type: object
+      required: [course_id, user_id, legajo, email]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        legajo:
+          type: string
+        email:
+          type: string
+          format: email
+
+    CourseEnrollmentPendingPayload:
+      type: object
+      required: [course_id, user_id, professor_id, legajo, email]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        professor_id:
+          type: string
+          format: uuid
+        legajo:
+          type: string
+        email:
+          type: string
+          format: email
+
+    CourseEnrollmentExceptionPayload:
+      type: object
+      required: [course_id, user_id, granted_by, reason]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        granted_by:
+          type: string
+          format: uuid
+        reason:
+          type: string
 
     CourseArchivedPayload:
       type: object
