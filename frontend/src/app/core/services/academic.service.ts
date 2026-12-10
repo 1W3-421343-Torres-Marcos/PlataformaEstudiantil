@@ -18,6 +18,7 @@ import {
   RoadmapSectionView,
   RosterEntryRequest,
   RosterEntryView,
+  StudentCourseEnrollmentView,
   SubmissionView,
   SubmitRequest
 } from '../models/academic.models';
@@ -88,6 +89,10 @@ export class AcademicService {
 
   joinCourse(inviteCode: string): Observable<EnrollmentView> {
     return this.http.post<EnrollmentView>(`${this.baseUrl}/enrollments/join`, { inviteCode });
+  }
+
+  listMyEnrollments(): Observable<StudentCourseEnrollmentView[]> {
+    return this.http.get<StudentCourseEnrollmentView[]>(`${this.baseUrl}/enrollments/mine`);
   }
 
   listPendingEnrollments(courseId: string): Observable<EnrollmentView[]> {

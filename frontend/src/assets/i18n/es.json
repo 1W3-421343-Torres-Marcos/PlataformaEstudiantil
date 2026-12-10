@@ -184,6 +184,11 @@
       "codePlaceholder": "Ingresa el código de invitación",
       "submit": "Solicitar inscripción"
     },
+    "studentCourses": {
+      "title": "Mis cursos e inscripciones",
+      "refresh": "Actualizar estado",
+      "empty": "Todavía no solicitaste acceso a ningún curso."
+    },
     "enrollmentStatus": {
       "VALIDATED": "Inscripción validada en padrón. Ya puedes acceder al roadmap.",
       "PENDING_ROSTER": "Acceso bloqueado (PENDING_ROSTER): tus datos no coinciden aún con el padrón del curso. Solicita verificación al docente.",
