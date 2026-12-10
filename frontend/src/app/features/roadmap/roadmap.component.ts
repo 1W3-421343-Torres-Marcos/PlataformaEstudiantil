@@ -66,8 +66,8 @@ export class RoadmapComponent implements OnInit {
   readonly challengeTitle = signal('');
   readonly challengeStatement = signal('');
   readonly challengeCategory = signal<ChallengeCategory>('PRACTICAL');
-  readonly challengeSubtype = signal('CODE_EXECUTION');
-  readonly challengeDifficulty = signal<ChallengeDifficulty>('EASY');
+  readonly challengeSubtype = signal('ALGORITHMS');
+  readonly challengeDifficulty = signal<ChallengeDifficulty>('BASICO');
   readonly challengeMandatory = signal(true);
   readonly challengeMaxRetries = signal(3);
   readonly challengeLanguageId = signal(71);
@@ -165,7 +165,7 @@ export class RoadmapComponent implements OnInit {
 
   onChallengeCategoryChange(category: ChallengeCategory): void {
     this.challengeCategory.set(category);
-    this.challengeSubtype.set(category === 'PRACTICAL' ? 'CODE_EXECUTION' : 'MULTIPLE_CHOICE');
+    this.challengeSubtype.set(category === 'PRACTICAL' ? 'ALGORITHMS' : 'MULTIPLE_CHOICE');
   }
 
   createChallenge(): void {
@@ -178,6 +178,8 @@ export class RoadmapComponent implements OnInit {
       .split('\n')
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
+    const matchedIdx = options.indexOf(this.challengeCorrectOption().trim());
+    const correctIndex = matchedIdx >= 0 ? matchedIdx : 0;
 
     this.academicService
       .createChallenge({
@@ -194,13 +196,13 @@ export class RoadmapComponent implements OnInit {
           ? null
           : {
               options,
-              correctOption: this.challengeCorrectOption().trim()
+              correctIndex
             },
         testCases: isPractical
           ? [
               {
                 stdin: this.challengeStdin(),
-                expectedStdout: this.challengeExpectedStdout(),
+                expectedOutput: this.challengeExpectedStdout(),
                 visible: true
               }
             ]

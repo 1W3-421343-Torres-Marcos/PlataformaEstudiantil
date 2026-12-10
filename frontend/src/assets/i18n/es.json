@@ -287,9 +287,9 @@
       "THEORETICAL": "Teórico"
     },
     "difficulty": {
-      "EASY": "Inicial",
-      "MEDIUM": "Intermedio",
-      "HARD": "Avanzado"
+      "BASICO": "Inicial",
+      "MEDIO": "Intermedio",
+      "AVANZADO": "Avanzado"
     }
   },
   "submission": {
@@ -300,7 +300,7 @@
       "COMPILE_ERROR": "Error de compilación",
       "RUNTIME_ERROR": "Error de ejecución",
       "TIME_LIMIT_EXCEEDED": "Tiempo excedido",
-      "SANDBOX_ERROR": "Error en sandbox Judge0"
+      "ERROR_SANDBOX": "Error en sandbox Judge0"
     }
   },
   "languages": {

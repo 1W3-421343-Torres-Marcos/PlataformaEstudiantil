@@ -87,7 +87,7 @@
             @for (tc of ch.testCases; track $index) {
               <div class="rounded-lg border border-border bg-app p-2.5 font-mono text-xs">
                 <p class="text-ink-muted">{{ 'workspace.stdinLabel' | translate }}: {{ tc.stdin }}</p>
-                <p class="text-rank-p90">{{ 'workspace.expectedLabel' | translate }}: {{ tc.expectedStdout }}</p>
+                <p class="text-rank-p90">{{ 'workspace.expectedLabel' | translate }}: {{ tc.expectedOutput }}</p>
               </div>
             }
           </div>
@@ -163,14 +163,14 @@
           } @else {
             <div class="space-y-3 rounded-lg border border-border bg-app p-4">
               @if (ch.theoreticalConfig?.options?.length) {
-                @for (opt of ch.theoreticalConfig?.options ?? []; track opt) {
+                @for (opt of ch.theoreticalConfig?.options ?? []; track $index) {
                   <label class="flex items-center gap-2 text-sm text-ink-primary">
                     <input
                       type="radio"
                       name="theoreticalOption"
-                      [value]="opt"
-                      [checked]="theoreticalOption() === opt"
-                      (change)="theoreticalOption.set(opt)"
+                      [value]="$index"
+                      [checked]="theoreticalOptionIndex() === $index"
+                      (change)="theoreticalOptionIndex.set($index)"
                     />
                     <span>{{ opt }}</span>
                   </label>

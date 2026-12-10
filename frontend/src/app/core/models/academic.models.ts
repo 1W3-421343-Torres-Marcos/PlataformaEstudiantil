@@ -142,17 +142,17 @@ export interface CreateNodeRequest {
 }
 
 export type ChallengeCategory = 'THEORETICAL' | 'PRACTICAL';
-export type ChallengeDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type ChallengeDifficulty = 'BASICO' | 'MEDIO' | 'AVANZADO';
 
 export interface ChallengeTestCase {
   stdin?: string;
-  expectedStdout?: string;
+  expectedOutput?: string;
   visible?: boolean;
 }
 
 export interface TheoreticalConfig {
   options?: string[];
-  correctOption?: string;
+  correctIndex?: number;
   expectedAnswer?: string;
   expectedKeywords?: string[];
 }
@@ -196,7 +196,7 @@ export type SubmissionStatus =
   | 'COMPILE_ERROR'
   | 'RUNTIME_ERROR'
   | 'TIME_LIMIT_EXCEEDED'
-  | 'SANDBOX_ERROR';
+  | 'ERROR_SANDBOX';
 
 export interface SubmissionView {
   id: string;
