@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-iam-config API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato base de identidad, roles planos (ADMIN/PROFESOR/ALUMNO), 2FA TOTP obligatorio,
-    parámetros globales PAR-01..18, auditoría y retención (db_iam + Redis). Endpoints funcionales
-    se incorporan en F1.1-F1.3.
+    Contrato de identidad, roles planos (ADMIN/PROFESOR/ALUMNO), gobierno reforzado de ADMIN,
+    registro en 2 pasos, 2FA TOTP obligatorio, aceptacion de T&C 4 puntos, JWKS RS256,
+    catalogo global PAR-01..18 con vigencia hacia adelante, preferencias y auditoria (db_iam + Redis).
   license:
     name: MIT
     identifier: MIT
@@ -22,27 +22,30 @@ info:
 
 servers:
   - url: /api/v1/iam
-    description: Vía API Gateway
+    description: Via API Gateway
 
 tags:
   - name: Health
-    description: Salud del microservicio ms-iam-config
+    description: Salud de ms-iam-config y exposicion JWKS
+  - name: Registration
+    description: Registro en 2 pasos (elegibilidad + verificacion por email)
+  - name: Auth
+    description: Autenticacion propia, 2FA TOTP, cambio inicial y T&C 4 puntos
+  - name: Profile
+    description: Perfil propio, onboarding GitHub/avatar, preferencias y visibilidad
+  - name: Parameters
+    description: Catalogo global PAR-01..18
+  - name: AdminGovernance
+    description: Gobierno de roles ADMIN, whitelist, dominios y auditoria
 
 paths:
   /health:
     get:
       operationId: getIamHealth
       summary: Estado de salud de ms-iam-config
-      description: Verifica disponibilidad del servicio y conectividad a db_iam/Redis.
+      description: Verifica disponibilidad del servicio.
       tags: [Health]
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: X-Correlation-Id
-          in: header
-          required: false
-          schema:
-            type: string
+      security: []
       responses:
         "200":
           description: Servicio operativo
@@ -50,8 +53,737 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "400":
+          description: Solicitud invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /.well-known/jwks.json:
+    get:
+      operationId: getIamJwks
+      summary: Conjunto de claves publicas JWKS RS256
+      description: Expone las claves publicas RSA usadas por el API Gateway para validar JWT RS256.
+      tags: [Health]
+      security: []
+      responses:
+        "200":
+          description: JWKSet publico
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Solicitud invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /register:
+    post:
+      operationId: registerUser
+      summary: Paso 1 de alta (elegibilidad)
+      description: Valida lista blanca (PROFESOR) o dominio universitario (ALUMNO) y envia activacion.
+      tags: [Registration]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Cuenta creada en estado PENDING_ACTIVATION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistrationResult"
+        "403":
+          description: No elegible o auto-registro ADMIN prohibido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Username, email o legajo duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /register/activate:
+    post:
+      operationId: activateUser
+      summary: Paso 2 de alta (activacion single-use)
+      description: Consume token unico en Redis y activa la cuenta.
+      tags: [Registration]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivateRequest"
+      responses:
+        "200":
+          description: Cuenta activada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationResult"
+        "400":
+          description: Token invalido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginStep1
+      summary: Login paso 1 (credenciales)
+      description: Valida usuario/password y devuelve challengeToken para setup o verificacion TOTP.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Challenge 2FA emitido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginChallengeResponse"
+        "403":
+          description: Credenciales invalidas o cuenta inactiva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/totp/verify:
+    post:
+      operationId: verifyTotp
+      summary: Login paso 2 (2FA TOTP obligatorio con anti-replay)
+      description: Verifica codigo TOTP RFC 6238 y avanza hacia cambio de password, T&C o JWT RS256.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpVerifyRequest"
+      responses:
+        "200":
+          description: Paso siguiente o JWT emitido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthStepResponse"
+        "403":
+          description: Codigo TOTP invalido, expirado o reutilizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/password/change-required:
+    post:
+      operationId: changeRequiredPassword
+      summary: Cambio obligatorio de password inicial
+      description: Reemplaza la password temporal inicial antes de aceptar T&C y emitir JWT.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRequiredPasswordRequest"
+      responses:
+        "200":
+          description: Password actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthStepResponse"
+        "400":
+          description: Password invalida o repetida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/terms/accept:
+    post:
+      operationId: acceptTerms
+      summary: Aceptacion obligatoria de T&C 4 puntos
+      description: Registra consentimiento de los 4 puntos (RF-NFR-09) y emite JWT RS256.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptTermsRequest"
+      responses:
+        "200":
+          description: JWT RS256 emitido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthStepResponse"
+        "400":
+          description: Faltan puntos obligatorios por aceptar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /me:
+    get:
+      operationId: getMyProfile
+      summary: Perfil del usuario autenticado
+      description: Devuelve los datos de identidad del usuario autenticado.
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Perfil propio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfileView"
         "401":
           description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /me/onboarding:
+    patch:
+      operationId: completeFirstLoginOnboarding
+      summary: Vinculacion GitHub y avatar de primer login
+      description: Registra handle informativo de GitHub y avatar inicial del usuario.
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingRequest"
+      responses:
+        "200":
+          description: Onboarding actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfileView"
+        "400":
+          description: Handle de GitHub o avatar invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /me/preferences:
+    get:
+      operationId: getMyPreferences
+      summary: Preferencias personales de idioma y tema
+      description: Obtiene preferencias de idioma (es por defecto) y tema.
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Preferencias vigentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPreferenceView"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateMyPreferences
+      summary: Actualizar preferencias personales
+      description: Persiste idioma y tema preferidos del usuario en db_iam.
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePreferencesRequest"
+      responses:
+        "200":
+          description: Preferencias actualizadas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPreferenceView"
+        "400":
+          description: Idioma o tema no soportado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{targetUserId}:
+    get:
+      operationId: getUserById
+      summary: Consulta de perfil con visibilidad estricta
+      description: ADMIN accede a cualquier usuario; PROFESOR/ALUMNO solo a su propio perfil.
+      tags: [Profile]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: targetUserId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Perfil visible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfileView"
+        "403":
+          description: Visibilidad denegada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /parameters:
+    get:
+      operationId: listGlobalParameters
+      summary: Listar catalogo global PAR-01..18
+      description: Devuelve los 18 parametros globales vigentes desde cache Redis o db_iam.
+      tags: [Parameters]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Catalogo PAR-01..18
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParameterView"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /parameters/{code}:
+    get:
+      operationId: getGlobalParameterByCode
+      summary: Obtener parametro global por codigo
+      description: Consulta un parametro PAR-NN por codigo desde cache Redis o db_iam.
+      tags: [Parameters]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            example: PAR-08
+      responses:
+        "200":
+          description: Parametro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParameterView"
+        "404":
+          description: Parametro inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/parameters/{code}:
+    put:
+      operationId: updateGlobalParameter
+      summary: Actualizar parametro global (ADMIN)
+      description: Actualiza PAR-NN hacia adelante, invalida Redis, audita y publica config.parameter.updated.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateParameterRequest"
+      responses:
+        "200":
+          description: Parametro actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParameterView"
+        "400":
+          description: Valor fuera de rango o tipo invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/parameters/{code}/history:
+    get:
+      operationId: getParameterHistory
+      summary: Historial de vigencia de un parametro (ADMIN)
+      description: Lista cambios versionados con effectiveFrom hacia adelante.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Historial del parametro
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParameterHistoryView"
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/admins:
+    get:
+      operationId: listActiveAdmins
+      summary: Listar ADMIN activos
+      description: Lista administradores activos en el sistema.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de ADMIN activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminSummary"
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createAdmin
+      summary: Alta de nuevo ADMIN
+      description: Crea un nuevo usuario ADMIN con cambio obligatorio de password.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdminRequest"
+      responses:
+        "201":
+          description: ADMIN creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/admins/{targetUserId}/deactivate:
+    post:
+      operationId: deactivateAdmin
+      summary: Baja logica reforzada de ADMIN
+      description: Bloquea auto-eliminacion y ultimo ADMIN activo; exige password + TOTP + username exacto.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: targetUserId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeactivateAdminRequest"
+      responses:
+        "200":
+          description: ADMIN desactivado logicamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
+        "403":
+          description: Auto-eliminacion o confirmacion reforzada invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Proteccion ultimo ADMIN activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/whitelist/professors:
+    get:
+      operationId: listWhitelistedProfessors
+      summary: Listar correos habilitados para PROFESOR
+      description: Devuelve entradas activas de lista blanca de profesores.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista blanca activa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: addWhitelistedProfessor
+      summary: Agregar correo a whitelist de PROFESOR
+      description: Habilita un correo para auto-registro como PROFESOR.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "201":
+          description: Correo agregado
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/whitelist/professors/{id}:
+    delete:
+      operationId: removeWhitelistedProfessor
+      summary: Baja logica de correo de whitelist PROFESOR
+      description: Desactiva entrada en lista blanca de profesores.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Entrada desactivada
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/domains/students:
+    get:
+      operationId: listAllowedStudentDomains
+      summary: Listar dominios universitarios permitidos
+      description: Devuelve dominios habilitados para registro de alumnos.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Dominios activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: addAllowedStudentDomain
+      summary: Agregar dominio universitario permitido
+      description: Habilita un dominio universitario para auto-registro de ALUMNO.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain:
+                  type: string
+      responses:
+        "201":
+          description: Dominio agregado
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/domains/students/{id}:
+    delete:
+      operationId: removeAllowedStudentDomain
+      summary: Baja logica de dominio universitario
+      description: Desactiva dominio universitario para futuros registros.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Dominio desactivado
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/audit-logs:
+    get:
+      operationId: listAuditLogs
+      summary: Consultar auditoria inmutable (ADMIN)
+      description: Devuelve pagina de registros audit_logs ordenados del mas reciente al mas antiguo.
+      tags: [AdminGovernance]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Pagina de auditoria
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogPageView"
+        "403":
+          description: Requiere rol ADMIN
           content:
             application/json:
               schema:
@@ -71,10 +803,319 @@ components:
       properties:
         status:
           type: string
-          example: UP
         service:
           type: string
-          example: ms-iam-config
+
+    RegisterRequest:
+      type: object
+      required: [firstName, lastName, legajo, email, username, password, role]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        legajo:
+          type: string
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [PROFESOR, ALUMNO]
+
+    RegistrationResult:
+      type: object
+      required: [userId, status, email]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        email:
+          type: string
+
+    ActivateRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    ActivationResult:
+      type: object
+      required: [userId, username, status]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        status:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier:
+          type: string
+        password:
+          type: string
+
+    LoginChallengeResponse:
+      type: object
+      required: [nextStep, challengeToken]
+      properties:
+        nextStep:
+          type: string
+          enum: [TOTP_SETUP_REQUIRED, TOTP_REQUIRED]
+        challengeToken:
+          type: string
+        otpauthUri:
+          type: [string, "null"]
+        manualSecret:
+          type: [string, "null"]
+
+    TotpVerifyRequest:
+      type: object
+      required: [challengeToken, code]
+      properties:
+        challengeToken:
+          type: string
+        code:
+          type: string
+
+    ChangeRequiredPasswordRequest:
+      type: object
+      required: [onboardingToken, newPassword]
+      properties:
+        onboardingToken:
+          type: string
+        newPassword:
+          type: string
+
+    AcceptTermsRequest:
+      type: object
+      required: [onboardingToken, acceptAcademicRetention, acceptSocialChatPurge, acceptAnonymousSurveys, acceptLlmProviders]
+      properties:
+        onboardingToken:
+          type: string
+        acceptAcademicRetention:
+          type: boolean
+        acceptSocialChatPurge:
+          type: boolean
+        acceptAnonymousSurveys:
+          type: boolean
+        acceptLlmProviders:
+          type: boolean
+
+    AuthStepResponse:
+      type: object
+      required: [status, role, firstLoginCompleted]
+      properties:
+        status:
+          type: string
+          enum: [PASSWORD_CHANGE_REQUIRED, TERMS_ACCEPTANCE_REQUIRED, AUTHENTICATED]
+        onboardingToken:
+          type: [string, "null"]
+        termsVersion:
+          type: [string, "null"]
+        termsPoints:
+          type: array
+          items:
+            type: string
+        accessToken:
+          type: [string, "null"]
+        expiresInSeconds:
+          type: integer
+        role:
+          type: string
+        firstLoginCompleted:
+          type: boolean
+
+    OnboardingRequest:
+      type: object
+      required: [githubUsername, avatarId]
+      properties:
+        githubUsername:
+          type: string
+        avatarId:
+          type: string
+
+    UserProfileView:
+      type: object
+      required: [id, username, email, firstName, lastName, role, firstLoginCompleted, totpEnabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        legajo:
+          type: [string, "null"]
+        role:
+          type: string
+        githubUsername:
+          type: [string, "null"]
+        avatarId:
+          type: [string, "null"]
+        firstLoginCompleted:
+          type: boolean
+        totpEnabled:
+          type: boolean
+
+    UserPreferenceView:
+      type: object
+      required: [language, theme]
+      properties:
+        language:
+          type: string
+          example: es
+        theme:
+          type: string
+          example: dark
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+
+    UpdatePreferencesRequest:
+      type: object
+      required: [language, theme]
+      properties:
+        language:
+          type: string
+        theme:
+          type: string
+
+    ParameterView:
+      type: object
+      required: [code, name, description, valueType, value, defaultValue, version]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        valueType:
+          type: string
+        value: {}
+        defaultValue: {}
+        version:
+          type: integer
+        updatedBy:
+          type: [string, "null"]
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpdateParameterRequest:
+      type: object
+      required: [value]
+      properties:
+        value: {}
+
+    ParameterHistoryView:
+      type: object
+      required: [id, parameterCode, previousValue, newValue, effectiveFrom, updatedBy, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parameterCode:
+          type: string
+        previousValue: {}
+        newValue: {}
+        effectiveFrom:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+        version:
+          type: integer
+
+    CreateAdminRequest:
+      type: object
+      required: [username, email, firstName, lastName, temporaryPassword]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        legajo:
+          type: string
+        temporaryPassword:
+          type: string
+
+    DeactivateAdminRequest:
+      type: object
+      required: [currentPassword, totpCode, confirmTargetUsername]
+      properties:
+        currentPassword:
+          type: string
+        totpCode:
+          type: string
+        confirmTargetUsername:
+          type: string
+
+    AdminSummary:
+      type: object
+      required: [id, username, email, role, active, mustChangePassword]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          type: string
+        active:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        deletedAt:
+          type: [string, "null"]
+          format: date-time
+
+    AuditLogPageView:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
 
     ErrorResponse:
       type: object

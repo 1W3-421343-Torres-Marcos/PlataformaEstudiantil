@@ -110,16 +110,15 @@ $langs = Invoke-RestMethod -Uri "$j0Base/languages"
 $bashLang = $langs | Where-Object { $_.name -like "Bash*" } | Select-Object -First 1
 if ($null -ne $bashLang) {
     $body = @{ language_id = $bashLang.id; source_code = "echo ok_sandbox" } | ConvertTo-Json
-    try {
-        $sub = Invoke-RestMethod -Method Post -Uri "$j0Base/submissions?base64_encoded=false&wait=true" -ContentType "application/json" -Body $body
-        $outText = if ($null -ne $sub.stdout) { $sub.stdout.Trim() } else { "status=$($sub.status.description) msg=$($sub.message)" }
-        Write-Host "  [OK] Judge0 submission procesada: status=$($sub.status.description) ($outText)"
-    } catch {
-        Write-Warning "Judge0 API arriba, pero ejecución worker reportó: $($_.Exception.Message)"
+    $sub = Invoke-RestMethod -Method Post -Uri "$j0Base/submissions?base64_encoded=false&wait=true" -ContentType "application/json" -Body $body
+    $outText = if ($null -ne $sub.stdout) { $sub.stdout.Trim() } else { "status=$($sub.status.description) msg=$($sub.message)" }
+    if ($sub.status.id -ne 3 -or $outText -ne "ok_sandbox") {
+        throw "Judge0 submission fallo: status=$($sub.status.description) ($outText)"
     }
+    Write-Host "  [OK] Judge0 submission procesada: status=$($sub.status.description) ($outText)"
 }
 
-Write-Host "==> 9. Deteniendo perfil sandbox (Judge0) hasta F1.6..."
+Write-Host "==> 9. Deteniendo perfil sandbox (Judge0)..."
 docker compose -f $ComposeFile --env-file $EnvFile --profile sandbox stop judge0-workers judge0-server judge0-db judge0-redis
 if ($LASTEXITCODE -ne 0) { throw "No se pudo detener perfil sandbox" }
 

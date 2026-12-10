@@ -1,8 +1,26 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
 import { desktopOnlyGuard } from './core/guards/desktop-only.guard';
+import { roleGuard } from './core/guards/role.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
 
 export const routes: Routes = [
+  {
+    path: 'auth/login',
+    loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent)
+  },
+  {
+    path: 'auth/register',
+    data: { mode: 'register' },
+    loadComponent: () =>
+      import('./features/auth/register.component').then((m) => m.RegisterComponent)
+  },
+  {
+    path: 'auth/activate',
+    data: { mode: 'activate' },
+    loadComponent: () =>
+      import('./features/auth/register.component').then((m) => m.RegisterComponent)
+  },
   {
     path: '',
     component: AppShellComponent,
@@ -14,8 +32,34 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent)
       },
       {
+        path: 'courses',
+        canActivate: [authGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/courses/courses.component').then((m) => m.CoursesComponent)
+      },
+      {
+        path: 'courses/:courseId/roster',
+        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/roster/roster.component').then((m) => m.RosterComponent)
+      },
+      {
+        path: 'courses/:courseId/roadmap',
+        canActivate: [authGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/roadmap/roadmap.component').then((m) => m.RoadmapComponent)
+      },
+      {
+        path: 'admin/parameters',
+        canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/parameters-admin.component').then(
+            (m) => m.ParametersAdminComponent
+          )
+      },
+      {
         path: 'workspace',
-        canActivate: [desktopOnlyGuard],
+        canActivate: [authGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/workspace/workspace.component').then((m) => m.WorkspaceComponent)
       },

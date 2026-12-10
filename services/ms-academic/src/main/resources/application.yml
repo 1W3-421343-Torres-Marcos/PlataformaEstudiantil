@@ -1,0 +1,56 @@
+server:
+  port: ${ACADEMIC_PORT:8082}
+
+spring:
+  application:
+    name: ms-academic
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${ACADEMIC_DB_NAME:db_academic}
+    username: ${ACADEMIC_DB_USER:academic_user}
+    password: ${ACADEMIC_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_DEFAULT_USER:codepath_mq}
+    password: ${RABBITMQ_DEFAULT_PASS:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  security:
+    gateway-internal-secret: ${GATEWAY_INTERNAL_SECRET:dev_gateway_internal_secret}
+  messaging:
+    events-exchange: codepath.events
+  clients:
+    ms-ai-base-url: ${MS_AI_URI:http://localhost:8084}
+    ms-gamification-base-url: ${MS_GAMIFICATION_URI:http://localhost:8083}
+    timeout-ms: 3000
+  judge0:
+    base-url: ${JUDGE0_BASE_URL:http://localhost:2358}
+    timeout-ms: 15000
+    per-process-limits: true

@@ -1,0 +1,225 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="space-y-1">
+      <a
+        routerLink="/courses"
+        class="inline-flex items-center gap-1 text-xs text-ink-secondary hover:text-brand-secondary"
+      >
+        <lucide-icon [img]="BackIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'roster.backToCourses' | translate }}</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <lucide-icon [img]="UsersIcon" [size]="22" [strokeWidth]="1.75" class="text-brand-primary" />
+        <h1 class="text-2xl font-bold text-ink-primary">{{ 'roster.title' | translate }}</h1>
+        @if (course(); as c) {
+          <app-status-badge [status]="c.status" />
+        }
+      </div>
+      @if (course(); as c) {
+        <p class="text-sm text-ink-secondary">{{ c.title }}</p>
+      }
+    </div>
+  </header>
+
+  @if (readOnly()) {
+    <div class="rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 p-3 text-xs text-gamif-coins">
+      {{ 'course.archivedReadOnlyBanner' | translate }}
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <form (ngSubmit)="addEntry()" class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <h2 class="text-base font-semibold">{{ 'roster.manualAddTitle' | translate }}</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-xs text-ink-secondary" for="roster-legajo">
+            {{ 'roster.fields.legajo' | translate }}
+          </label>
+          <input
+            id="roster-legajo"
+            name="legajo"
+            type="text"
+            required
+            [disabled]="readOnly()"
+            [ngModel]="newLegajo()"
+            (ngModelChange)="newLegajo.set($event)"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none disabled:opacity-50"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-ink-secondary" for="roster-email">
+            {{ 'roster.fields.email' | translate }}
+          </label>
+          <input
+            id="roster-email"
+            name="email"
+            type="email"
+            required
+            [disabled]="readOnly()"
+            [ngModel]="newEmail()"
+            (ngModelChange)="newEmail.set($event)"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none disabled:opacity-50"
+          />
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="readOnly()"
+        class="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+      >
+        <lucide-icon [img]="AddIcon" [size]="15" [strokeWidth]="1.75" />
+        <span>{{ 'roster.actions.addManual' | translate }}</span>
+      </button>
+    </form>
+
+    <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <h2 class="text-base font-semibold">{{ 'roster.csvImportTitle' | translate }}</h2>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs font-medium text-ink-primary hover:border-brand-primary">
+          <lucide-icon [img]="UploadIcon" [size]="15" [strokeWidth]="1.75" />
+          <span>{{ 'roster.actions.uploadCsvFile' | translate }}</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            [disabled]="readOnly()"
+            (change)="onCsvFileSelected($event)"
+            class="hidden"
+          />
+        </label>
+      </div>
+
+      <textarea
+        name="csvText"
+        rows="3"
+        [disabled]="readOnly()"
+        [ngModel]="csvText()"
+        (ngModelChange)="csvText.set($event)"
+        [placeholder]="'roster.fields.csvPlaceholder' | translate"
+        class="w-full rounded-lg border border-border bg-app p-3 font-mono text-xs text-ink-primary focus:border-brand-primary focus:outline-none disabled:opacity-50"
+      ></textarea>
+
+      <button
+        type="button"
+        (click)="importCsvFromText()"
+        [disabled]="readOnly() || !csvText().trim()"
+        class="rounded-lg border border-brand-primary/60 bg-brand-primary/20 px-4 py-2 text-xs font-semibold text-ink-primary hover:bg-brand-primary/30 disabled:opacity-50"
+      >
+        {{ 'roster.actions.importCsvText' | translate }}
+      </button>
+
+      @if (importReport(); as rep) {
+        <div class="space-y-2 rounded-lg border border-border bg-elevated p-3 text-xs">
+          <p class="font-mono text-ink-primary">
+            {{ 'roster.importSummary.processed' | translate }}: {{ rep.processedRows }} |
+            {{ 'roster.importSummary.imported' | translate }}: {{ rep.importedCount }} |
+            {{ 'roster.importSummary.duplicates' | translate }}: {{ rep.duplicateCount }}
+          </p>
+          @for (rowErr of rep.errors; track rowErr.lineNumber) {
+            <p class="font-mono text-semantic-warn">
+              L{{ rowErr.lineNumber }} [{{ rowErr.code }}] {{ rowErr.message }}
+            </p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="space-y-3 rounded-xl border border-border bg-panel p-5">
+    <h2 class="text-base font-semibold">{{ 'roster.activeEntriesTitle' | translate }}</h2>
+    @if (roster().length === 0) {
+      <p class="text-xs text-ink-muted">{{ 'roster.emptyEntries' | translate }}</p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-border text-ink-secondary">
+            <tr>
+              <th class="py-2 pr-4">{{ 'roster.fields.legajo' | translate }}</th>
+              <th class="py-2 pr-4">{{ 'roster.fields.email' | translate }}</th>
+              <th class="py-2 text-right">{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (entry of roster(); track entry.id) {
+              <tr>
+                <td class="py-2.5 pr-4 font-mono text-brand-secondary">{{ entry.legajo }}</td>
+                <td class="py-2.5 pr-4 text-ink-primary">{{ entry.email }}</td>
+                <td class="py-2.5 text-right">
+                  <button
+                    type="button"
+                    (click)="deactivateEntry(entry.id)"
+                    [disabled]="readOnly()"
+                    class="inline-flex items-center gap-1 rounded border border-semantic-error/40 px-2 py-1 text-semantic-error hover:bg-semantic-error/10 disabled:opacity-50"
+                  >
+                    <lucide-icon [img]="TrashIcon" [size]="12" [strokeWidth]="1.75" />
+                    <span>{{ 'roster.actions.deactivate' | translate }}</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="space-y-3 rounded-xl border border-border bg-panel p-5">
+    <h2 class="text-base font-semibold">{{ 'roster.pendingTitle' | translate }}</h2>
+    @if (pendingEnrollments().length === 0) {
+      <p class="text-xs text-ink-muted">{{ 'roster.emptyPending' | translate }}</p>
+    } @else {
+      <div class="space-y-3">
+        @for (pending of pendingEnrollments(); track pending.id) {
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated p-3 text-xs">
+            <div>
+              <p class="font-mono font-semibold text-ink-primary">{{ pending.legajo }}</p>
+              <p class="text-ink-secondary">{{ pending.email }}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                (click)="approvePending(pending.id)"
+                [disabled]="readOnly()"
+                class="inline-flex items-center gap-1 rounded-lg bg-rank-p90/20 px-3 py-1.5 font-semibold text-rank-p90 hover:bg-rank-p90/30 disabled:opacity-50"
+              >
+                <lucide-icon [img]="CheckIcon" [size]="13" [strokeWidth]="1.75" />
+                <span>{{ 'roster.actions.approveIntoRoster' | translate }}</span>
+              </button>
+
+              <input
+                type="text"
+                [name]="'reason_' + pending.id"
+                [disabled]="readOnly()"
+                [ngModel]="exceptionReasons()[pending.id]"
+                (ngModelChange)="setExceptionReason(pending.id, $event)"
+                [placeholder]="'roster.fields.exceptionReasonPlaceholder' | translate"
+                class="w-56 rounded-lg border border-border bg-app px-2.5 py-1.5 text-ink-primary focus:border-brand-primary focus:outline-none disabled:opacity-50"
+              />
+
+              <button
+                type="button"
+                (click)="grantException(pending.id)"
+                [disabled]="readOnly()"
+                class="inline-flex items-center gap-1 rounded-lg bg-gamif-coins/20 px-3 py-1.5 font-semibold text-gamif-coins hover:bg-gamif-coins/30 disabled:opacity-50"
+              >
+                <lucide-icon [img]="ExceptionIcon" [size]="13" [strokeWidth]="1.75" />
+                <span>{{ 'roster.actions.grantException' | translate }}</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

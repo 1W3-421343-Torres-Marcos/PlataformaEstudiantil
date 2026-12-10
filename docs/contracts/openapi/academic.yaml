@@ -1,48 +1,49 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-academic API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato base de padrón/admisión, Guided Tour, cursos/roadmaps, desafíos, pool de recuperación,
-    Modo Examen y sandbox Judge0 (db_academic). Endpoints funcionales se incorporan en F1.4-F1.6.
+    Contrato de padron/admision, templates de curso, ciclo draft/activo/archivado con hooks bloqueantes,
+    roadmaps lineales por XP, desafios teoricos/practicos y ejecucion aislada en sandbox Judge0 (db_academic).
   license:
     name: MIT
     identifier: MIT
   x-rf-ids:
     - RF-USR-05b..05i
-    - RF-TUR-01..05
-    - RF-CUR-01..09
+    - RF-CUR-01..02
+    - RF-CUR-04..09
     - RF-DES-01..08
     - RF-REC-04
-    - RF-REC-06
-    - RF-EXA-01
-    - PAR-02
+    - RF-IA-36
     - PAR-08
     - PAR-13
 
 servers:
   - url: /api/v1/academic
-    description: Vía API Gateway
+    description: Via API Gateway
 
 tags:
   - name: Health
-    description: Salud del microservicio ms-academic
+    description: Salud de ms-academic
+  - name: Courses
+    description: Templates, creacion, ciclo de vida y codigo de invitacion
+  - name: Roster
+    description: Padron por curso (CRUD y carga CSV acumulativa)
+  - name: Enrollments
+    description: Admision por invitacion, bloqueo PENDING_ROSTER y excepciones auditadas
+  - name: Roadmap
+    description: Secciones y nodos lineales desbloqueados por XP
+  - name: Challenges
+    description: Banco reutilizable de desafios y entregas Judge0
 
 paths:
   /health:
     get:
       operationId: getAcademicHealth
       summary: Estado de salud de ms-academic
-      description: Verifica disponibilidad del servicio y conectividad a db_academic.
+      description: Verifica disponibilidad del servicio.
       tags: [Health]
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: X-Correlation-Id
-          in: header
-          required: false
-          schema:
-            type: string
+      security: []
       responses:
         "200":
           description: Servicio operativo
@@ -50,8 +51,892 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "400":
+          description: Solicitud invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /templates:
+    get:
+      operationId: listCourseTemplates
+      summary: Listar plantillas de curso
+      description: Devuelve templates disponibles para crear cursos.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Plantillas activas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
         "401":
           description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses:
+    post:
+      operationId: createCourseDraft
+      summary: Crear curso en estado DRAFT
+      description: Crea un curso en borrador para PROFESOR o ADMIN.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Curso creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseView"
+        "403":
+          description: Rol no autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/from-template:
+    post:
+      operationId: createCourseFromTemplate
+      summary: Crear curso desde plantilla con roadmap lineal
+      description: Materializa secciones lineales segun umbral XP PAR-08.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Curso creado desde plantilla
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseView"
+        "404":
+          description: Plantilla inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/mine:
+    get:
+      operationId: listManageableCourses
+      summary: Listar cursos administrables por docente/ADMIN
+      description: No expone listado publico de cursos a alumnos.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Cursos del docente o todos para ADMIN
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourseView"
+        "403":
+          description: Acceso denegado a alumnos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/activate:
+    post:
+      operationId: activateCourse
+      summary: Transicion DRAFT -> ACTIVE (bloqueante sin override)
+      description: Exige padron cargado y calibracion IA aprobada en ms-ai.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Curso activado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseView"
+        "409":
+          description: Falta padron o calibracion IA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/archive:
+    post:
+      operationId: archiveCourse
+      summary: Transicion ACTIVE -> ARCHIVED (solo lectura)
+      description: Exige 0 scores diferidos en ms-ai y notas finales confirmadas en ms-gamification.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Curso archivado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseView"
+        "409":
+          description: Scores diferidos o notas sin confirmar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/invite-code/regenerate:
+    post:
+      operationId: regenerateInviteCode
+      summary: Regenerar codigo de invitacion
+      description: Invalida codigo previo; bloqueado en cursos ARCHIVED.
+      tags: [Courses]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Nuevo codigo generado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roster:
+    get:
+      operationId: listCourseRoster
+      summary: Listar padron activo del curso
+      description: Devuelve entradas activas del padron.
+      tags: [Roster]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Padron del curso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Solo docente titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: addRosterEntry
+      summary: Alta manual en padron del curso
+      description: Agrega legajo y email al padron activo.
+      tags: [Roster]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Entrada agregada
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Duplicado o curso archivado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roster/{entryId}:
+    put:
+      operationId: updateRosterEntry
+      summary: Actualizar entrada del padron
+      description: Actualiza legajo o email en padron activo.
+      tags: [Roster]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Entrada actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Entrada no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deactivateRosterEntry
+      summary: Baja logica de entrada en padron
+      description: Marca entrada como inactiva sin borrado fisico.
+      tags: [Roster]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Entrada desactivada
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roster/import:
+    post:
+      operationId: importRosterCsvMultipart
+      summary: Carga masiva CSV acumulativa (multipart)
+      description: Persiste filas validas y reporta errores parciales sin abortar lote.
+      tags: [Roster]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Reporte de importacion CSV
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roster/import-text:
+    post:
+      operationId: importRosterCsvText
+      summary: Carga masiva CSV acumulativa (JSON)
+      description: Persiste filas validas y reporta errores parciales sin abortar lote.
+      tags: [Roster]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Reporte de importacion CSV
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /enrollments/join:
+    post:
+      operationId: joinCourseByInviteCode
+      summary: Inscripcion por codigo de invitacion
+      description: Valida legajo y email contra padron; deja en PENDING_ROSTER si no coincide.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Inscripcion registrada (VALIDATED o PENDING_ROSTER)
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado o no activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/access-check:
+    get:
+      operationId: checkCourseAccess
+      summary: Verificar acceso habilitado al curso
+      description: Bloquea con 403 si el alumno esta en PENDING_ROSTER.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Acceso habilitado
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Acceso bloqueado (PENDING_ROSTER)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/enrollments/pending:
+    get:
+      operationId: listPendingEnrollments
+      summary: Listar alumnos pendientes de padron
+      description: Muestra solicitudes PENDING_ROSTER al docente titular.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Alumnos pendientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Solo docente titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/enrollments/{enrollmentId}/approve-roster:
+    post:
+      operationId: approveEnrollmentViaRoster
+      summary: Aprobar alumno pendiente agregandolo al padron
+      description: Incorpora el legajo/email al padron y valida inscripcion.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: enrollmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Alumno validado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Conflicto o curso archivado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/enrollments/{enrollmentId}/exception:
+    post:
+      operationId: grantEnrollmentException
+      summary: Otorgar excepcion auditada con motivo obligatorio
+      description: Habilita acceso al alumno fuera de padron registrando motivo visible a ADMIN.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: enrollmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Excepcion otorgada
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Motivo obligatorio faltante
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/roster-exceptions:
+    get:
+      operationId: listAllRosterExceptions
+      summary: Consultar excepciones de padron (ADMIN)
+      description: Auditoria global de excepciones otorgadas por docentes.
+      tags: [Enrollments]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Excepciones auditadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roadmap:
+    get:
+      operationId: getCourseRoadmap
+      summary: Obtener roadmap lineal del curso
+      description: Calcula secciones desbloqueadas por XP del alumno y flag readOnly en cursos ARCHIVED.
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Roadmap del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Sin acceso al curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roadmap/sections:
+    post:
+      operationId: addRoadmapSection
+      summary: Agregar seccion lineal al roadmap
+      description: Crea seccion en cursos DRAFT o ACTIVE; bloqueado en ARCHIVED.
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Seccion creada
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado o posicion duplicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roadmap/sections/{sectionId}:
+    put:
+      operationId: updateRoadmapSection
+      summary: Actualizar seccion de roadmap
+      description: Edita titulo, descripcion y umbral XP.
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Seccion actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deactivateRoadmapSection
+      summary: Baja logica de seccion de roadmap
+      description: Desactiva seccion sin borrado fisico.
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Seccion desactivada
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roadmap/sections/{sectionId}/nodes:
+    post:
+      operationId: addRoadmapNode
+      summary: Agregar nodo de desafio a una seccion
+      description: Vincula desafio o hito dentro de una seccion lineal.
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Nodo agregado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roadmap/sections/{sectionId}/nodes/{nodeId}:
+    delete:
+      operationId: deactivateRoadmapNode
+      summary: Baja logica de nodo de roadmap
+      description: Desactiva nodo sin borrado fisico.
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Nodo desactivado
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /challenges:
+    get:
+      operationId: listChallenges
+      summary: Listar banco reutilizable de desafios
+      description: Lista desafios teoricos y practicos activos.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de desafios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createChallenge
+      summary: Crear desafio teorico o practico
+      description: Valida dificultad, obligatoriedad y reintentos permitidos 0..PAR-13.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Desafio creado
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Subtipo invalido o maxRetries supera PAR-13
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /challenges/{challengeId}:
+    get:
+      operationId: getChallengeById
+      summary: Obtener detalle de desafio
+      description: Devuelve enunciado, configuracion y casos visibles del desafio.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ChallengeIdParam"
+      responses:
+        "200":
+          description: Detalle del desafio
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Desafio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateChallenge
+      summary: Actualizar desafio
+      description: Edita un desafio existente validando 0..PAR-13.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ChallengeIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Desafio actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Parametros invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deactivateChallenge
+      summary: Baja logica de desafio
+      description: Desactiva el desafio sin borrado fisico.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ChallengeIdParam"
+      responses:
+        "204":
+          description: Desafio desactivado
+        "403":
+          description: Requiere rol PROFESOR o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/challenges/{challengeId}/submit:
+    post:
+      operationId: submitChallenge
+      summary: Enviar resolucion teorica o practica (Judge0)
+      description: Ejecuta codigo aislado en Judge0 fuera de transaccion DB y publica eventos challenge.*.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - $ref: "#/components/parameters/ChallengeIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Resultado de la entrega
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Sin acceso al curso o seccion bloqueada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado o inactivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/challenges/{challengeId}/submissions/mine:
+    get:
+      operationId: listMySubmissions
+      summary: Listar mis entregas de un desafio
+      description: Historial ordenado por intento del alumno autenticado.
+      tags: [Challenges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - $ref: "#/components/parameters/ChallengeIdParam"
+      responses:
+        "200":
+          description: Entregas del alumno
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Sin acceso al curso
           content:
             application/json:
               schema:
@@ -64,6 +949,22 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  parameters:
+    CourseIdParam:
+      name: courseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChallengeIdParam:
+      name: challengeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   schemas:
     HealthStatus:
       type: object
@@ -71,10 +972,32 @@ components:
       properties:
         status:
           type: string
-          example: UP
         service:
           type: string
-          example: ms-academic
+
+    CourseView:
+      type: object
+      required: [id, title, professorId, status, inviteCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: [string, "null"]
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        templateCode:
+          type: [string, "null"]
+        professorId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [DRAFT, ACTIVE, ARCHIVED]
+        inviteCode:
+          type: string
 
     ErrorResponse:
       type: object
