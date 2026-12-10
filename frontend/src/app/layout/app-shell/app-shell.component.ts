@@ -1,21 +1,25 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   Bell,
   BookOpen,
+  ClipboardCheck,
   Code2,
   Coins,
   Heart,
+  HeartPulse,
   LayoutDashboard,
   LogIn,
   LogOut,
   LucideAngularModule,
   Menu,
   SlidersHorizontal,
-  Sparkles
+  Sparkles,
+  Trophy
 } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
+import { GamificationService } from '../../core/services/gamification.service';
 
 @Component({
   selector: 'app-shell',
@@ -25,6 +29,7 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class AppShellComponent {
   private readonly authService = inject(AuthService);
+  private readonly gamificationService = inject(GamificationService);
   private readonly router = inject(Router);
 
   readonly sidebarCollapsed = signal(false);
@@ -33,7 +38,13 @@ export class AppShellComponent {
   readonly profile = this.authService.profile;
   readonly userRole = this.authService.userRole;
   readonly activeCourse = this.authService.activeCourse;
+  readonly activeWallet = this.gamificationService.activeWallet;
   readonly isAdmin = computed(() => this.userRole() === 'ADMIN');
+  readonly isStudent = computed(() => this.userRole() === 'ALUMNO');
+  readonly isManager = computed(() => {
+    const r = this.userRole();
+    return r === 'ADMIN' || r === 'PROFESOR';
+  });
 
   readonly MenuIcon = Menu;
   readonly DashboardIcon = LayoutDashboard;
@@ -44,8 +55,24 @@ export class AppShellComponent {
   readonly XpIcon = Sparkles;
   readonly CoinsIcon = Coins;
   readonly HeartIcon = Heart;
+  readonly RecoveryIcon = HeartPulse;
+  readonly TrophyIcon = Trophy;
+  readonly ClosureIcon = ClipboardCheck;
   readonly LoginIcon = LogIn;
   readonly LogoutIcon = LogOut;
+
+  constructor() {
+    effect(() => {
+      const authed = this.isAuthenticated();
+      const courseId = this.activeCourse()?.id;
+      const role = this.userRole();
+      if (authed && courseId && role === 'ALUMNO') {
+        untracked(() => this.gamificationService.refreshActiveWallet(courseId));
+      } else {
+        untracked(() => this.gamificationService.clearActiveWallet());
+      }
+    });
+  }
 
   toggleSidebar(): void {
     this.sidebarCollapsed.update((open) => !open);
@@ -53,6 +80,7 @@ export class AppShellComponent {
 
   logout(): void {
     this.authService.logout();
+    this.gamificationService.clearActiveWallet();
     void this.router.navigate(['/auth/login']);
   }
 }

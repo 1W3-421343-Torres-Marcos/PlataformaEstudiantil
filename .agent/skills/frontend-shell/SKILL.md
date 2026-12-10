@@ -50,7 +50,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 - [x] **F1.7** (`RF-NFR-05..07`, `RF-DES-01..08`): Vistas operables de Auth + 2FA TOTP + T&C, panel `PAR-01..18`, padrón de curso, roadmap lineal y workspace Monaco conectado a Judge0.
 
 ### Fase F2
-- [ ] **F2.5** (`RF-NFR-05..06`, `RF-RNK-01..13`): Vistas de billetera por curso, pool de recuperación ante 0 vidas, ranking (operable en móvil sin filtrar identidades) y cierre docente (bloqueado en móvil).
+- [x] **F2.5** (`RF-NFR-05..06`, `RF-RNK-01..13`): Vistas de billetera por curso, pool de recuperación ante 0 vidas, ranking (operable en móvil sin filtrar identidades) y cierre docente (bloqueado en móvil).
 
 ### Fase F3
 - [ ] **F3.6** (`RF-IA-01..36b`): UI integrada de Tutor IA en IDE, desglose de rúbrica 5 dimensiones + confianza, apelaciones y consola `ADMIN`/docente de modelos y calibración Golden Set.

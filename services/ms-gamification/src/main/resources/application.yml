@@ -1,0 +1,48 @@
+server:
+  port: ${GAMIFICATION_PORT:8083}
+
+spring:
+  application:
+    name: ms-gamification
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${GAMIFICATION_DB_NAME:db_gamification}
+    username: ${GAMIFICATION_DB_USER:gamification_user}
+    password: ${GAMIFICATION_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_DEFAULT_USER:codepath_mq}
+    password: ${RABBITMQ_DEFAULT_PASS:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  security:
+    gateway-internal-secret: ${GATEWAY_INTERNAL_SECRET:dev_gateway_internal_secret}
+  messaging:
+    events-exchange: codepath.events

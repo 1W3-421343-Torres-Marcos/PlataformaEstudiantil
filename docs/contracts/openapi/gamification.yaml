@@ -1,29 +1,33 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-gamification API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato base de economía Ledger aislada por curso, vidas vigentes e históricas, insignias,
-    equipamiento, compra directa, subastas, niveles, ranking P90/P10 y cierre académico (db_gamification).
-    Endpoints funcionales se incorporan en F2.
+    Contrato de economia Ledger inmutable aislada por curso (db_gamification), saldo de XP/monedas/vidas,
+    historial append-only, niveles cosmeticos, ranking P90/P10 y cierre academico.
   license:
     name: MIT
     identifier: MIT
   x-rf-ids:
     - RF-REC-01..06
-    - RF-INT-01..06
-    - RF-NIV-01..05
-    - RF-RNK-01..13
-    - PAR-01..09
+    - RF-NFR-04
+    - PAR-01..04
+    - PAR-09
     - PAR-12
 
 servers:
   - url: /api/v1/gamification
-    description: Vía API Gateway
+    description: Via API Gateway
 
 tags:
   - name: Health
     description: Salud del microservicio ms-gamification
+  - name: Wallet
+    description: Billetera aislada por curso y movimientos append-only del Ledger
+  - name: Ranking
+    description: Niveles cosmeticos y ranking por curso P90/P10 con enmascaramiento
+  - name: Closure
+    description: Cierre academico manual exportable y verificacion interna de archivo
 
 paths:
   /health:
@@ -32,8 +36,7 @@ paths:
       summary: Estado de salud de ms-gamification
       description: Verifica disponibilidad del servicio y conectividad a db_gamification.
       tags: [Health]
-      security:
-        - BearerAuth: []
+      security: []
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -47,8 +50,347 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "400":
+          description: Solicitud invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/wallet:
+    get:
+      operationId: getCourseWallet
+      summary: Consultar billetera aislada en un curso
+      description: Devuelve saldos de XP, monedas y vidas para (courseId, userId).
+      tags: [Wallet]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: studentUserId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Billetera del alumno en el curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletView"
+        "403":
+          description: Acceso denegado a billetera ajena
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Billetera no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/ledger:
+    get:
+      operationId: listCourseWalletLedger
+      summary: Listar movimientos inmutables del Ledger en un curso
+      description: Devuelve historial append-only ordenado descendentemente por fecha.
+      tags: [Wallet]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: studentUserId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Asientos del Ledger
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LedgerEntryView"
+        "403":
+          description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /enrollments/wallets:
+    get:
+      operationId: listMyCourseWallets
+      summary: Listar todas mis billeteras por curso
+      description: Devuelve la lista de billeteras propias aisladas por courseId.
+      tags: [Wallet]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Billeteras del usuario autenticado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WalletView"
         "401":
           description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/levels:
+    get:
+      operationId: getCourseLevels
+      summary: Obtener umbrales de nivel del curso
+      description: Devuelve la curva personalizada del curso o PAR-09 desde Redis.
+      tags: [Ranking]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Configuracion de niveles del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateCourseLevels
+      summary: Configurar hasta 10 niveles cosmeticos personalizados
+      description: Edita umbrales ascendentes no negativos sin resetear total_xp (RF-NIV-01..05).
+      tags: [Ranking]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [thresholds]
+              properties:
+                thresholds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: integer
+                    minimum: 0
+      responses:
+        "200":
+          description: Umbrales actualizados
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Umbrales invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/ranking:
+    get:
+      operationId: getCourseRanking
+      summary: Consultar ranking determinista del curso con P90/P10 y enmascaramiento
+      description: Aplica percentiles solo con >=10 alumnos y enmascaramiento server-side para rol ALUMNO (RF-RNK-01..11).
+      tags: [Ranking]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Ranking del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Sin acceso al ranking del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Curso no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/closure:
+    get:
+      operationId: getCourseClosure
+      summary: Obtener grilla de cierre academico del curso
+      description: Expone posicion, metricas y estado final actual/sugerido para el docente titular o ADMIN.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Grilla de cierre del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: confirmCourseClosure
+      summary: Confirmar o actualizar estados academicos finales del 100% de alumnos
+      description: Re-editable mientras el curso este ACTIVE; bloqueado tras ARCHIVED y audita cambios.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grades]
+              properties:
+                grades:
+                  type: array
+                  items:
+                    type: object
+                    required: [studentUserId, finalAcademicStatus]
+                    properties:
+                      studentUserId:
+                        type: string
+                        format: uuid
+                      finalAcademicStatus:
+                        type: string
+                        enum: [PROMOCIONADO, REGULAR, NO_REGULAR, ABANDONO]
+      responses:
+        "200":
+          description: Cierre confirmado
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Cierre incompleto o estado invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/closure/export:
+    get:
+      operationId: exportCourseClosure
+      summary: Exportar resumen de cierre academico en CSV o JSON
+      description: CSV incluye BOM UTF-8, escape RFC 4180 y sanitizacion anti CSV Formula Injection.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [csv, json]
+            default: csv
+      responses:
+        "200":
+          description: Archivo CSV o JSON de cierre
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Formato no soportado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /internal/courses/{courseId}/closure-status:
+    get:
+      operationId: getInternalCourseClosureStatus
+      summary: Hook interno para validar cierre confirmado antes de archivar en ms-academic
+      description: Protegido exclusivamente por X-Gateway-Secret (bloqueado externamente con 403 en Gateway).
+      tags: [Closure]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Estado de confirmacion del cierre
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [confirmed]
+                properties:
+                  confirmed:
+                    type: boolean
+        "401":
+          description: Secreto interno ausente o invalido
           content:
             application/json:
               schema:
@@ -61,6 +403,15 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  parameters:
+    CourseIdParam:
+      name: courseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   schemas:
     HealthStatus:
       type: object
@@ -72,6 +423,89 @@ components:
         service:
           type: string
           example: ms-gamification
+
+    WalletView:
+      type: object
+      required:
+        [id, courseId, studentUserId, totalXp, availableCoins, blockedCoins, currentLives, maxLives, historicalLivesLost, recoveryRequired, walletVersion]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        legajo:
+          type: [string, "null"]
+        totalXp:
+          type: integer
+        availableCoins:
+          type: integer
+        blockedCoins:
+          type: integer
+        currentLives:
+          type: integer
+        maxLives:
+          type: integer
+        historicalLivesLost:
+          type: integer
+        completedChallengesCount:
+          type: integer
+        badgesCount:
+          type: integer
+        recoveryRequired:
+          type: boolean
+        walletVersion:
+          type: integer
+          format: int64
+        level:
+          type: integer
+        maxLevel:
+          type: integer
+        nextLevelMinXp:
+          type: [integer, "null"]
+        levelProgressPercent:
+          type: integer
+
+    LedgerEntryView:
+      type: object
+      required: [id, courseId, studentUserId, sourceEventId, entryType, xpDelta, coinsDelta, xpBalanceAfter, coinsBalanceAfter, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        sourceEventId:
+          type: string
+          format: uuid
+        entryType:
+          type: string
+        xpDelta:
+          type: integer
+        coinsDelta:
+          type: integer
+        blockedCoinsDelta:
+          type: integer
+        xpBalanceAfter:
+          type: integer
+        coinsBalanceAfter:
+          type: integer
+        referenceId:
+          type: [string, "null"]
+          format: uuid
+        metadata:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
 
     ErrorResponse:
       type: object

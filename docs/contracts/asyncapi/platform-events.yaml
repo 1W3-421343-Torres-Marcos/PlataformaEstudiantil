@@ -34,6 +34,8 @@ tags:
     description: Eventos del ciclo académico y desafíos
   - name: ai
     description: Eventos de evaluación e incidentes IA
+  - name: gamification
+    description: Eventos autoritativos de billetera, XP, vidas, ranking y cierre academico
 
 servers:
   rabbitmq-local:
@@ -238,6 +240,146 @@ channels:
         - name: academic
       message:
         $ref: "#/components/messages/ChallengeFailedMessage"
+
+  course.created:
+    description: Curso creado en borrador con titular y estado inicial para proyeccion en ms-gamification.
+    x-rf-ids: [RF-CUR-01, RF-REC-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseCreated
+      summary: Emitido por ms-academic al crear un curso DRAFT
+      description: Publica identificador del curso, profesor titular y titulo.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseCreatedMessage"
+
+  course.roadmap.mandatory_updated:
+    description: Actualizacion del conjunto de desafios obligatorios activos del roadmap lineal.
+    x-rf-ids: [RF-CUR-04, RF-RNK-05, RF-RNK-11]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseRoadmapMandatoryUpdated
+      summary: Emitido por ms-academic cuando cambian los nodos obligatorios de un curso
+      description: Sincroniza los challenge_id obligatorios usados por ms-gamification para evaluar promocion P90.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/RoadmapMandatoryUpdatedMessage"
+
+  wallet.xp.updated:
+    description: Proyeccion autoritativa de XP y monedas tras procesar un evento en Ledger.
+    x-rf-ids: [RF-REC-01..03, RF-CUR-04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishWalletXpUpdated
+      summary: Emitido por ms-gamification al acreditar XP en wallet_ledger
+      description: Permite a ms-academic actualizar student_course_xp_cache con wallet_version monotónico.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/WalletXpUpdatedMessage"
+
+  wallet.lives.updated:
+    description: Sincronizacion autoritativa de vidas vigentes, historial y bandera de recuperacion por curso.
+    x-rf-ids: [RF-REC-04, RF-REC-06, PAR-12]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishWalletLivesUpdated
+      summary: Emitido por ms-gamification ante perdida o recuperacion de vida
+      description: Permite a ms-academic habilitar o levantar el bloqueo STUDENT_ZERO_LIVES_LOCKED.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/WalletLivesUpdatedMessage"
+
+  life_recovery.completed:
+    description: Emision al aprobar un desafio del pool aleatorio de recuperacion de vidas (transicion 0 -> 1).
+    x-rf-ids: [RF-REC-06, RF-VID-04..09]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishLifeRecoveryCompleted
+      summary: Emitido por ms-academic al aprobar el pool de recuperacion de vidas
+      description: Dispara en ms-gamification la transicion estricta 0 -> 1 sin modificar historical_lives_lost ni acreditar XP/monedas.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/LifeRecoveryCompletedMessage"
+
+  ranking.zone.changed:
+    description: Cambio de zona P90/P10/NEUTRAL emitido desde flujos de escritura en ms-gamification.
+    x-rf-ids: [RF-RNK-02..05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRankingZoneChanged
+      summary: Emitido por ms-gamification cuando cambia la zona de ranking de un alumno
+      description: Permite notificar ingreso o salida de zonas P90/P10 sin disparar escrituras en consultas GET.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/RankingZoneChangedMessage"
+
+  course.grades.confirmed:
+    description: Confirmacion docente del 100% de estados academicos finales para habilitar archivo en ms-academic.
+    x-rf-ids: [RF-RNK-10, RF-RNK-12..13, RF-CUR-08b]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseGradesConfirmed
+      summary: Emitido por ms-gamification al confirmar notas de cierre
+      description: Registra totales por estado academico final y habilita auditoria/notificacion.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/CourseGradesConfirmedMessage"
 
   course.activated:
     description: Curso transiciona de DRAFT a ACTIVE tras validar padron y calibracion IA.
@@ -529,6 +671,90 @@ components:
               payload:
                 $ref: "#/components/schemas/AiEvaluationCompletedPayload"
 
+    CourseCreatedMessage:
+      name: CourseCreatedMessage
+      title: CourseCreatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseCreatedPayload"
+
+    RoadmapMandatoryUpdatedMessage:
+      name: RoadmapMandatoryUpdatedMessage
+      title: RoadmapMandatoryUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/RoadmapMandatoryUpdatedPayload"
+
+    WalletXpUpdatedMessage:
+      name: WalletXpUpdatedMessage
+      title: WalletXpUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/WalletXpUpdatedPayload"
+
+    WalletLivesUpdatedMessage:
+      name: WalletLivesUpdatedMessage
+      title: WalletLivesUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/WalletLivesUpdatedPayload"
+
+    LifeRecoveryCompletedMessage:
+      name: LifeRecoveryCompletedMessage
+      title: LifeRecoveryCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/LifeRecoveryCompletedPayload"
+
+    RankingZoneChangedMessage:
+      name: RankingZoneChangedMessage
+      title: RankingZoneChangedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/RankingZoneChangedPayload"
+
+    CourseGradesConfirmedMessage:
+      name: CourseGradesConfirmedMessage
+      title: CourseGradesConfirmedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseGradesConfirmedPayload"
+
   schemas:
     EventEnvelope:
       type: object
@@ -655,6 +881,8 @@ components:
           type: boolean
         attempt_number:
           type: integer
+        max_retries:
+          type: integer
 
     ChallengeSubmittedPayload:
       type: object
@@ -675,6 +903,8 @@ components:
         category:
           type: string
         attempt_number:
+          type: integer
+        max_retries:
           type: integer
 
     ChallengeFailedPayload:
@@ -745,7 +975,7 @@ components:
 
     CourseEnrollmentExceptionPayload:
       type: object
-      required: [course_id, user_id, granted_by, reason]
+      required: [course_id, user_id, granted_by, reason, legajo, email]
       properties:
         course_id:
           type: string
@@ -758,6 +988,11 @@ components:
           format: uuid
         reason:
           type: string
+        legajo:
+          type: string
+        email:
+          type: string
+          format: email
 
     CourseArchivedPayload:
       type: object
@@ -791,3 +1026,126 @@ components:
           type: string
         rubric_version:
           type: string
+
+    CourseCreatedPayload:
+      type: object
+      required: [course_id, professor_id, title, status]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        professor_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+
+    RoadmapMandatoryUpdatedPayload:
+      type: object
+      required: [course_id, mandatory_challenge_ids]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        mandatory_challenge_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    WalletXpUpdatedPayload:
+      type: object
+      required: [course_id, user_id, total_xp, available_coins, wallet_version]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        total_xp:
+          type: integer
+        available_coins:
+          type: integer
+        wallet_version:
+          type: integer
+          format: int64
+
+    WalletLivesUpdatedPayload:
+      type: object
+      required: [course_id, user_id, current_lives, max_lives, historical_lives_lost, recovery_required, wallet_version]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        current_lives:
+          type: integer
+        max_lives:
+          type: integer
+        historical_lives_lost:
+          type: integer
+        recovery_required:
+          type: boolean
+        wallet_version:
+          type: integer
+          format: int64
+
+    LifeRecoveryCompletedPayload:
+      type: object
+      required: [course_id, user_id, challenge_id, attempt_number]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+
+    RankingZoneChangedPayload:
+      type: object
+      required: [course_id, user_id, previous_zone, new_zone, position, total_students]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        previous_zone:
+          type: string
+          enum: [P90, NEUTRAL, P10]
+        new_zone:
+          type: string
+          enum: [P90, NEUTRAL, P10]
+        position:
+          type: integer
+        total_students:
+          type: integer
+
+    CourseGradesConfirmedPayload:
+      type: object
+      required: [course_id, confirmed_by, total_students, status_counts, confirmed_at]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        confirmed_by:
+          type: string
+          format: uuid
+        total_students:
+          type: integer
+        status_counts:
+          type: object
+        confirmed_at:
+          type: string
+          format: date-time

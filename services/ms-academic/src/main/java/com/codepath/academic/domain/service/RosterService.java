@@ -88,6 +88,12 @@ public class RosterService {
                 actor.correlationId(),
                 Map.of("title", course.getTitle())
         ));
+        eventPublisher.publishCourseCreated(
+                course.getId(),
+                course.getProfessorId(),
+                course.getTitle(),
+                course.getStatus().name()
+        );
         return CourseView.from(course);
     }
 

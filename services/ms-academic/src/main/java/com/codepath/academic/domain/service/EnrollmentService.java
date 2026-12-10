@@ -221,7 +221,14 @@ public class EnrollmentService {
                 actor.correlationId(),
                 Map.of("legajo", enrollment.getLegajo(), "email", enrollment.getEmail())
         ));
-        eventPublisher.publishEnrollmentExceptionGranted(courseId, enrollment.getStudentUserId(), actor.userId(), cleanReason);
+        eventPublisher.publishEnrollmentExceptionGranted(
+                courseId,
+                enrollment.getStudentUserId(),
+                actor.userId(),
+                cleanReason,
+                enrollment.getLegajo(),
+                enrollment.getEmail()
+        );
         return EnrollmentView.from(enrollment);
     }
 
