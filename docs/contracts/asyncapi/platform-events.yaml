@@ -34,6 +34,8 @@ tags:
     description: Eventos del ciclo académico y desafíos
   - name: ai
     description: Eventos de evaluación e incidentes IA
+  - name: gamification
+    description: Eventos autoritativos de billetera, XP, vidas, ranking y cierre academico
 
 servers:
   rabbitmq-local:
@@ -238,6 +240,66 @@ channels:
         - name: academic
       message:
         $ref: "#/components/messages/ChallengeFailedMessage"
+
+  course.created:
+    description: Curso creado en borrador con titular y estado inicial para proyeccion en ms-gamification.
+    x-rf-ids: [RF-CUR-01, RF-REC-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseCreated
+      summary: Emitido por ms-academic al crear un curso DRAFT
+      description: Publica identificador del curso, profesor titular y titulo.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseCreatedMessage"
+
+  course.roadmap.mandatory_updated:
+    description: Actualizacion del conjunto de desafios obligatorios activos del roadmap lineal.
+    x-rf-ids: [RF-CUR-04, RF-RNK-05, RF-RNK-11]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseRoadmapMandatoryUpdated
+      summary: Emitido por ms-academic cuando cambian los nodos obligatorios de un curso
+      description: Sincroniza los challenge_id obligatorios usados por ms-gamification para evaluar promocion P90.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/RoadmapMandatoryUpdatedMessage"
+
+  wallet.xp.updated:
+    description: Proyeccion autoritativa de XP y monedas tras procesar un evento en Ledger.
+    x-rf-ids: [RF-REC-01..03, RF-CUR-04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishWalletXpUpdated
+      summary: Emitido por ms-gamification al acreditar XP en wallet_ledger
+      description: Permite a ms-academic actualizar student_course_xp_cache con wallet_version monotónico.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/WalletXpUpdatedMessage"
 
   course.activated:
     description: Curso transiciona de DRAFT a ACTIVE tras validar padron y calibracion IA.
@@ -529,6 +591,42 @@ components:
               payload:
                 $ref: "#/components/schemas/AiEvaluationCompletedPayload"
 
+    CourseCreatedMessage:
+      name: CourseCreatedMessage
+      title: CourseCreatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseCreatedPayload"
+
+    RoadmapMandatoryUpdatedMessage:
+      name: RoadmapMandatoryUpdatedMessage
+      title: RoadmapMandatoryUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/RoadmapMandatoryUpdatedPayload"
+
+    WalletXpUpdatedMessage:
+      name: WalletXpUpdatedMessage
+      title: WalletXpUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/WalletXpUpdatedPayload"
+
   schemas:
     EventEnvelope:
       type: object
@@ -655,6 +753,8 @@ components:
           type: boolean
         attempt_number:
           type: integer
+        max_retries:
+          type: integer
 
     ChallengeSubmittedPayload:
       type: object
@@ -675,6 +775,8 @@ components:
         category:
           type: string
         attempt_number:
+          type: integer
+        max_retries:
           type: integer
 
     ChallengeFailedPayload:
@@ -745,7 +847,7 @@ components:
 
     CourseEnrollmentExceptionPayload:
       type: object
-      required: [course_id, user_id, granted_by, reason]
+      required: [course_id, user_id, granted_by, reason, legajo, email]
       properties:
         course_id:
           type: string
@@ -758,6 +860,11 @@ components:
           format: uuid
         reason:
           type: string
+        legajo:
+          type: string
+        email:
+          type: string
+          format: email
 
     CourseArchivedPayload:
       type: object
@@ -791,3 +898,49 @@ components:
           type: string
         rubric_version:
           type: string
+
+    CourseCreatedPayload:
+      type: object
+      required: [course_id, professor_id, title, status]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        professor_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+
+    RoadmapMandatoryUpdatedPayload:
+      type: object
+      required: [course_id, mandatory_challenge_ids]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        mandatory_challenge_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    WalletXpUpdatedPayload:
+      type: object
+      required: [course_id, user_id, total_xp, available_coins, wallet_version]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        total_xp:
+          type: integer
+        available_coins:
+          type: integer
+        wallet_version:
+          type: integer
+          format: int64

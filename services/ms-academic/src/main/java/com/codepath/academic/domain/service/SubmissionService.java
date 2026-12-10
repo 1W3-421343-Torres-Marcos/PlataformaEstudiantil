@@ -247,7 +247,8 @@ public class SubmissionService {
                     ctx.challengeId(),
                     ctx.difficulty().name(),
                     ctx.mandatory(),
-                    ctx.attemptNumber()
+                    ctx.attemptNumber(),
+                    ctx.maxRetries()
             );
         } else if (outcome.status() == SubmissionStatus.FAILED) {
             eventPublisher.publishChallengeFailed(

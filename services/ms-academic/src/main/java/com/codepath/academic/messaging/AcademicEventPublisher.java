@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -23,8 +24,10 @@ public class AcademicEventPublisher {
     public static final String ROUTING_ENROLLMENT_VALIDATED = "course.enrollment.validated";
     public static final String ROUTING_ENROLLMENT_PENDING = "course.enrollment.pending";
     public static final String ROUTING_ENROLLMENT_EXCEPTION_GRANTED = "course.enrollment.exception_granted";
+    public static final String ROUTING_COURSE_CREATED = "course.created";
     public static final String ROUTING_COURSE_ACTIVATED = "course.activated";
     public static final String ROUTING_COURSE_ARCHIVED = "course.archived";
+    public static final String ROUTING_ROADMAP_MANDATORY_UPDATED = "course.roadmap.mandatory_updated";
     public static final String ROUTING_CHALLENGE_SUBMITTED = "challenge.submitted";
     public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
     public static final String ROUTING_CHALLENGE_FAILED = "challenge.failed";
@@ -63,13 +66,36 @@ public class AcademicEventPublisher {
             UUID courseId,
             UUID studentUserId,
             UUID grantedBy,
-            String reason
+            String reason,
+            String legajo,
+            String email
     ) {
         publish(ROUTING_ENROLLMENT_EXCEPTION_GRANTED, Map.of(
                 "course_id", courseId.toString(),
                 "user_id", studentUserId.toString(),
                 "granted_by", grantedBy.toString(),
-                "reason", reason
+                "reason", reason,
+                "legajo", legajo != null ? legajo : "",
+                "email", email != null ? email : ""
+        ));
+    }
+
+    public void publishCourseCreated(UUID courseId, UUID professorId, String title, String status) {
+        publish(ROUTING_COURSE_CREATED, Map.of(
+                "course_id", courseId.toString(),
+                "professor_id", professorId.toString(),
+                "title", title != null ? title : "",
+                "status", status != null ? status : "DRAFT"
+        ));
+    }
+
+    public void publishRoadmapMandatoryUpdated(UUID courseId, List<UUID> mandatoryChallengeIds) {
+        List<String> ids = mandatoryChallengeIds == null
+                ? List.of()
+                : mandatoryChallengeIds.stream().map(UUID::toString).toList();
+        publish(ROUTING_ROADMAP_MANDATORY_UPDATED, Map.of(
+                "course_id", courseId.toString(),
+                "mandatory_challenge_ids", ids
         ));
     }
 
@@ -111,7 +137,8 @@ public class AcademicEventPublisher {
             UUID challengeId,
             String difficulty,
             boolean mandatory,
-            int attemptNumber
+            int attemptNumber,
+            int maxRetries
     ) {
         publish(ROUTING_CHALLENGE_COMPLETED, Map.of(
                 "course_id", courseId.toString(),
@@ -120,7 +147,8 @@ public class AcademicEventPublisher {
                 "difficulty", difficulty,
                 "mandatory", mandatory,
                 "is_llm_generated", false,
-                "attempt_number", attemptNumber
+                "attempt_number", attemptNumber,
+                "max_retries", maxRetries
         ));
     }
 

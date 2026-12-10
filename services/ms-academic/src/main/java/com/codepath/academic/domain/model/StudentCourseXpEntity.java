@@ -26,6 +26,9 @@ public class StudentCourseXpEntity {
     @Column(name = "total_xp", nullable = false)
     private int totalXp;
 
+    @Column(name = "wallet_version", nullable = false)
+    private long walletVersion;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -37,6 +40,7 @@ public class StudentCourseXpEntity {
         entity.courseId = courseId;
         entity.studentUserId = studentUserId;
         entity.totalXp = totalXp;
+        entity.walletVersion = 0L;
         entity.updatedAt = now;
         return entity;
     }
@@ -44,6 +48,20 @@ public class StudentCourseXpEntity {
     public void addXp(int delta, Instant now) {
         this.totalXp = Math.max(0, this.totalXp + delta);
         this.updatedAt = now;
+    }
+
+    public boolean applyAuthoritativeXp(int authoritativeTotalXp, long incomingVersion, Instant now) {
+        if (incomingVersion <= this.walletVersion) {
+            return false;
+        }
+        this.totalXp = Math.max(0, authoritativeTotalXp);
+        this.walletVersion = incomingVersion;
+        this.updatedAt = now;
+        return true;
+    }
+
+    public long getWalletVersion() {
+        return walletVersion;
     }
 
     public UUID getCourseId() {

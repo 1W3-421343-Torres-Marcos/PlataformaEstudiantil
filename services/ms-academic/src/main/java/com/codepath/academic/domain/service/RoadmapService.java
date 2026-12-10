@@ -10,6 +10,7 @@ import com.codepath.academic.domain.repository.RoadmapNodeRepository;
 import com.codepath.academic.domain.repository.RoadmapSectionRepository;
 import com.codepath.academic.domain.repository.StudentCourseXpRepository;
 import com.codepath.academic.infrastructure.cache.ParameterCacheReader;
+import com.codepath.academic.messaging.AcademicEventPublisher;
 import com.codepath.academic.security.AuthenticatedUser;
 import com.codepath.academic.security.Role;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class RoadmapService {
     private final RosterService rosterService;
     private final EnrollmentService enrollmentService;
     private final ParameterCacheReader parameterCacheReader;
+    private final AcademicEventPublisher eventPublisher;
     private final Clock clock;
 
     public RoadmapService(
@@ -45,6 +47,7 @@ public class RoadmapService {
             RosterService rosterService,
             EnrollmentService enrollmentService,
             ParameterCacheReader parameterCacheReader,
+            AcademicEventPublisher eventPublisher,
             Clock clock
     ) {
         this.courseRepository = courseRepository;
@@ -54,6 +57,7 @@ public class RoadmapService {
         this.rosterService = rosterService;
         this.enrollmentService = enrollmentService;
         this.parameterCacheReader = parameterCacheReader;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -183,6 +187,7 @@ public class RoadmapService {
                 .orElseThrow(() -> DomainException.notFound("SECTION_NOT_FOUND", "Seccion no encontrada."));
         section.deactivate(clock.instant());
         sectionRepository.save(section);
+        publishMandatoryChallenges(courseId);
     }
 
     @Transactional
@@ -202,6 +207,7 @@ public class RoadmapService {
                 .orElseThrow(() -> DomainException.notFound("SECTION_NOT_FOUND", "Seccion no encontrada."));
         RoadmapNodeEntity saved = nodeRepository.save(RoadmapNodeEntity.create(
                 section.getId(), challengeId, title, orderIndex, mandatory, clock.instant()));
+        publishMandatoryChallenges(courseId);
         return RoadmapNodeView.from(saved);
     }
 
@@ -216,6 +222,12 @@ public class RoadmapService {
                 .orElseThrow(() -> DomainException.notFound("NODE_NOT_FOUND", "Nodo no encontrado."));
         node.deactivate(clock.instant());
         nodeRepository.save(node);
+        publishMandatoryChallenges(courseId);
+    }
+
+    private void publishMandatoryChallenges(UUID courseId) {
+        List<UUID> mandatoryChallengeIds = nodeRepository.findActiveMandatoryChallengeIdsByCourseId(courseId);
+        eventPublisher.publishRoadmapMandatoryUpdated(courseId, mandatoryChallengeIds);
     }
 
     public record RoadmapNodeView(UUID id, UUID challengeId, String title, int orderIndex, boolean mandatory) {
