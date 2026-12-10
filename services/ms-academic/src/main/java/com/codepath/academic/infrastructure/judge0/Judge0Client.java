@@ -1,6 +1,7 @@
 package com.codepath.academic.infrastructure.judge0;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,12 +28,14 @@ public class Judge0Client {
     private static final Logger log = LoggerFactory.getLogger(Judge0Client.class);
 
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
     private final boolean perProcessLimits;
 
     public Judge0Client(
             @Value("${app.judge0.base-url:http://localhost:2358}") String baseUrl,
             @Value("${app.judge0.timeout-ms:15000}") int timeoutMs,
-            @Value("${app.judge0.per-process-limits:true}") boolean perProcessLimits
+            @Value("${app.judge0.per-process-limits:true}") boolean perProcessLimits,
+            ObjectMapper objectMapper
     ) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofMillis(timeoutMs));
@@ -41,6 +44,7 @@ public class Judge0Client {
                 .baseUrl(baseUrl)
                 .requestFactory(factory)
                 .build();
+        this.objectMapper = objectMapper;
         this.perProcessLimits = perProcessLimits;
     }
 
@@ -132,10 +136,13 @@ public class Judge0Client {
         }
 
         try {
+            byte[] payload = objectMapper.writeValueAsBytes(body);
             Judge0ApiResponse response = restClient.post()
                     .uri("/submissions?base64_encoded=true&wait=true")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .contentLength(payload.length)
+                    .body(payload)
                     .retrieve()
                     .body(Judge0ApiResponse.class);
 

@@ -65,7 +65,7 @@ export class WorkspaceComponent implements OnInit {
 
   readonly sourceCode = signal<string>('');
   readonly selectedLanguageId = signal<number>(71);
-  readonly theoreticalOption = signal<string>('');
+  readonly theoreticalOptionIndex = signal<number>(0);
   readonly theoreticalFreeText = signal<string>('');
 
   readonly submitting = signal(false);
@@ -116,7 +116,7 @@ export class WorkspaceComponent implements OnInit {
         this.challenge.set(item);
         this.sourceCode.set(item.starterCode ?? '');
         this.selectedLanguageId.set(item.languageId ?? 71);
-        this.theoreticalOption.set(item.theoreticalConfig?.options?.[0] ?? '');
+        this.theoreticalOptionIndex.set(0);
         this.theoreticalFreeText.set('');
         this.latestSubmission.set(null);
         this.loadMySubmissions(id);
@@ -167,7 +167,7 @@ export class WorkspaceComponent implements OnInit {
             languageId: null,
             theoreticalAnswer:
               current.theoreticalConfig?.options && current.theoreticalConfig.options.length > 0
-                ? { selectedOption: this.theoreticalOption() }
+                ? { selectedIndex: this.theoreticalOptionIndex() }
                 : { text: this.theoreticalFreeText() }
           };
 
