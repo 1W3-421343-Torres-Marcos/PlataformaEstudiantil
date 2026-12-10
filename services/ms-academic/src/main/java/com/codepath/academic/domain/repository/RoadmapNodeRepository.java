@@ -28,4 +28,17 @@ public interface RoadmapNodeRepository extends JpaRepository<RoadmapNodeEntity, 
               AND n.challengeId IS NOT NULL
             """)
     List<UUID> findActiveMandatoryChallengeIdsByCourseId(@Param("courseId") UUID courseId);
+    @Query("""
+            SELECT COUNT(n) > 0
+            FROM RoadmapNodeEntity n
+            JOIN RoadmapSectionEntity s ON n.sectionId = s.id
+            WHERE s.courseId = :courseId
+              AND s.active = true
+              AND n.active = true
+              AND n.challengeId = :challengeId
+            """)
+    boolean existsActiveChallengeInCourseRoadmap(
+            @Param("courseId") UUID courseId,
+            @Param("challengeId") UUID challengeId
+    );
 }

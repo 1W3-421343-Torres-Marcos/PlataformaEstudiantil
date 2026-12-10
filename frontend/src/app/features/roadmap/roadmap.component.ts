@@ -10,6 +10,7 @@ import {
   Plus,
   Route,
   Sparkles,
+  Trash2,
   Unlock
 } from 'lucide-angular';
 import {
@@ -41,6 +42,7 @@ export class RoadmapComponent implements OnInit {
   readonly PlusIcon = Plus;
   readonly CodeIcon = Code2;
   readonly XpIcon = Sparkles;
+  readonly TrashIcon = Trash2;
 
   readonly courseId = signal('');
   readonly roadmap = signal<CourseRoadmapView | null>(null);
@@ -50,6 +52,23 @@ export class RoadmapComponent implements OnInit {
   readonly isManager = computed(() => {
     const role = this.authService.userRole();
     return role === 'ADMIN' || role === 'PROFESOR';
+  });
+
+  readonly assignedChallengeIds = computed(() => {
+    const ids = new Set<string>();
+    for (const sec of this.roadmap()?.sections ?? []) {
+      for (const node of sec.nodes) {
+        if (node.challengeId) {
+          ids.add(node.challengeId);
+        }
+      }
+    }
+    return ids;
+  });
+
+  readonly availableChallengesForNode = computed(() => {
+    const assigned = this.assignedChallengeIds();
+    return this.challenges().filter((ch) => !assigned.has(ch.id));
   });
 
   readonly newSectionTitle = signal('');
@@ -76,6 +95,7 @@ export class RoadmapComponent implements OnInit {
   readonly challengeExpectedStdout = signal('42');
   readonly challengeOptionsText = signal('A\nB\nC');
   readonly challengeCorrectOption = signal('A');
+  readonly challengeLifeRecoveryPool = signal(false);
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('courseId') ?? '';
@@ -97,6 +117,14 @@ export class RoadmapComponent implements OnInit {
         if (!this.targetSectionId() && view.sections.length > 0) {
           this.targetSectionId.set(view.sections[0].id);
         }
+        const selectedSec = view.sections.find((s) => s.id === this.targetSectionId());
+        if (selectedSec) {
+          this.nodeOrder.set(selectedSec.nodes.length);
+        }
+        if (this.nodeChallengeId() && this.assignedChallengeIds().has(this.nodeChallengeId())) {
+          const nextAvailable = this.availableChallengesForNode()[0];
+          this.nodeChallengeId.set(nextAvailable ? nextAvailable.id : '');
+        }
         this.authService.setActiveCourse({
           id: view.courseId,
           title: view.title,
@@ -111,8 +139,9 @@ export class RoadmapComponent implements OnInit {
     this.academicService.listChallenges().subscribe({
       next: (list) => {
         this.challenges.set(list);
-        if (!this.nodeChallengeId() && list.length > 0) {
-          this.nodeChallengeId.set(list[0].id);
+        const available = this.availableChallengesForNode();
+        if ((!this.nodeChallengeId() || this.assignedChallengeIds().has(this.nodeChallengeId())) && available.length > 0) {
+          this.nodeChallengeId.set(available[0].id);
         }
       }
     });
@@ -141,6 +170,14 @@ export class RoadmapComponent implements OnInit {
       });
   }
 
+  onTargetSectionChange(sectionId: string): void {
+    this.targetSectionId.set(sectionId);
+    const sec = this.roadmap()?.sections.find((s) => s.id === sectionId);
+    if (sec) {
+      this.nodeOrder.set(sec.nodes.length);
+    }
+  }
+
   addNode(): void {
     if (this.roadmap()?.readOnly || !this.targetSectionId()) {
       return;
@@ -156,11 +193,24 @@ export class RoadmapComponent implements OnInit {
       .subscribe({
         next: () => {
           this.nodeTitle.set('');
+          this.nodeChallengeId.set('');
           this.loadRoadmap();
         },
         error: (err: unknown) =>
           this.apiError.set(parseApiError(err, 'roadmap.errors.addNodeFailed'))
       });
+  }
+
+  removeNode(sectionId: string, nodeId: string): void {
+    if (this.roadmap()?.readOnly) {
+      return;
+    }
+    this.apiError.set(null);
+    this.academicService.deactivateRoadmapNode(this.courseId(), sectionId, nodeId).subscribe({
+      next: () => this.loadRoadmap(),
+      error: (err: unknown) =>
+        this.apiError.set(parseApiError(err, 'roadmap.errors.removeNodeFailed'))
+    });
   }
 
   onChallengeCategoryChange(category: ChallengeCategory): void {
@@ -207,7 +257,7 @@ export class RoadmapComponent implements OnInit {
               }
             ]
           : null,
-        lifeRecoveryPool: false
+        lifeRecoveryPool: this.challengeLifeRecoveryPool()
       })
       .subscribe({
         next: (created) => {
@@ -218,6 +268,7 @@ export class RoadmapComponent implements OnInit {
           }
           this.challengeTitle.set('');
           this.challengeStatement.set('');
+          this.challengeLifeRecoveryPool.set(false);
         },
         error: (err: unknown) =>
           this.apiError.set(parseApiError(err, 'roadmap.errors.createChallengeFailed'))

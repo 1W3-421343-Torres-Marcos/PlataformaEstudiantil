@@ -258,6 +258,9 @@
     "mandatoryBadge": "Obligatorio",
     "optionalBadge": "Opcional",
     "openChallenge": "Abrir en IDE / Resolver",
+    "actions": {
+      "removeNode": "Quitar"
+    },
     "authoring": {
       "addSectionTitle": "Agregar sección lineal",
       "sectionTitlePlaceholder": "Título de la sección",
@@ -279,12 +282,14 @@
       "optionsPlaceholder": "Una opción por línea",
       "correctOptionPlaceholder": "Opción correcta exacta",
       "maxRetriesLabel": "Máximo de reintentos (0..PAR-13)",
+      "lifeRecoveryPoolLabel": "Incluir en pool de recuperación de vidas",
       "createChallengeAction": "Guardar desafío"
     },
     "errors": {
       "loadFailed": "No se pudo cargar el roadmap del curso.",
       "addSectionFailed": "No se pudo agregar la sección al roadmap.",
       "addNodeFailed": "No se pudo agregar el nodo al roadmap.",
+      "removeNodeFailed": "No se pudo quitar el nodo del roadmap.",
       "createChallengeFailed": "No se pudo crear el desafío (revisa formato o límite PAR-13)."
     }
   },
@@ -345,6 +350,10 @@
       "title": "Sin vidas disponibles en este curso (0 restantes)",
       "subtitle": "Las entregas normales permanecen bloqueadas hasta aprobar un desafío aleatorio del pool de recuperación.",
       "action": "Ir al pool de recuperación"
+    },
+    "practiceMode": {
+      "title": "Desafío ya aprobado — Modo práctica activo",
+      "subtitle": "Puedes seguir practicando libremente: las nuevas entregas no suman XP ni monedas ni descuentan vidas."
     },
     "errors": {
       "loadChallengeFailed": "No se pudo cargar el detalle del desafío.",

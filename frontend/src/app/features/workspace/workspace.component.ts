@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -47,6 +47,9 @@ export class WorkspaceComponent implements OnInit {
   private readonly academicService = inject(AcademicService);
   private readonly authService = inject(AuthService);
   private readonly gamificationService = inject(GamificationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private walletRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly CodeIcon = Code2;
   readonly PlayIcon = Play;
@@ -57,13 +60,20 @@ export class WorkspaceComponent implements OnInit {
 
   readonly courseId = signal<string>('');
   readonly challengeId = signal<string>('');
-  readonly challenges = signal<ChallengeView[]>([]);
+  readonly challenges = signal<Array<{ id: string; title: string }>>([]);
   readonly challenge = signal<ChallengeView | null>(null);
   readonly submissions = signal<SubmissionView[]>([]);
   readonly latestSubmission = signal<SubmissionView | null>(null);
 
   readonly activeCourse = this.authService.activeCourse;
   readonly readOnly = computed(() => this.activeCourse()?.status === 'ARCHIVED');
+  readonly isManager = computed(() => {
+    const role = this.authService.userRole();
+    return role === 'ADMIN' || role === 'PROFESOR';
+  });
+  readonly alreadyPassed = computed(() =>
+    this.submissions().some((s) => s.status === 'PASSED')
+  );
 
   readonly sourceCode = signal<string>('');
   readonly selectedLanguageId = signal<number>(71);
@@ -79,6 +89,13 @@ export class WorkspaceComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      if (this.walletRefreshTimer !== null) {
+        clearTimeout(this.walletRefreshTimer);
+        this.walletRefreshTimer = null;
+      }
+    });
+
     this.route.queryParamMap.subscribe((params) => {
       const qCourseId = params.get('courseId') ?? this.authService.activeCourse()?.id ?? '';
       const qChallengeId = params.get('challengeId') ?? '';
@@ -94,12 +111,47 @@ export class WorkspaceComponent implements OnInit {
   }
 
   loadChallenges(): void {
-    this.academicService.listChallenges().subscribe({
-      next: (list) => {
-        this.challenges.set(list);
-        if (!this.challengeId() && list.length > 0) {
-          this.selectChallenge(list[0].id);
+    if (this.isManager()) {
+      this.academicService.listChallenges().subscribe({
+        next: (list) => {
+          const items = list.map((ch) => ({ id: ch.id, title: ch.title }));
+          this.challenges.set(items);
+          if (!this.challengeId() && items.length > 0) {
+            this.selectChallenge(items[0].id);
+          }
         }
+      });
+      return;
+    }
+
+    const cId = this.courseId();
+    if (!cId) {
+      this.challenges.set([]);
+      return;
+    }
+
+    this.academicService.getRoadmap(cId).subscribe({
+      next: (roadmap) => {
+        const seen = new Set<string>();
+        const items: Array<{ id: string; title: string }> = [];
+        for (const section of roadmap.sections) {
+          if (!section.unlocked) {
+            continue;
+          }
+          for (const node of section.nodes) {
+            if (node.challengeId && !seen.has(node.challengeId)) {
+              seen.add(node.challengeId);
+              items.push({ id: node.challengeId, title: node.title });
+            }
+          }
+        }
+        this.challenges.set(items);
+        if (!this.challengeId() && items.length > 0) {
+          this.selectChallenge(items[0].id);
+        }
+      },
+      error: () => {
+        this.challenges.set([]);
       }
     });
   }
@@ -180,15 +232,33 @@ export class WorkspaceComponent implements OnInit {
         this.latestSubmission.set(submission);
         this.submissions.update((list) => [submission, ...list]);
         this.submitting.set(false);
-        this.gamificationService.refreshActiveWallet(cId);
+        this.refreshWalletWithRabbitDelay(cId, submission.lifeLost || submission.status === 'PASSED');
       },
       error: (err: unknown) => {
         const parsed = parseApiError(err, 'workspace.errors.submitFailed');
-        this.zeroLivesLocked.set(parsed.code === 'STUDENT_ZERO_LIVES_LOCKED');
+        const locked = parsed.code === 'STUDENT_ZERO_LIVES_LOCKED';
+        this.zeroLivesLocked.set(locked);
         this.apiError.set(parsed);
         this.submitting.set(false);
+        if (locked) {
+          this.refreshWalletWithRabbitDelay(cId, true);
+        }
       }
     });
+  }
+
+  private refreshWalletWithRabbitDelay(courseId: string, scheduleFollowUp: boolean): void {
+    this.gamificationService.refreshActiveWallet(courseId);
+    if (!scheduleFollowUp) {
+      return;
+    }
+    if (this.walletRefreshTimer !== null) {
+      clearTimeout(this.walletRefreshTimer);
+    }
+    this.walletRefreshTimer = setTimeout(() => {
+      this.walletRefreshTimer = null;
+      this.gamificationService.refreshActiveWallet(courseId);
+    }, 600);
   }
 
   formatFeedback(feedback: unknown): string {
