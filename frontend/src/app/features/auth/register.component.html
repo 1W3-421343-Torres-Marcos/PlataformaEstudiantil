@@ -1,0 +1,220 @@
+<div class="flex min-h-screen items-center justify-center bg-app p-4 text-ink-primary">
+  <div class="w-full max-w-lg space-y-6 rounded-xl border border-border bg-panel p-6">
+    <div class="flex flex-col items-center gap-3 text-center">
+      <img
+        src="/assets/brand/logo-full.svg"
+        [alt]="'brand.logoAlt' | translate"
+        class="h-9 w-auto"
+      />
+      <h1 class="text-2xl font-bold">{{ 'auth.register.title' | translate }}</h1>
+      <p class="text-sm text-ink-secondary">{{ 'auth.register.subtitle' | translate }}</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 rounded-lg border border-border bg-app p-1 text-xs font-medium">
+      <button
+        type="button"
+        (click)="mode.set('register')"
+        [class.bg-elevated]="mode() === 'register'"
+        [class.text-ink-primary]="mode() === 'register'"
+        class="rounded-md px-3 py-2 text-ink-secondary transition"
+      >
+        {{ 'auth.register.tabRegister' | translate }}
+      </button>
+      <button
+        type="button"
+        (click)="mode.set('activate')"
+        [class.bg-elevated]="mode() === 'activate'"
+        [class.text-ink-primary]="mode() === 'activate'"
+        class="rounded-md px-3 py-2 text-ink-secondary transition"
+      >
+        {{ 'auth.register.tabActivate' | translate }}
+      </button>
+    </div>
+
+    @if (apiError(); as err) {
+      <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+        <p>{{ err.i18nKey | translate }}</p>
+        @if (err.serverMessage) {
+          <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+        }
+      </div>
+    }
+
+    @if (mode() === 'register') {
+      <form class="space-y-4" (ngSubmit)="submitRegister()">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-firstname">
+              {{ 'auth.register.firstNameLabel' | translate }}
+            </label>
+            <input
+              id="reg-firstname"
+              name="firstName"
+              type="text"
+              required
+              [ngModel]="firstName()"
+              (ngModelChange)="firstName.set($event)"
+              class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-lastname">
+              {{ 'auth.register.lastNameLabel' | translate }}
+            </label>
+            <input
+              id="reg-lastname"
+              name="lastName"
+              type="text"
+              required
+              [ngModel]="lastName()"
+              (ngModelChange)="lastName.set($event)"
+              class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-legajo">
+              {{ 'auth.register.legajoLabel' | translate }}
+            </label>
+            <input
+              id="reg-legajo"
+              name="legajo"
+              type="text"
+              required
+              [ngModel]="legajo()"
+              (ngModelChange)="legajo.set($event)"
+              class="w-full rounded-lg border border-border bg-app px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-role">
+              {{ 'auth.register.roleLabel' | translate }}
+            </label>
+            <select
+              id="reg-role"
+              name="role"
+              [ngModel]="role()"
+              (ngModelChange)="role.set($event)"
+              class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+            >
+              <option value="ALUMNO">{{ 'roles.ALUMNO' | translate }}</option>
+              <option value="PROFESOR">{{ 'roles.PROFESOR' | translate }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-email">
+            {{ 'auth.register.emailLabel' | translate }}
+          </label>
+          <input
+            id="reg-email"
+            name="email"
+            type="email"
+            required
+            [ngModel]="email()"
+            (ngModelChange)="email.set($event)"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-username">
+              {{ 'auth.register.usernameLabel' | translate }}
+            </label>
+            <input
+              id="reg-username"
+              name="username"
+              type="text"
+              required
+              [ngModel]="username()"
+              (ngModelChange)="username.set($event)"
+              class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-secondary" for="reg-password">
+              {{ 'auth.register.passwordLabel' | translate }}
+            </label>
+            <input
+              id="reg-password"
+              name="password"
+              type="password"
+              required
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+              class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          <lucide-icon [img]="RegisterIcon" [size]="16" [strokeWidth]="1.75" />
+          <span>{{ 'auth.register.submit' | translate }}</span>
+        </button>
+      </form>
+
+      @if (registrationResult(); as reg) {
+        <div class="rounded-lg border border-rank-p90/40 bg-rank-p90/10 p-3 text-xs text-ink-primary">
+          <div class="flex items-center gap-2 font-semibold text-rank-p90">
+            <lucide-icon [img]="CheckIcon" [size]="16" [strokeWidth]="1.75" />
+            <span>{{ 'auth.register.successTitle' | translate }}</span>
+          </div>
+          <p class="mt-1 text-ink-secondary">{{ 'auth.register.successMessage' | translate }}</p>
+          <p class="mt-1 font-mono text-ink-muted">{{ reg.email }} — {{ reg.status }}</p>
+        </div>
+      }
+    }
+
+    @if (mode() === 'activate') {
+      <form class="space-y-4" (ngSubmit)="submitActivate()">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="activate-token">
+            {{ 'auth.activate.tokenLabel' | translate }}
+          </label>
+          <input
+            id="activate-token"
+            name="activationToken"
+            type="text"
+            required
+            [ngModel]="activationToken()"
+            (ngModelChange)="activationToken.set($event)"
+            [placeholder]="'auth.activate.tokenPlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="w-full rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          {{ 'auth.activate.submit' | translate }}
+        </button>
+      </form>
+
+      @if (activationResult(); as act) {
+        <div class="rounded-lg border border-rank-p90/40 bg-rank-p90/10 p-3 text-xs">
+          <p class="font-semibold text-rank-p90">{{ 'auth.activate.successTitle' | translate }}</p>
+          <p class="mt-1 font-mono text-ink-secondary">{{ act.username }} ({{ act.status }})</p>
+          <a routerLink="/auth/login" class="mt-2 inline-block font-semibold text-brand-secondary underline">
+            {{ 'auth.links.goToLogin' | translate }}
+          </a>
+        </div>
+      }
+    }
+
+    <div class="border-t border-border pt-4 text-center text-xs text-ink-secondary">
+      <a routerLink="/auth/login" class="hover:text-brand-secondary">
+        {{ 'auth.links.goToLogin' | translate }}
+      </a>
+    </div>
+  </div>
+</div>

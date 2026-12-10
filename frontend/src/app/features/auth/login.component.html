@@ -1,0 +1,226 @@
+<div class="flex min-h-screen items-center justify-center bg-app p-4 text-ink-primary">
+  <div class="w-full max-w-md space-y-6 rounded-xl border border-border bg-panel p-6">
+    <div class="flex flex-col items-center gap-3 text-center">
+      <img
+        src="/assets/brand/logo-full.svg"
+        [alt]="'brand.logoAlt' | translate"
+        class="h-9 w-auto"
+      />
+      <h1 class="text-2xl font-bold">{{ 'auth.login.title' | translate }}</h1>
+      <p class="text-sm text-ink-secondary">{{ 'auth.login.subtitle' | translate }}</p>
+    </div>
+
+    @if (apiError(); as err) {
+      <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+        <p>{{ err.i18nKey | translate }}</p>
+        @if (err.serverMessage) {
+          <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+        }
+      </div>
+    }
+
+    @if (stage() === 'CREDENTIALS') {
+      <form class="space-y-4" (ngSubmit)="submitCredentials()">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="login-identifier">
+            {{ 'auth.login.identifierLabel' | translate }}
+          </label>
+          <input
+            id="login-identifier"
+            name="identifier"
+            type="text"
+            required
+            [ngModel]="identifier()"
+            (ngModelChange)="identifier.set($event)"
+            [placeholder]="'auth.login.identifierPlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="login-password">
+            {{ 'auth.login.passwordLabel' | translate }}
+          </label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            required
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            [placeholder]="'auth.login.passwordPlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          <lucide-icon [img]="LockIcon" [size]="16" [strokeWidth]="1.75" />
+          <span>{{ 'auth.login.submitCredentials' | translate }}</span>
+        </button>
+      </form>
+    }
+
+    @if (stage() === 'TOTP') {
+      <form class="space-y-4" (ngSubmit)="submitTotp()">
+        <div class="flex items-center gap-2 text-brand-secondary">
+          <lucide-icon [img]="ShieldIcon" [size]="18" [strokeWidth]="1.75" />
+          <h2 class="text-base font-semibold">{{ 'auth.totp.title' | translate }}</h2>
+        </div>
+
+        @if (totpNextStep() === 'TOTP_SETUP_REQUIRED') {
+          <div class="space-y-2 rounded-lg border border-border bg-elevated p-3 text-xs">
+            <p class="font-medium text-ink-primary">{{ 'auth.totp.setupHint' | translate }}</p>
+            @if (manualSecret(); as secret) {
+              <div>
+                <span class="text-ink-muted">{{ 'auth.totp.manualSecretLabel' | translate }}</span>
+                <p class="mt-1 break-all font-mono text-brand-secondary">{{ secret }}</p>
+              </div>
+            }
+            @if (otpauthUri(); as uri) {
+              <div>
+                <span class="text-ink-muted">{{ 'auth.totp.otpauthLabel' | translate }}</span>
+                <p class="mt-1 break-all font-mono text-[11px] text-ink-secondary">{{ uri }}</p>
+              </div>
+            }
+          </div>
+        }
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="totp-code">
+            {{ 'auth.totp.codeLabel' | translate }}
+          </label>
+          <input
+            id="totp-code"
+            name="totpCode"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            required
+            [ngModel]="totpCode()"
+            (ngModelChange)="totpCode.set($event)"
+            [placeholder]="'auth.totp.codePlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          <lucide-icon [img]="ShieldIcon" [size]="16" [strokeWidth]="1.75" />
+          <span>{{ 'auth.totp.verifyAction' | translate }}</span>
+        </button>
+      </form>
+    }
+
+    @if (stage() === 'PASSWORD_CHANGE') {
+      <form class="space-y-4" (ngSubmit)="submitRequiredPasswordChange()">
+        <div class="flex items-center gap-2 text-gamif-coins">
+          <lucide-icon [img]="KeyIcon" [size]="18" [strokeWidth]="1.75" />
+          <h2 class="text-base font-semibold">{{ 'auth.passwordChange.title' | translate }}</h2>
+        </div>
+        <p class="text-xs text-ink-secondary">{{ 'auth.passwordChange.subtitle' | translate }}</p>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-ink-secondary" for="new-password">
+            {{ 'auth.passwordChange.newPasswordLabel' | translate }}
+          </label>
+          <input
+            id="new-password"
+            name="newPassword"
+            type="password"
+            required
+            [ngModel]="newPassword()"
+            (ngModelChange)="newPassword.set($event)"
+            [placeholder]="'auth.passwordChange.newPasswordPlaceholder' | translate"
+            class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="w-full rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          {{ 'auth.passwordChange.submit' | translate }}
+        </button>
+      </form>
+    }
+
+    @if (stage() === 'TERMS') {
+      <form class="space-y-4" (ngSubmit)="submitAcceptTerms()">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold">{{ 'auth.terms.title' | translate }}</h2>
+          @if (termsVersion(); as ver) {
+            <p class="font-mono text-xs text-ink-muted">{{ ver }}</p>
+          }
+        </div>
+
+        <div class="space-y-3 rounded-lg border border-border bg-elevated p-3 text-xs">
+          <label class="flex items-start gap-2">
+            <input
+              type="checkbox"
+              name="acceptAcademicRetention"
+              [ngModel]="acceptAcademicRetention()"
+              (ngModelChange)="acceptAcademicRetention.set($event)"
+              class="mt-0.5"
+            />
+            <span>{{ 'auth.terms.pointAcademicRetention' | translate }}</span>
+          </label>
+          <label class="flex items-start gap-2">
+            <input
+              type="checkbox"
+              name="acceptSocialChatPurge"
+              [ngModel]="acceptSocialChatPurge()"
+              (ngModelChange)="acceptSocialChatPurge.set($event)"
+              class="mt-0.5"
+            />
+            <span>{{ 'auth.terms.pointSocialChatPurge' | translate }}</span>
+          </label>
+          <label class="flex items-start gap-2">
+            <input
+              type="checkbox"
+              name="acceptAnonymousSurveys"
+              [ngModel]="acceptAnonymousSurveys()"
+              (ngModelChange)="acceptAnonymousSurveys.set($event)"
+              class="mt-0.5"
+            />
+            <span>{{ 'auth.terms.pointAnonymousSurveys' | translate }}</span>
+          </label>
+          <label class="flex items-start gap-2">
+            <input
+              type="checkbox"
+              name="acceptLlmProviders"
+              [ngModel]="acceptLlmProviders()"
+              (ngModelChange)="acceptLlmProviders.set($event)"
+              class="mt-0.5"
+            />
+            <span>{{ 'auth.terms.pointLlmProviders' | translate }}</span>
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loading() || !allTermsAccepted()"
+          class="w-full rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          {{ 'auth.terms.submit' | translate }}
+        </button>
+      </form>
+    }
+
+    <div class="flex items-center justify-between border-t border-border pt-4 text-xs text-ink-secondary">
+      <a routerLink="/auth/register" class="hover:text-brand-secondary">
+        {{ 'auth.links.goToRegister' | translate }}
+      </a>
+      <a routerLink="/auth/activate" class="hover:text-brand-secondary">
+        {{ 'auth.links.goToActivate' | translate }}
+      </a>
+    </div>
+  </div>
+</div>

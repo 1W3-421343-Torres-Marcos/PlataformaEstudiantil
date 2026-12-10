@@ -1,0 +1,127 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-brand-primary">
+        <lucide-icon [img]="SlidersIcon" [size]="22" [strokeWidth]="1.75" />
+        <h1 class="text-2xl font-bold text-ink-primary">{{ 'parameters.title' | translate }}</h1>
+      </div>
+      <p class="mt-1 text-sm text-ink-secondary">{{ 'parameters.subtitle' | translate }}</p>
+    </div>
+    <span class="rounded-lg border border-border bg-panel px-3 py-1.5 text-xs text-gamif-coins">
+      {{ 'parameters.forwardOnlyNotice' | translate }}
+    </span>
+  </header>
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (savedCode(); as saved) {
+    <div class="rounded-lg border border-rank-p90/40 bg-rank-p90/10 p-3 text-xs text-rank-p90">
+      {{ 'parameters.savedNotice' | translate }}: <span class="font-mono font-semibold">{{ saved }}</span>
+    </div>
+  }
+
+  <div class="overflow-x-auto rounded-xl border border-border bg-panel">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-border bg-elevated text-xs uppercase text-ink-secondary">
+        <tr>
+          <th class="px-4 py-3">{{ 'parameters.columns.code' | translate }}</th>
+          <th class="px-4 py-3">{{ 'parameters.columns.name' | translate }}</th>
+          <th class="px-4 py-3">{{ 'parameters.columns.type' | translate }}</th>
+          <th class="px-4 py-3">{{ 'parameters.columns.value' | translate }}</th>
+          <th class="px-4 py-3">{{ 'parameters.columns.defaultValue' | translate }}</th>
+          <th class="px-4 py-3">{{ 'parameters.columns.version' | translate }}</th>
+          <th class="px-4 py-3 text-right">{{ 'parameters.columns.actions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        @for (param of parameters(); track param.code) {
+          <tr class="hover:bg-elevated/40">
+            <td class="px-4 py-3 font-mono text-xs font-semibold text-brand-secondary">
+              {{ param.code }}
+            </td>
+            <td class="px-4 py-3">
+              <p class="font-medium text-ink-primary">{{ param.name }}</p>
+              <p class="text-xs text-ink-muted">{{ param.description }}</p>
+            </td>
+            <td class="px-4 py-3 font-mono text-xs text-ink-secondary">{{ param.valueType }}</td>
+            <td class="px-4 py-3">
+              <input
+                type="text"
+                [name]="'param_' + param.code"
+                [ngModel]="draftValues()[param.code]"
+                (ngModelChange)="updateDraft(param.code, $event)"
+                [attr.aria-label]="param.code"
+                class="w-36 rounded-lg border border-border bg-app px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-brand-primary focus:outline-none"
+              />
+            </td>
+            <td class="px-4 py-3 font-mono text-xs text-ink-muted">
+              {{ formatValue(param.defaultValue) }}
+            </td>
+            <td class="px-4 py-3 font-mono text-xs text-ink-secondary">v{{ param.version }}</td>
+            <td class="px-4 py-3">
+              <div class="flex justify-end gap-2">
+                <button
+                  type="button"
+                  (click)="saveParameter(param)"
+                  [disabled]="savingCode() === param.code"
+                  class="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+                >
+                  <lucide-icon [img]="SaveIcon" [size]="14" [strokeWidth]="1.75" />
+                  <span>{{ 'parameters.actions.save' | translate }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="loadHistory(param.code)"
+                  class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+                >
+                  <lucide-icon [img]="HistoryIcon" [size]="14" [strokeWidth]="1.75" />
+                  <span>{{ 'parameters.actions.history' | translate }}</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (selectedHistoryCode(); as histCode) {
+    <div class="space-y-3 rounded-xl border border-border bg-panel p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">
+          {{ 'parameters.historyTitle' | translate }} —
+          <span class="font-mono text-brand-secondary">{{ histCode }}</span>
+        </h2>
+        <button
+          type="button"
+          (click)="selectedHistoryCode.set(null)"
+          class="text-xs text-ink-secondary hover:text-ink-primary"
+        >
+          {{ 'common.close' | translate }}
+        </button>
+      </div>
+
+      @if (historyEntries().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'parameters.historyEmpty' | translate }}</p>
+      } @else {
+        <div class="space-y-2">
+          @for (entry of historyEntries(); track entry.id) {
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs">
+              <span class="font-mono text-ink-primary">
+                v{{ entry.version }}: {{ formatValue(entry.previousValue) }} -> {{ formatValue(entry.newValue) }}
+              </span>
+              <span class="font-mono text-ink-muted">{{ entry.effectiveFrom }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -33,6 +33,32 @@
       </a>
 
       <a
+        routerLink="/courses"
+        routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+        class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+      >
+        <span class="flex items-center gap-3">
+          <lucide-icon [img]="CoursesIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.courses' | translate }}</span>
+          }
+        </span>
+      </a>
+
+      @if (isAdmin()) {
+        <a
+          routerLink="/admin/parameters"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <lucide-icon [img]="ParametersIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.parameters' | translate }}</span>
+          }
+        </a>
+      }
+
+      <a
         routerLink="/workspace"
         routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
         class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
@@ -50,6 +76,31 @@
         }
       </a>
     </nav>
+
+    <div class="border-t border-border p-3">
+      @if (isAuthenticated()) {
+        <button
+          type="button"
+          (click)="logout()"
+          class="flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-semantic-error"
+        >
+          <lucide-icon [img]="LogoutIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.logout' | translate }}</span>
+          }
+        </button>
+      } @else {
+        <a
+          routerLink="/auth/login"
+          class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-brand-secondary transition hover:bg-elevated"
+        >
+          <lucide-icon [img]="LoginIcon" [size]="18" [strokeWidth]="1.75" />
+          @if (!sidebarCollapsed()) {
+            <span>{{ 'nav.login' | translate }}</span>
+          }
+        </a>
+      }
+    </div>
   </aside>
 
   <div class="flex flex-1 flex-col">
@@ -65,7 +116,9 @@
         </button>
         <div class="hidden sm:flex items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs">
           <span class="text-ink-muted">{{ 'topbar.courseSelectorLabel' | translate }}</span>
-          <span class="font-medium text-ink-primary">{{ 'topbar.coursePlaceholder' | translate }}</span>
+          <span class="font-medium text-ink-primary">
+            {{ activeCourse()?.title || ('topbar.coursePlaceholder' | translate) }}
+          </span>
         </div>
       </div>
 
@@ -84,6 +137,17 @@
             <span>{{ 'topbar.livesLabel' | translate }}</span>
           </span>
         </div>
+
+        @if (profile(); as user) {
+          <span class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-2.5 py-1 text-xs">
+            <span class="font-mono text-ink-primary">{{ user.username }}</span>
+            <span class="text-brand-secondary">({{ ('roles.' + user.role) | translate }})</span>
+          </span>
+        } @else if (userRole()) {
+          <span class="hidden sm:inline-flex items-center rounded-lg border border-border bg-elevated px-2.5 py-1 text-xs text-brand-secondary">
+            {{ ('roles.' + userRole()) | translate }}
+          </span>
+        }
 
         <button
           type="button"

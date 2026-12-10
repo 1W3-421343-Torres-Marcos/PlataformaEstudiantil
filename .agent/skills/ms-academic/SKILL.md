@@ -56,9 +56,9 @@ description: "Especificaciones de padrón, admisión, Guided Tour, cursos, roadm
 ## Criterios de aceptación
 
 ### Fase F1
-- [ ] **F1.4** (`RF-USR-05b..05i`): CRUD y CSV acumulativo con reporte de errores parciales; código de invitación único/regenerable; alumno fuera de padrón bloqueado y excepción con motivo visible a `ADMIN`.
-- [ ] **F1.5** (`RF-CUR-01..09`, `PAR-08`): Templates, roadmaps lineales con desbloqueo por umbral XP y validaciones bloqueantes `draft→activo` / `activo→archivado` operativas.
-- [ ] **F1.6** (`RF-DES-01..08`, `RF-REC-04`, `PAR-13`): Desafíos teóricos y prácticos ejecutando pruebas en Judge0 con publicación de `challenge.submitted/completed/failed`.
+- [x] **F1.4** (`RF-USR-05b..05i`): CRUD y CSV acumulativo con reporte de errores parciales; código de invitación único/regenerable; alumno fuera de padrón bloqueado y excepción con motivo visible a `ADMIN`.
+- [x] **F1.5** (`RF-CUR-01..09`, `PAR-08`): Templates, roadmaps lineales con desbloqueo por umbral XP y validaciones bloqueantes `draft→activo` / `activo→archivado` operativas.
+- [x] **F1.6** (`RF-DES-01..08`, `RF-REC-04`, `PAR-13`): Desafíos teóricos y prácticos ejecutando pruebas en Judge0 con publicación de `challenge.submitted/completed/failed`.
 
 ### Fase F2
 - [ ] **F2.2** (`RF-REC-04`, `RF-REC-06`): Bloqueo al llegar a 0 vidas y habilitación exclusiva de pool aleatorio priorizando no resueltos para recuperar 1 vida.

@@ -66,9 +66,9 @@ description: "Especificaciones de identidad, roles, 2FA, break-glass, configurac
 ## Criterios de aceptación
 
 ### Fase F1
-- [ ] **F1.1** (`RF-ROL-01..06`): Roles planos implementados; test unitario/integración prueba rechazo de auto-eliminación, bloqueo de último `ADMIN`, triple confirmación reforzada y flujo CLI `break-glass` auditado.
-- [ ] **F1.2** (`RF-NFR-02`, `RF-USR-01..08`, `RF-NFR-09`): Registro en 2 pasos (elegibilidad + link), TOTP obligatorio, cambio forzado de password del `ADMIN` inicial, T&C 4 puntos, vinculación GitHub y emisión JWT RS256 en verde.
-- [ ] **F1.3** (`RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10`): Catálogo `PAR-01..18` cacheado en Redis, publicación de `config.parameter.updated`, cero recálculo retroactivo, preferencias de idioma y auditoría de cambios.
+- [x] **F1.1** (`RF-ROL-01..06`): Roles planos implementados; test unitario/integración prueba rechazo de auto-eliminación, bloqueo de último `ADMIN`, triple confirmación reforzada y flujo CLI `break-glass` auditado.
+- [x] **F1.2** (`RF-NFR-02`, `RF-USR-01..08`, `RF-NFR-09`): Registro en 2 pasos (elegibilidad + link), TOTP obligatorio, cambio forzado de password del `ADMIN` inicial, T&C 4 puntos, vinculación GitHub y emisión JWT RS256 en verde.
+- [x] **F1.3** (`RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10`): Catálogo `PAR-01..18` cacheado en Redis, publicación de `config.parameter.updated`, cero recálculo retroactivo, preferencias de idioma y auditoría de cambios.
 
 ### Fase F6
 - [ ] **F6.5** (`RF-NFR-01`, `RF-NFR-10`, `PAR-16`, `PAR-17`): Ciclo de retención 5 años con preaviso a 90 días, preservación por silencio, anonimización coordinada del mapa completo de PII y registro en `tombstones` verificado.

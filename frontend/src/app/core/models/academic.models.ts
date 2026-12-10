@@ -1,0 +1,212 @@
+export type CourseStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+
+export interface CourseView {
+  id: string;
+  code: string | null;
+  title: string;
+  description: string | null;
+  templateCode: string | null;
+  professorId: string;
+  status: CourseStatus;
+  inviteCode: string;
+}
+
+export interface CourseTemplateView {
+  code: string;
+  name: string;
+  description: string;
+  defaultSectionsJson: unknown[];
+}
+
+export interface CreateCourseRequest {
+  code?: string;
+  title: string;
+  description?: string;
+  templateCode?: string;
+}
+
+export interface CreateFromTemplateRequest {
+  templateCode: string;
+  code?: string;
+  title?: string;
+  description?: string;
+}
+
+export interface InviteCodeView {
+  courseId: string;
+  inviteCode: string;
+  rotatedAt: string;
+}
+
+export interface RosterEntryView {
+  id: string;
+  courseId: string;
+  legajo: string;
+  email: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface RosterEntryRequest {
+  legajo: string;
+  email: string;
+}
+
+export interface CsvRowError {
+  lineNumber: number;
+  rawLine: string;
+  code: string;
+  message: string;
+}
+
+export interface CsvImportReport {
+  processedRows: number;
+  importedCount: number;
+  duplicateCount: number;
+  errors: CsvRowError[];
+}
+
+export type EnrollmentStatus = 'VALIDATED' | 'PENDING_ROSTER' | 'EXCEPTION_GRANTED';
+
+export interface EnrollmentView {
+  id: string;
+  courseId: string;
+  studentUserId: string;
+  legajo: string;
+  email: string;
+  status: EnrollmentStatus;
+  exceptionReason: string | null;
+  exceptionGrantedBy: string | null;
+  exceptionGrantedAt: string | null;
+  createdAt: string;
+}
+
+export interface JoinRequest {
+  inviteCode: string;
+}
+
+export interface ExceptionRequest {
+  reason: string;
+}
+
+export interface RoadmapNodeView {
+  id: string;
+  challengeId: string | null;
+  title: string;
+  orderIndex: number;
+  mandatory: boolean;
+}
+
+export interface RoadmapSectionView {
+  id: string;
+  title: string;
+  description: string | null;
+  orderIndex: number;
+  unlockXpThreshold: number;
+  unlocked: boolean;
+  status: 'AVAILABLE' | 'LOCKED' | string;
+  nodes: RoadmapNodeView[];
+}
+
+export interface CourseRoadmapView {
+  courseId: string;
+  title: string;
+  courseStatus: CourseStatus;
+  readOnly: boolean;
+  studentXp: number;
+  sections: RoadmapSectionView[];
+}
+
+export interface CreateSectionRequest {
+  title: string;
+  description?: string;
+  orderIndex: number;
+  unlockXpThreshold?: number | null;
+}
+
+export interface CreateNodeRequest {
+  challengeId: string | null;
+  title: string;
+  orderIndex: number;
+  mandatory: boolean;
+}
+
+export type ChallengeCategory = 'THEORETICAL' | 'PRACTICAL';
+export type ChallengeDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
+export interface ChallengeTestCase {
+  stdin?: string;
+  expectedStdout?: string;
+  visible?: boolean;
+}
+
+export interface TheoreticalConfig {
+  options?: string[];
+  correctOption?: string;
+  expectedAnswer?: string;
+  expectedKeywords?: string[];
+}
+
+export interface ChallengeView {
+  id: string;
+  authorUserId: string;
+  title: string;
+  statementMd: string;
+  category: ChallengeCategory;
+  subtype: string;
+  difficulty: ChallengeDifficulty;
+  mandatory: boolean;
+  maxRetries: number;
+  languageId: number | null;
+  starterCode: string | null;
+  theoreticalConfig: TheoreticalConfig | null;
+  testCases: ChallengeTestCase[] | null;
+  lifeRecoveryPool: boolean;
+}
+
+export interface CreateChallengeRequest {
+  title: string;
+  statementMd: string;
+  category: ChallengeCategory;
+  subtype: string;
+  difficulty: ChallengeDifficulty;
+  mandatory: boolean;
+  maxRetries: number | null;
+  languageId: number | null;
+  starterCode: string | null;
+  theoreticalConfig: TheoreticalConfig | null;
+  testCases: ChallengeTestCase[] | null;
+  lifeRecoveryPool: boolean;
+}
+
+export type SubmissionStatus =
+  | 'PENDING'
+  | 'PASSED'
+  | 'FAILED'
+  | 'COMPILE_ERROR'
+  | 'RUNTIME_ERROR'
+  | 'TIME_LIMIT_EXCEEDED'
+  | 'SANDBOX_ERROR';
+
+export interface SubmissionView {
+  id: string;
+  courseId: string;
+  challengeId: string;
+  studentUserId: string;
+  attemptNumber: number;
+  submissionType: ChallengeCategory;
+  status: SubmissionStatus;
+  passedTests: number;
+  totalTests: number;
+  executionTimeMs: number | null;
+  memoryKb: number | null;
+  feedback: unknown;
+  lifeLost: boolean;
+  createdAt: string;
+}
+
+export interface SubmitRequest {
+  sourceCode: string | null;
+  languageId: number | null;
+  theoreticalAnswer: unknown;
+}
