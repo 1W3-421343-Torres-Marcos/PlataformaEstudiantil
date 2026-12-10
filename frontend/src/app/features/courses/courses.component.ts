@@ -13,9 +13,11 @@ import {
   Users
 } from 'lucide-angular';
 import {
+  CourseStatus,
   CourseTemplateView,
   CourseView,
-  EnrollmentView
+  EnrollmentView,
+  StudentCourseEnrollmentView
 } from '../../core/models/academic.models';
 import { AcademicService } from '../../core/services/academic.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -58,11 +60,29 @@ export class CoursesComponent implements OnInit {
 
   readonly inviteCodeInput = signal('');
   readonly joinResult = signal<EnrollmentView | null>(null);
+  readonly myEnrollments = signal<StudentCourseEnrollmentView[]>([]);
 
   ngOnInit(): void {
     if (this.isManager()) {
       this.loadManagerData();
+    } else {
+      this.loadStudentEnrollments();
     }
+  }
+
+  loadStudentEnrollments(): void {
+    this.loading.set(true);
+    this.apiError.set(null);
+    this.academicService.listMyEnrollments().subscribe({
+      next: (list) => {
+        this.myEnrollments.set(list);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.apiError.set(parseApiError(err, 'courses.errors.loadFailed'));
+        this.loading.set(false);
+      }
+    });
   }
 
   loadManagerData(): void {
@@ -157,16 +177,17 @@ export class CoursesComponent implements OnInit {
     this.academicService.joinCourse(this.inviteCodeInput().trim()).subscribe({
       next: (enrollment) => {
         this.joinResult.set(enrollment);
+        this.loadStudentEnrollments();
       },
       error: (err: unknown) => this.apiError.set(parseApiError(err, 'courses.errors.joinFailed'))
     });
   }
 
-  openStudentRoadmap(courseId: string): void {
+  openStudentRoadmap(courseId: string, title = courseId, status: CourseStatus = 'ACTIVE'): void {
     this.authService.setActiveCourse({
       id: courseId,
-      title: courseId,
-      status: 'ACTIVE'
+      title,
+      status
     });
     void this.router.navigate(['/courses', courseId, 'roadmap']);
   }

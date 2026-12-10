@@ -81,6 +81,16 @@ export interface EnrollmentView {
   createdAt: string;
 }
 
+export interface StudentCourseEnrollmentView {
+  enrollmentId: string;
+  courseId: string;
+  courseCode: string | null;
+  courseTitle: string;
+  courseStatus: CourseStatus;
+  enrollmentStatus: EnrollmentStatus;
+  createdAt: string;
+}
+
 export interface JoinRequest {
   inviteCode: string;
 }
