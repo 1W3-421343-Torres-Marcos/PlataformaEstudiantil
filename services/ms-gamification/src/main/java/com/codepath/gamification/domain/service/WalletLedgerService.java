@@ -5,12 +5,14 @@ import com.codepath.gamification.domain.model.CourseMandatoryChallengeEntity;
 import com.codepath.gamification.domain.model.CourseStudentWalletEntity;
 import com.codepath.gamification.domain.model.ProcessedEventEntity;
 import com.codepath.gamification.domain.model.StudentCompletedChallengeEntity;
+import com.codepath.gamification.domain.model.SubmissionAiAdjustmentEntity;
 import com.codepath.gamification.domain.model.WalletLedgerEntity;
 import com.codepath.gamification.domain.repository.CourseGamificationConfigRepository;
 import com.codepath.gamification.domain.repository.CourseMandatoryChallengeRepository;
 import com.codepath.gamification.domain.repository.CourseStudentWalletRepository;
 import com.codepath.gamification.domain.repository.ProcessedEventRepository;
 import com.codepath.gamification.domain.repository.StudentCompletedChallengeRepository;
+import com.codepath.gamification.domain.repository.SubmissionAiAdjustmentRepository;
 import com.codepath.gamification.domain.repository.WalletLedgerRepository;
 import com.codepath.gamification.domain.service.LevelCalculatorService.LevelProgress;
 import com.codepath.gamification.infrastructure.cache.ParameterCacheReader;
@@ -50,6 +52,7 @@ public class WalletLedgerService {
     private final CourseStudentWalletRepository walletRepository;
     private final WalletLedgerRepository ledgerRepository;
     private final StudentCompletedChallengeRepository completedChallengeRepository;
+    private final SubmissionAiAdjustmentRepository submissionAiAdjustmentRepository;
     private final ParameterCacheReader parameterCacheReader;
     private final LevelCalculatorService levelCalculatorService;
     private final RankingService rankingService;
@@ -64,6 +67,7 @@ public class WalletLedgerService {
             CourseStudentWalletRepository walletRepository,
             WalletLedgerRepository ledgerRepository,
             StudentCompletedChallengeRepository completedChallengeRepository,
+            SubmissionAiAdjustmentRepository submissionAiAdjustmentRepository,
             ParameterCacheReader parameterCacheReader,
             LevelCalculatorService levelCalculatorService,
             RankingService rankingService,
@@ -77,6 +81,7 @@ public class WalletLedgerService {
         this.walletRepository = walletRepository;
         this.ledgerRepository = ledgerRepository;
         this.completedChallengeRepository = completedChallengeRepository;
+        this.submissionAiAdjustmentRepository = submissionAiAdjustmentRepository;
         this.parameterCacheReader = parameterCacheReader;
         this.levelCalculatorService = levelCalculatorService;
         this.rankingService = rankingService;
@@ -114,6 +119,8 @@ public class WalletLedgerService {
             case "challenge.completed" -> handleChallengeCompleted(envelope.event_id(), payload, now);
             case "challenge.failed" -> handleChallengeFailed(envelope.event_id(), payload, now);
             case "life_recovery.completed" -> handleLifeRecoveryCompleted(envelope.event_id(), payload, now);
+            case "ai.evaluation.completed" -> handleAiEvaluationCompleted(envelope.event_id(), payload, now);
+            case "ai.appeal.overridden" -> handleAiAppealOverridden(envelope.event_id(), payload, now);
             default -> log.debug("Evento ignorado por WalletLedgerService type={}", envelope.event_type());
         }
         return true;
@@ -261,6 +268,7 @@ public class WalletLedgerService {
         UUID courseId = readUuid(payload.get("course_id"));
         UUID studentUserId = readUuid(payload.get("user_id"));
         UUID challengeId = readUuid(payload.get("challenge_id"));
+        UUID submissionId = readUuid(payload.get("submission_id"));
         if (courseId == null || studentUserId == null || challengeId == null) {
             return;
         }
@@ -271,6 +279,14 @@ public class WalletLedgerService {
         if (completedChallengeRepository.existsByCourseIdAndStudentUserIdAndChallengeId(courseId, studentUserId, challengeId)) {
             log.info("Anti-farming: desafio ya acreditado previamente courseId={} userId={} challengeId={}",
                     courseId, studentUserId, challengeId);
+            if (submissionId != null) {
+                SubmissionAiAdjustmentEntity adj = submissionAiAdjustmentRepository.findById(submissionId)
+                        .orElseGet(() -> SubmissionAiAdjustmentEntity.create(
+                                submissionId, courseId, studentUserId, challengeId, now));
+                adj.markBaseCompleted(challengeId, 0, now);
+                adj.markApplied(0.0, 0, adj.getModelId(), adj.getModelVersion(), adj.getRubricVersion(), now);
+                submissionAiAdjustmentRepository.save(adj);
+            }
             return;
         }
         completedChallengeRepository.save(StudentCompletedChallengeEntity.record(courseId, studentUserId, challengeId, now));
@@ -312,6 +328,9 @@ public class WalletLedgerService {
 
         ObjectNode metadata = objectMapper.createObjectNode();
         metadata.put("challengeId", challengeId.toString());
+        if (submissionId != null) {
+            metadata.put("submissionId", submissionId.toString());
+        }
         metadata.put("difficulty", difficulty);
         metadata.put("mandatory", mandatory);
         metadata.put("llmGenerated", llmGenerated);
@@ -334,6 +353,28 @@ public class WalletLedgerService {
                 now
         ));
 
+        if (submissionId != null) {
+            int eligibleBaseXp = llmGenerated ? 0 : xpDelta;
+            SubmissionAiAdjustmentEntity adj = submissionAiAdjustmentRepository.findById(submissionId)
+                    .orElseGet(() -> SubmissionAiAdjustmentEntity.create(
+                            submissionId, courseId, studentUserId, challengeId, now));
+            adj.markBaseCompleted(challengeId, eligibleBaseXp, now);
+            if (adj.getPendingModifierPct() != null && adj.getPendingEvalEventId() != null && adj.getAppliedModifierPct() == null) {
+                savedWallet = applyAiModifierAdjustment(
+                        wallet,
+                        adj,
+                        adj.getPendingEvalEventId(),
+                        adj.getPendingModifierPct(),
+                        adj.getModelId(),
+                        adj.getModelVersion(),
+                        adj.getRubricVersion(),
+                        now
+                );
+            } else {
+                submissionAiAdjustmentRepository.save(adj);
+            }
+        }
+
         eventPublisher.publishWalletXpUpdated(
                 courseId,
                 studentUserId,
@@ -342,6 +383,215 @@ public class WalletLedgerService {
                 savedWallet.getWalletVersion()
         );
         rankingService.recomputeZonesAndEmitChanges(courseId, now);
+    }
+
+    private void handleAiEvaluationCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID submissionId = readUuid(payload.get("submission_id"));
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        if (submissionId == null || courseId == null || studentUserId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+
+        double rawModifier = readDouble(payload.get("modifier_pct"), 0.0);
+        int maxPar05 = parameterCacheReader.getPar05AiModifierPercent();
+        double clampedModifier = Math.max(-maxPar05, Math.min(maxPar05, rawModifier));
+        String modelId = payload.get("model_id") != null ? String.valueOf(payload.get("model_id")) : "unknown";
+        String modelVersion = payload.get("model_version") != null ? String.valueOf(payload.get("model_version")) : "unknown";
+        String rubricVersion = payload.get("rubric_version") != null ? String.valueOf(payload.get("rubric_version")) : "v1.0.0";
+
+        SubmissionAiAdjustmentEntity adj = submissionAiAdjustmentRepository.findById(submissionId)
+                .orElseGet(() -> SubmissionAiAdjustmentEntity.create(
+                        submissionId, courseId, studentUserId, null, now));
+
+        if (!adj.isBaseCompleted()) {
+            ObjectNode pendingMeta = objectMapper.createObjectNode();
+            pendingMeta.put("submissionId", submissionId.toString());
+            pendingMeta.put("rawModifierPct", rawModifier);
+            adj.storePendingEvaluation(eventId, clampedModifier, modelId, modelVersion, rubricVersion, pendingMeta, now);
+            submissionAiAdjustmentRepository.save(adj);
+            log.info("Evaluacion IA almacenada en espera de challenge.completed (orden invertido) submissionId={}", submissionId);
+            return;
+        }
+
+        if (adj.getAppliedModifierPct() != null) {
+            return;
+        }
+
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        CourseStudentWalletEntity savedWallet = applyAiModifierAdjustment(
+                wallet, adj, eventId, clampedModifier, modelId, modelVersion, rubricVersion, now
+        );
+
+        eventPublisher.publishWalletXpUpdated(
+                courseId,
+                studentUserId,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                savedWallet.getWalletVersion()
+        );
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
+    }
+
+    private void handleAiAppealOverridden(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID submissionId = readUuid(payload.get("submission_id"));
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        if (submissionId == null || courseId == null || studentUserId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+
+        double rawNewModifier = readDouble(payload.get("new_modifier_pct"), 0.0);
+        int maxPar05 = parameterCacheReader.getPar05AiModifierPercent();
+        double clampedNewModifier = Math.max(-maxPar05, Math.min(maxPar05, rawNewModifier));
+        UUID appealId = readUuid(payload.get("appeal_id"));
+        UUID resolvedBy = readUuid(payload.get("resolved_by"));
+        String resolutionNote = payload.get("resolution_note") != null
+                ? String.valueOf(payload.get("resolution_note"))
+                : "";
+
+        SubmissionAiAdjustmentEntity adj = submissionAiAdjustmentRepository.findById(submissionId)
+                .orElseGet(() -> SubmissionAiAdjustmentEntity.create(
+                        submissionId, courseId, studentUserId, null, now));
+
+        if (!adj.isBaseCompleted()) {
+            ObjectNode pendingMeta = objectMapper.createObjectNode();
+            pendingMeta.put("submissionId", submissionId.toString());
+            if (appealId != null) {
+                pendingMeta.put("appealId", appealId.toString());
+            }
+            pendingMeta.put("overridePending", true);
+            adj.storePendingEvaluation(
+                    eventId,
+                    clampedNewModifier,
+                    adj.getModelId() != null ? adj.getModelId() : "appeal-override",
+                    adj.getModelVersion() != null ? adj.getModelVersion() : "1.0",
+                    adj.getRubricVersion() != null ? adj.getRubricVersion() : "v1.0.0",
+                    pendingMeta,
+                    now
+            );
+            submissionAiAdjustmentRepository.save(adj);
+            return;
+        }
+
+        int baseXp = adj.getBaseXpAwarded() != null ? adj.getBaseXpAwarded() : 0;
+        if (baseXp <= 0) {
+            adj.markApplied(0.0, 0, adj.getModelId(), adj.getModelVersion(), adj.getRubricVersion(), now);
+            submissionAiAdjustmentRepository.save(adj);
+            return;
+        }
+
+        int previousAiXpDelta = adj.getAppliedXpDelta();
+        int newTargetAiXpDelta = (int) Math.round(baseXp * (clampedNewModifier / 100.0));
+        int differentialXp = newTargetAiXpDelta - previousAiXpDelta;
+
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        if (differentialXp != 0) {
+            wallet.applyXpAdjustment(differentialXp, now);
+        }
+        CourseStudentWalletEntity savedWallet = walletRepository.save(wallet);
+
+        Double oldModifierPct = adj.getAppliedModifierPct();
+        adj.markApplied(
+                clampedNewModifier,
+                newTargetAiXpDelta,
+                adj.getModelId(),
+                adj.getModelVersion(),
+                adj.getRubricVersion(),
+                now
+        );
+        submissionAiAdjustmentRepository.save(adj);
+
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("submissionId", submissionId.toString());
+        if (appealId != null) {
+            metadata.put("appealId", appealId.toString());
+        }
+        if (resolvedBy != null) {
+            metadata.put("resolvedBy", resolvedBy.toString());
+        }
+        metadata.put("baseXpAwarded", baseXp);
+        metadata.put("oldModifierPct", oldModifierPct != null ? oldModifierPct : 0.0);
+        metadata.put("newModifierPct", clampedNewModifier);
+        metadata.put("previousAiXpDelta", previousAiXpDelta);
+        metadata.put("newTargetAiXpDelta", newTargetAiXpDelta);
+        metadata.put("differentialXp", differentialXp);
+        metadata.put("resolutionNote", resolutionNote);
+
+        ledgerRepository.save(WalletLedgerEntity.append(
+                courseId,
+                studentUserId,
+                eventId,
+                "AI_APPEAL_OVERRIDE_ADJUSTMENT",
+                differentialXp,
+                0,
+                0,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                submissionId,
+                metadata,
+                now
+        ));
+
+        eventPublisher.publishWalletXpUpdated(
+                courseId,
+                studentUserId,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                savedWallet.getWalletVersion()
+        );
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
+    }
+
+    private CourseStudentWalletEntity applyAiModifierAdjustment(
+            CourseStudentWalletEntity wallet,
+            SubmissionAiAdjustmentEntity adj,
+            UUID evalEventId,
+            double clampedModifier,
+            String modelId,
+            String modelVersion,
+            String rubricVersion,
+            Instant now
+    ) {
+        int baseXp = adj.getBaseXpAwarded() != null ? adj.getBaseXpAwarded() : 0;
+        if (baseXp <= 0) {
+            adj.markApplied(0.0, 0, modelId, modelVersion, rubricVersion, now);
+            submissionAiAdjustmentRepository.save(adj);
+            return wallet;
+        }
+
+        int aiXpDelta = (int) Math.round(baseXp * (clampedModifier / 100.0));
+        wallet.applyXpAdjustment(aiXpDelta, now);
+        CourseStudentWalletEntity savedWallet = walletRepository.save(wallet);
+
+        adj.markApplied(clampedModifier, aiXpDelta, modelId, modelVersion, rubricVersion, now);
+        submissionAiAdjustmentRepository.save(adj);
+
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("submissionId", adj.getSubmissionId().toString());
+        metadata.put("baseXpAwarded", baseXp);
+        metadata.put("modifierPct", clampedModifier);
+        metadata.put("modelId", modelId != null ? modelId : "");
+        metadata.put("modelVersion", modelVersion != null ? modelVersion : "");
+        metadata.put("rubricVersion", rubricVersion != null ? rubricVersion : "");
+
+        ledgerRepository.save(WalletLedgerEntity.append(
+                adj.getCourseId(),
+                adj.getStudentUserId(),
+                evalEventId,
+                "AI_EVALUATION_MODIFIER",
+                aiXpDelta,
+                0,
+                0,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                adj.getSubmissionId(),
+                metadata,
+                now
+        ));
+        return savedWallet;
     }
 
     private void handleChallengeFailed(UUID eventId, Map<String, Object> payload, Instant now) {
@@ -473,6 +723,20 @@ public class WalletLedgerService {
         if (raw != null) {
             try {
                 return Integer.parseInt(String.valueOf(raw).trim());
+            } catch (NumberFormatException ignored) {
+                return defaultValue;
+            }
+        }
+        return defaultValue;
+    }
+
+    private double readDouble(Object raw, double defaultValue) {
+        if (raw instanceof Number number) {
+            return number.doubleValue();
+        }
+        if (raw != null) {
+            try {
+                return Double.parseDouble(String.valueOf(raw).trim());
             } catch (NumberFormatException ignored) {
                 return defaultValue;
             }

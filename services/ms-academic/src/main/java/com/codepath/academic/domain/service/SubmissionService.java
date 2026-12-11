@@ -256,12 +256,18 @@ public class SubmissionService {
                 actor.userId(),
                 ctx.challengeId(),
                 ctx.category().name(),
-                ctx.attemptNumber()
+                ctx.attemptNumber(),
+                outcome.status().name(),
+                ctx.difficulty().name(),
+                ctx.practiceMode(),
+                ctx.subtype(),
+                ctx.maxRetries()
         );
 
         if (outcome.status() == SubmissionStatus.PASSED) {
             xpProjectionUpdater.onChallengeCompleted(ctx.courseId(), actor.userId(), ctx.difficulty());
             eventPublisher.publishChallengeCompleted(
+                    submission.getId(),
                     ctx.courseId(),
                     actor.userId(),
                     ctx.challengeId(),

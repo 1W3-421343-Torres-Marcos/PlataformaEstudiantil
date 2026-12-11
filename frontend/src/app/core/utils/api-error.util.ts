@@ -8,6 +8,19 @@ export interface ParsedApiError {
   correlationId: string | null;
 }
 
+const AI_ERROR_KEY_MAP: Record<string, string> = {
+  AI_RATE_LIMIT_EXCEEDED: 'errors.ai.AI_RATE_LIMIT_EXCEEDED',
+  EVALUATOR_FALLBACK_FORBIDDEN: 'errors.ai.EVALUATOR_FALLBACK_FORBIDDEN',
+  AI_CALIBRATION_REQUIRED: 'errors.ai.AI_CALIBRATION_REQUIRED',
+  PLATFORM_CALIBRATION_REQUIRED: 'errors.ai.PLATFORM_CALIBRATION_REQUIRED',
+  GOLDEN_SET_EMPTY: 'errors.ai.GOLDEN_SET_EMPTY',
+  PENDING_DEFERRED_AI_SCORES: 'errors.ai.PENDING_DEFERRED_AI_SCORES',
+  APPEAL_ALREADY_OPEN: 'errors.ai.APPEAL_ALREADY_OPEN',
+  APPEAL_ALREADY_RESOLVED: 'errors.ai.APPEAL_ALREADY_RESOLVED',
+  EVALUATION_NOT_APPEALABLE: 'errors.ai.EVALUATION_NOT_APPEALABLE',
+  AI_EVALUATION_NOT_FOUND: 'errors.ai.AI_EVALUATION_NOT_FOUND'
+};
+
 export function parseApiError(error: unknown, fallbackKey = 'errors.generic'): ParsedApiError {
   if (error instanceof HttpErrorResponse) {
     const payload = error.error as Partial<ApiErrorResponse> | null | undefined;
@@ -21,9 +34,10 @@ export function parseApiError(error: unknown, fallbackKey = 'errors.generic'): P
         : null;
     const correlationId =
       payload && typeof payload.correlationId === 'string' ? payload.correlationId : null;
+    const mappedAiKey = code ? AI_ERROR_KEY_MAP[code] : undefined;
     return {
       code,
-      i18nKey: error.status === 0 ? 'errors.network' : fallbackKey,
+      i18nKey: error.status === 0 ? 'errors.network' : (mappedAiKey ?? fallbackKey),
       serverMessage,
       correlationId
     };

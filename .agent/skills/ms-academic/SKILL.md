@@ -65,8 +65,8 @@ description: "Especificaciones de padrón, admisión, Guided Tour, cursos, roadm
 - [x] **F2.4** (`RF-CUR-08b`, `RF-RNK-10`, `RF-RNK-12..13`): Verificación bloqueante contra `ms-gamification` antes de archivar curso.
 
 ### Fase F3
-- [ ] **F3.4** (`RF-IA-36`, `RF-CUR-08b`): Rechazo absoluto de `draft → activo` sin calibración aprobada en `ms-ai` (incluyendo intentos `ADMIN`).
-- [ ] **F3.5** (`RF-IA-34`, `RF-NFR-04`): Rechazo de `activo → archivado` si existen scores diferidos pendientes en `ms-ai`.
+- [x] **F3.4** (`RF-IA-36`, `RF-CUR-08b`): Rechazo absoluto de `draft → activo` sin calibración aprobada en `ms-ai` (incluyendo intentos `ADMIN`).
+- [x] **F3.5** (`RF-IA-34`, `RF-NFR-04`): Rechazo de `activo → archivado` si existen scores diferidos pendientes en `ms-ai`.
 
 ### Fase F5 y F6
 - [ ] **F5.1** (`RF-TUR-01..05`): Guided Tour obligatorio general/por rol + recompensa real y tours de curso.

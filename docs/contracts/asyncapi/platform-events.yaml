@@ -501,6 +501,146 @@ channels:
       message:
         $ref: "#/components/messages/AiEvaluationCompletedMessage"
 
+  ai.jailbreak.detected:
+    description: Alerta docente ante intento de jailbreak bloqueado silenciosamente en el Tutor.
+    x-rf-ids: [RF-IA-21]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiJailbreakDetected
+      summary: Emitido por ms-ai al detectar intento de jailbreak
+      description: Registra incidente de seguridad visible al profesor titular y ADMIN sin alertar al alumno.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiJailbreakDetectedMessage"
+
+  ai.calibration.approved:
+    description: Emisión cuando un curso aprueba calibración Nivel 2 del evaluador bajo tolerancias PAR-14.
+    x-rf-ids: [RF-IA-29..31, RF-IA-36, PAR-14]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiCalibrationApproved
+      summary: Emitido por ms-ai al aprobar calibración de curso
+      description: Registra aprobación de calibración para trazabilidad en ms-academic.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiCalibrationApprovedMessage"
+
+  ai.calibration.alert:
+    description: Alerta pre-inicio cuando un curso en DRAFT se acerca a su fecha de inicio sin calibrar.
+    x-rf-ids: [RF-IA-36b]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiCalibrationAlert
+      summary: Emitido por ms-ai ante curso sin calibrar próximo a iniciar
+      description: Notifica al profesor titular y administración sobre falta de calibración previa al inicio.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiCalibrationAlertMessage"
+
+  ai.evaluation.retry:
+    description: Reintento diferido en cola dedicada tras indisponibilidad temporal del Evaluador LLM (5s/30s/120s).
+    x-rf-ids: [RF-IA-27]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiEvaluationRetry
+      summary: Reencolado automáticamente por TTL desde codepath.retry hacia ai.evaluation.queue
+      description: Transporta submission_id y attempt_count hacia la cola dedicada ai.evaluation.queue.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiEvaluationRetryMessage"
+
+  ai.evaluation.dlq:
+    description: Notificación de evaluación exhausta tras 3 reintentos fallidos (FAILED_DLQ) para reproceso manual y bloqueo de archivo.
+    x-rf-ids: [RF-IA-27]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.dlx
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiEvaluationDlq
+      summary: Enviado por ms-ai al agotar los 3 reintentos diferidos (5s/30s/120s)
+      description: Registra evaluación fallida en DLQ ai.evaluation.dlq hasta intervención operativa.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiEvaluationDlqMessage"
+
+  ai.appeal.overridden:
+    description: Override humano aprobado sobre una evaluación de IA tras apelación del alumno.
+    x-rf-ids: [RF-IA-25, PAR-05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiAppealOverridden
+      summary: Emitido por ms-ai cuando PROFESOR o ADMIN aprueba un override de apelación
+      description: Disparador para que ms-gamification registre el ajuste diferencial append-only en el Ledger.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiAppealOverriddenMessage"
+
+  course.schedule.updated:
+    description: Actualización de fecha planificada de inicio de un curso para monitoreo pre-inicio RF-IA-36b.
+    x-rf-ids: [RF-IA-36b, RF-CUR-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseScheduleUpdated
+      summary: Emitido por ms-academic al actualizar plannedStartDate de un curso
+      description: Sincroniza la fecha planificada de inicio hacia ms-ai.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseScheduleUpdatedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -670,6 +810,90 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/AiEvaluationCompletedPayload"
+
+    AiJailbreakDetectedMessage:
+      name: AiJailbreakDetectedMessage
+      title: AiJailbreakDetectedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiJailbreakDetectedPayload"
+
+    AiCalibrationApprovedMessage:
+      name: AiCalibrationApprovedMessage
+      title: AiCalibrationApprovedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiCalibrationApprovedPayload"
+
+    AiCalibrationAlertMessage:
+      name: AiCalibrationAlertMessage
+      title: AiCalibrationAlertEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiCalibrationAlertPayload"
+
+    AiEvaluationRetryMessage:
+      name: AiEvaluationRetryMessage
+      title: AiEvaluationRetryEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiEvaluationRetryOrDlqPayload"
+
+    AiEvaluationDlqMessage:
+      name: AiEvaluationDlqMessage
+      title: AiEvaluationDlqEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiEvaluationRetryOrDlqPayload"
+
+    AiAppealOverriddenMessage:
+      name: AiAppealOverriddenMessage
+      title: AiAppealOverriddenEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiAppealOverriddenPayload"
+
+    CourseScheduleUpdatedMessage:
+      name: CourseScheduleUpdatedMessage
+      title: CourseScheduleUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseScheduleUpdatedPayload"
 
     CourseCreatedMessage:
       name: CourseCreatedMessage
@@ -859,10 +1083,59 @@ components:
           type: string
           format: date-time
 
+    AiCalibrationApprovedPayload:
+      type: object
+      required: [course_id, calibration_id, model_id, model_version, rubric_version, approved_at]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        calibration_id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+        model_version:
+          type: string
+        rubric_version:
+          type: string
+        approved_at:
+          type: string
+          format: date-time
+
+    AiCalibrationAlertPayload:
+      type: object
+      required: [course_id, days_until_start, start_date, reason]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        days_until_start:
+          type: integer
+        start_date:
+          type: string
+          format: date-time
+        reason:
+          type: string
+
+    CourseScheduleUpdatedPayload:
+      type: object
+      required: [course_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        planned_start_date:
+          type: string
+          format: date-time
+
     ChallengeCompletedPayload:
       type: object
       required: [course_id, user_id, challenge_id, difficulty, mandatory, is_llm_generated]
       properties:
+        submission_id:
+          type: string
+          format: uuid
         course_id:
           type: string
           format: uuid
@@ -906,6 +1179,14 @@ components:
           type: integer
         max_retries:
           type: integer
+        status:
+          type: string
+        difficulty:
+          type: string
+        practice_mode:
+          type: boolean
+        challenge_subtype:
+          type: string
 
     ChallengeFailedPayload:
       type: object
@@ -1026,6 +1307,32 @@ components:
           type: string
         rubric_version:
           type: string
+
+    AiJailbreakDetectedPayload:
+      type: object
+      required: [incident_id, course_id, challenge_id, student_user_id, session_id, incident_type, severity, detected_at]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        student_user_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+        incident_type:
+          type: string
+        severity:
+          type: string
+        detected_at:
+          type: string
+          format: date-time
 
     CourseCreatedPayload:
       type: object
@@ -1149,3 +1456,53 @@ components:
         confirmed_at:
           type: string
           format: date-time
+
+    AiEvaluationRetryOrDlqPayload:
+      type: object
+      required: [submission_id, course_id, challenge_id, user_id, attempt_count, error_reason]
+      properties:
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        attempt_count:
+          type: integer
+        error_reason:
+          type: string
+
+    AiAppealOverriddenPayload:
+      type: object
+      required: [appeal_id, evaluation_id, submission_id, course_id, user_id, old_modifier_pct, new_modifier_pct, resolved_by, resolution_note]
+      properties:
+        appeal_id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        old_modifier_pct:
+          type: number
+        new_modifier_pct:
+          type: number
+        resolved_by:
+          type: string
+          format: uuid
+        resolution_note:
+          type: string

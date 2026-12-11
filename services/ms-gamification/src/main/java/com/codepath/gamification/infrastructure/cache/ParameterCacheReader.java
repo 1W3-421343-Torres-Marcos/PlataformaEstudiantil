@@ -91,6 +91,21 @@ public class ParameterCacheReader {
         return 15;
     }
 
+    public int getPar05AiModifierPercent() {
+        JsonNode value = readParameterValue("PAR-05");
+        if (value != null && value.isNumber()) {
+            return Math.max(0, Math.min(100, value.asInt(20)));
+        }
+        if (value != null && value.isTextual()) {
+            try {
+                return Math.max(0, Math.min(100, Integer.parseInt(value.asText().trim())));
+            } catch (NumberFormatException ignored) {
+                return 20;
+            }
+        }
+        return 20;
+    }
+
     public List<Integer> getPar09LevelThresholds() {
         JsonNode value = readParameterValue("PAR-09");
         if (value != null && value.isArray() && !value.isEmpty()) {

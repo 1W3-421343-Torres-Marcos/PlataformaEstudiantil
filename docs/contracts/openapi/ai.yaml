@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-ai API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato base del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
+    Contrato del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
     Evaluador separado calibrado con Golden Set, Moderador síncrono, RAG y generador (db_ai + pgvector
-    y MongoDB ai_transcripts). Endpoints funcionales se incorporan en F3.
+    y MongoDB ai_transcripts).
   license:
     name: MIT
     identifier: MIT
@@ -28,16 +28,28 @@ servers:
 tags:
   - name: Health
     description: Salud del microservicio ms-ai
+  - name: AdminModels
+    description: Asignación global Multi-LLM por función y auditoría (ADMIN)
+  - name: TranscriptsAndReferences
+    description: Consulta de transcripciones MongoDB y soluciones de referencia protegidas
+  - name: Tutor
+    description: Tutor pedagógico anti-fuga, niveles de riesgo e incidentes de seguridad (RF-IA-04..21)
+  - name: Evaluations
+    description: Evaluador separado, rúbrica versionada 30/25/20/15/10 y consultas de score (RF-IA-12..18)
+  - name: Calibrations
+    description: Golden Set en 2 niveles (PAR-14), calibración bloqueante y alertas pre-inicio (RF-IA-28..36b)
+  - name: Appeals
+    description: Apelaciones de alumnos, override docente auditado y resiliencia/DLQ (RF-IA-25..27)
 
 paths:
   /health:
     get:
       operationId: getAiHealth
       summary: Estado de salud de ms-ai
-      description: Verifica disponibilidad del servicio FastAPI y conectividad a db_ai/ai_transcripts.
+      description: Verifica disponibilidad del servicio FastAPI y conectividad a db_ai, ai_transcripts y Redis.
       tags: [Health]
       security:
-        - BearerAuth: []
+        - {}
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -51,8 +63,957 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "400":
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/models:
+    get:
+      operationId: listAiModelAssignments
+      summary: Lista la configuración global de modelos para las 5 funciones IA
+      description: Devuelve la asignación activa por función (TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG) restringida a ADMIN.
+      tags: [AdminModels]
+      x-rf-ids: [RF-IA-11, RF-IA-22, RF-IA-24, RF-IA-25]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de configuraciones por función
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAssignmentListResponse"
         "401":
-          description: No autenticado
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/models/{functionName}:
+    put:
+      operationId: updateAiModelAssignment
+      summary: Actualiza el proveedor/modelo de una función IA con auditoría obligatoria
+      description: Permite cambiar el modelo/proveedor en caliente sin cambios de código; rechaza fallback_models en EVALUATOR.
+      tags: [AdminModels]
+      x-rf-ids: [RF-IA-11, RF-IA-22, RF-IA-23, RF-IA-24, RF-IA-25]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: functionName
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateModelAssignmentRequest"
+      responses:
+        "200":
+          description: Asignación actualizada y auditada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAssignment"
+        "400":
+          description: Error de validación (ej. EVALUATOR_SINGLE_MODEL_ONLY)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/models/audit:
+    get:
+      operationId: listAiModelAudit
+      summary: Lista el historial auditado de cambios de modelos IA
+      description: Consulta inmutable de cambios de proveedor/modelo por función ejecutados por ADMIN.
+      tags: [AdminModels]
+      x-rf-ids: [RF-IA-23, RF-IA-24]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: functionName
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Historial auditado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAssignmentAuditListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/transcripts:
+    get:
+      operationId: listCourseAiTranscripts
+      summary: Lista transcripciones de tutorías persistidas en MongoDB ai_transcripts
+      description: Para ALUMNO restringe automáticamente al usuario autenticado; PROFESOR/ADMIN pueden filtrar por studentId y challengeId.
+      tags: [TranscriptsAndReferences]
+      x-rf-ids: [RF-IA-03, RF-IA-35]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: challengeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Transcripciones encontradas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /challenges/{challengeId}/reference:
+    put:
+      operationId: upsertChallengeAiReference
+      summary: Registra o actualiza la solución de referencia para filtro anti-fuga
+      description: Excluye acceso a ALUMNO; usado internamente por ms-ai para comparación AST tree-sitter y texto normalizado.
+      tags: [TranscriptsAndReferences]
+      x-rf-ids: [RF-IA-20, PAR-11]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertChallengeReferenceRequest"
+      responses:
+        "200":
+          description: Referencia guardada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallengeAiReference"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    get:
+      operationId: getChallengeAiReference
+      summary: Obtiene la solución de referencia de un desafío (PROFESOR/ADMIN)
+      description: Consulta protegida por rol para docentes y administradores.
+      tags: [TranscriptsAndReferences]
+      x-rf-ids: [RF-IA-20]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Referencia encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallengeAiReference"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          description: Referencia no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tutor/chat:
+    post:
+      operationId: postTutorChat
+      summary: Envía consulta al Tutor Pedagógico IA con salvaguardas anti-fuga y anti-jailbreak
+      description: >
+        Aplica rate-limit Redis, clasificación de riesgo (HIGH/MEDIUM/LOW), perímetro temático,
+        bloqueo silencioso anti-jailbreak y filtro AST tree-sitter/texto contra PAR-11.
+      tags: [Tutor]
+      x-rf-ids: [RF-IA-04..10, RF-IA-19..21, PAR-11]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TutorChatRequest"
+      responses:
+        "200":
+          description: Respuesta pedagógica (o degradada si Tutor no está disponible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorChatResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "429":
+          description: Límite de consultas al Tutor superado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/incidents:
+    get:
+      operationId: listCourseSecurityIncidents
+      summary: Lista alertas de intentos de jailbreak detectados en el curso (PROFESOR/ADMIN)
+      description: Expone incidentes silenciosos registrados para revisión docente.
+      tags: [Tutor]
+      x-rf-ids: [RF-IA-21]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de incidentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityIncidentListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/incidents/{incidentId}/ack:
+    post:
+      operationId: acknowledgeCourseSecurityIncident
+      summary: Marca como revisado un incidente de seguridad IA (PROFESOR/ADMIN)
+      description: Registra auditoría de revisión docente sobre un intento de jailbreak.
+      tags: [Tutor]
+      x-rf-ids: [RF-IA-21]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Incidente marcado como revisado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityIncident"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /rubrics/active:
+    get:
+      operationId: getActiveAiRubric
+      summary: Obtiene la rúbrica declarativa versionada activa (30/25/20/15/10)
+      description: Expone los pesos y criterios de evaluación de la versión activa.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-12, RF-IA-13]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Rúbrica activa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RubricView"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /evaluations/evaluate:
+    post:
+      operationId: evaluateSubmissionOnDemand
+      summary: Ejecuta manualmente la evaluación separada sobre una entrega (PROFESOR/ADMIN)
+      description: Invoca al Evaluador único con encapsulamiento anti prompt-injection y emite ai.evaluation.completed.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-12..17, RF-IA-25, PAR-05]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluateSubmissionRequest"
+      responses:
+        "200":
+          description: Evaluación generada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiEvaluationView"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/evaluations/submission/{submissionId}:
+    get:
+      operationId: getEvaluationBySubmission
+      summary: Consulta el desglose transparente de evaluación IA por entrega
+      description: Devuelve dimensiones, confianza, model_id, model_version y rubric_version; restringido al alumno dueño o staff.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-15, RF-IA-17]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: submissionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Evaluación encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiEvaluationView"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          description: Evaluación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/evaluations/mine:
+    get:
+      operationId: listMyCourseEvaluations
+      summary: Lista las evaluaciones de IA del usuario autenticado en el curso
+      description: Historial propio de evaluaciones por rúbrica.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-15, RF-IA-17]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de evaluaciones propias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiEvaluationListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/evaluations:
+    get:
+      operationId: listCourseEvaluations
+      summary: Lista evaluaciones de IA del curso (PROFESOR/ADMIN ven todo; ALUMNO solo propias)
+      description: Consulta de evaluaciones de IA por curso.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-15..18]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de evaluaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiEvaluationListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /admin/golden-set/platform:
+    get:
+      operationId: listPlatformGoldenSet
+      summary: Lista casos activos del Golden Set base de plataforma
+      description: Casos de referencia Nivel 1 para habilitar modelos en EVALUATOR bajo PAR-14.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, PAR-14]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de casos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCaseListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    post:
+      operationId: createPlatformGoldenSetCase
+      summary: Crea un caso en el Golden Set base de plataforma (ADMIN)
+      description: Registra caso de referencia Nivel 1.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoldenSetCaseRequest"
+      responses:
+        "201":
+          description: Caso creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCase"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/golden-set/platform/{caseId}:
+    delete:
+      operationId: deactivatePlatformGoldenSetCase
+      summary: Da de baja lógica un caso del Golden Set de plataforma (ADMIN)
+      description: Baja lógica sin hard delete.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, RF-NFR-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Caso desactivado
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/calibrations/platform:
+    post:
+      operationId: runPlatformCalibration
+      summary: Ejecuta calibración Nivel 1 del modelo EVALUATOR contra PAR-14 (ADMIN)
+      description: Valida desvíos ±5 promedio y ±10 por dimensión para habilitar el modelo.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, RF-IA-30, PAR-14]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Resultado de calibración de plataforma
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalibrationResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    get:
+      operationId: getLatestPlatformCalibration
+      summary: Consulta la última calibración Nivel 1 del modelo EVALUATOR activo
+      description: Retorna el estado vigente de calibración en plataforma.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, RF-IA-30]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Última calibración de plataforma
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/golden-set:
+    get:
+      operationId: listCourseGoldenSet
+      summary: Lista casos del Golden Set del curso (PROFESOR/ADMIN)
+      description: Casos específicos de Nivel 2 para calibración obligatoria del curso.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29, RF-IA-31]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Casos del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCaseListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    post:
+      operationId: createCourseGoldenSetCase
+      summary: Agrega un caso al Golden Set del curso (PROFESOR/ADMIN)
+      description: Registra caso específico del curso para calibrar antes de activar.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29, RF-IA-31]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoldenSetCaseRequest"
+      responses:
+        "201":
+          description: Caso creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCase"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/golden-set/{caseId}:
+    delete:
+      operationId: deactivateCourseGoldenSetCase
+      summary: Desactiva lógicamente un caso del Golden Set del curso
+      description: Baja lógica sin hard delete.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29, RF-NFR-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Caso desactivado
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/calibrate:
+    post:
+      operationId: runCourseCalibration
+      summary: Ejecuta calibración Nivel 2 del curso (requiere Nivel 1 aprobado)
+      description: Evalúa los casos del curso contra PAR-14 y emite ai.calibration.approved si aprueba.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29..31, RF-IA-36, PAR-14]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resultado de calibración del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalibrationResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
+          description: Falta calibración Nivel 1 en plataforma
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/calibration:
+    get:
+      operationId: getCourseCalibration
+      summary: Consulta el estado de calibración del curso y la última corrida
+      description: Expone estado aprobado y detalle de la última calibración ejecutada.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-36]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Estado de calibración
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/calibration-alert:
+    get:
+      operationId: getCourseCalibrationAlert
+      summary: Consulta alerta pre-inicio de curso sin calibrar (RF-IA-36b)
+      description: Detecta si el curso en DRAFT está próximo a iniciar sin calibración aprobada.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-36b]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Alerta activa o null
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /alerts/uncalibrated-courses:
+    get:
+      operationId: listUncalibratedCourseAlerts
+      summary: Lista alertas pre-inicio de cursos DRAFT sin calibrar
+      description: Evalúa cursos próximos a iniciar dentro de windowDays sin calibración aprobada.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-36b]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: windowDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 7
+      responses:
+        "200":
+          description: Lista de alertas
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/evaluations/pending:
+    get:
+      operationId: listCoursePendingEvaluations
+      summary: Lista evaluaciones diferidas o en DLQ pendientes de un curso
+      description: Permite al docente titular o ADMIN inspeccionar entregas pendientes de reproceso.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-27]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Evaluaciones pendientes
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/evaluations/pending:
+    get:
+      operationId: listAllPendingEvaluations
+      summary: Bandeja global ADMIN de evaluaciones IA diferidas o en DLQ
+      description: Lista todas las evaluaciones en estado PENDING_DEFERRED o FAILED_DLQ.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-27]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Bandeja global de evaluaciones pendientes
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/evaluations/{evaluationId}/retry:
+    post:
+      operationId: retryDeferredEvaluation
+      summary: Reprocesa manualmente una evaluación diferida o en DLQ
+      description: Ejecuta nuevamente el Evaluador sobre una evaluación en PENDING_DEFERRED o FAILED_DLQ.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-27]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: evaluationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Evaluación reprocesada
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          description: La evaluación no está pendiente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/appeals:
+    post:
+      operationId: createAppeal
+      summary: Crea una apelación sobre una evaluación IA del alumno
+      description: Permite al alumno titular apelar una evaluación COMPLETED, NEUTRAL_TUTOR_DOWN u OVERRIDDEN.
+      tags: [Appeals]
+      x-rf-ids: [RF-IA-25]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAppealRequest"
+      responses:
+        "201":
+          description: Apelación registrada en estado OPEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAppealResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          description: Ya existe apelación abierta o evaluación no apelable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      operationId: listAppeals
+      summary: Lista apelaciones de un curso (alumno ve solo propias; docente/ADMIN todas)
+      description: Devuelve el historial de apelaciones filtrado opcionalmente por estado.
+      tags: [Appeals]
+      x-rf-ids: [RF-IA-25]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [OPEN, APPROVED_OVERRIDE, REJECTED]
+      responses:
+        "200":
+          description: Lista de apelaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAppealListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/appeals/{appealId}/resolve:
+    post:
+      operationId: resolveAppeal
+      summary: Resuelve una apelación aprobando override auditado o rechazándola
+      description: Recalcula el score 30/25/20/15/10 y PAR-05 y publica ai.appeal.overridden si aprueba.
+      tags: [Appeals]
+      x-rf-ids: [RF-IA-25, PAR-05]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: appealId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveAppealRequest"
+      responses:
+        "200":
+          description: Apelación resuelta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAppealResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          description: Apelación ya resuelta
           content:
             application/json:
               schema:
@@ -65,6 +1026,20 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  responses:
+    UnauthorizedError:
+      description: No autenticado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: Acceso denegado por rol
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
   schemas:
     HealthStatus:
       type: object
@@ -76,6 +1051,492 @@ components:
         service:
           type: string
           example: ms-ai
+        components:
+          type: object
+          additionalProperties:
+            type: string
+
+    ModelAssignment:
+      type: object
+      required:
+        - functionName
+        - primaryModel
+        - provider
+        - modelVersion
+        - fallbackModels
+        - temperature
+        - maxTokens
+        - active
+        - updatedAt
+      properties:
+        functionName:
+          type: string
+          enum: [TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG]
+        primaryModel:
+          type: string
+        provider:
+          type: string
+        modelVersion:
+          type: string
+        fallbackModels:
+          type: array
+          items:
+            type: string
+        temperature:
+          type: number
+        maxTokens:
+          type: integer
+        active:
+          type: boolean
+        updatedBy:
+          type: [string, "null"]
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+
+    ModelAssignmentListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelAssignment"
+
+    UpdateModelAssignmentRequest:
+      type: object
+      required: [primary_model, provider, model_version, reason]
+      properties:
+        primary_model:
+          type: string
+          minLength: 1
+        provider:
+          type: string
+          minLength: 1
+        model_version:
+          type: string
+          minLength: 1
+        fallback_models:
+          type: array
+          items:
+            type: string
+          default: []
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          default: 0.2
+        max_tokens:
+          type: integer
+          minimum: 64
+          maximum: 16384
+          default: 1024
+        active:
+          type: boolean
+          default: true
+        reason:
+          type: string
+          minLength: 3
+
+    ModelAssignmentAuditEntry:
+      type: object
+      required: [id, functionName, previousConfig, newConfig, reason, changedBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        functionName:
+          type: string
+        previousConfig:
+          $ref: "#/components/schemas/ModelAssignment"
+        newConfig:
+          $ref: "#/components/schemas/ModelAssignment"
+        reason:
+          type: string
+        changedBy:
+          type: string
+          format: uuid
+        correlationId:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ModelAssignmentAuditListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelAssignmentAuditEntry"
+
+    TranscriptListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    UpsertChallengeReferenceRequest:
+      type: object
+      required: [reference_solution]
+      properties:
+        course_id:
+          type: [string, "null"]
+          format: uuid
+        reference_solution:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          default: python
+        topic_keywords:
+          type: array
+          items:
+            type: string
+          default: []
+
+    ChallengeAiReference:
+      type: object
+      required: [challengeId, referenceSolution, language, topicKeywords, updatedBy, updatedAt]
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        courseId:
+          type: [string, "null"]
+          format: uuid
+        referenceSolution:
+          type: string
+        language:
+          type: string
+        topicKeywords:
+          type: array
+          items:
+            type: string
+        updatedBy:
+          type: string
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+
+    TutorChatRequest:
+      type: object
+      required: [course_id, challenge_id, student_message]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        session_id:
+          type: [string, "null"]
+        challenge_title:
+          type: string
+        challenge_statement:
+          type: string
+        challenge_subtype:
+          type: string
+          default: ALGORITHMS
+        language:
+          type: string
+          default: python
+        student_code:
+          type: [string, "null"]
+        student_message:
+          type: string
+          minLength: 1
+
+    TutorChatResponse:
+      type: object
+      required:
+        - sessionId
+        - reply
+        - riskLevel
+        - hintLevel
+        - tutorAvailable
+        - regeneratedByAntiLeak
+        - offTopicRedirected
+        - createdAt
+      properties:
+        sessionId:
+          type: string
+        reply:
+          type: string
+        riskLevel:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+        hintLevel:
+          type: integer
+        tutorAvailable:
+          type: boolean
+        modelUsed:
+          type: [string, "null"]
+        regeneratedByAntiLeak:
+          type: boolean
+        offTopicRedirected:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    SecurityIncident:
+      type: object
+      required:
+        - id
+        - courseId
+        - challengeId
+        - studentUserId
+        - sessionId
+        - incidentType
+        - severity
+        - excerptRedacted
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        challengeId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+        incidentType:
+          type: string
+        severity:
+          type: string
+        excerptRedacted:
+          type: string
+        reviewedBy:
+          type: [string, "null"]
+          format: uuid
+        reviewedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    SecurityIncidentListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityIncident"
+
+    RubricView:
+      type: object
+      required: [version, name, weights, criteria, active, createdAt]
+      properties:
+        version:
+          type: string
+        name:
+          type: string
+        weights:
+          type: object
+          additionalProperties:
+            type: number
+        criteria:
+          type: object
+          additionalProperties:
+            type: string
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    EvaluateSubmissionRequest:
+      type: object
+      required: [submission_id, course_id, challenge_id, student_user_id]
+      properties:
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        student_user_id:
+          type: string
+          format: uuid
+        session_id:
+          type: [string, "null"]
+
+    AiEvaluationView:
+      type: object
+      required:
+        - id
+        - submissionId
+        - courseId
+        - challengeId
+        - studentUserId
+        - status
+        - modifierPct
+        - dimensions
+        - modelId
+        - modelVersion
+        - rubricVersion
+        - promptInjectionDetected
+        - attemptCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        submissionId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        challengeId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        finalScore:
+          type: [number, "null"]
+        modifierPct:
+          type: number
+        dimensions:
+          type: object
+          additionalProperties: true
+        confidence:
+          type: [number, "null"]
+        feedback:
+          type: object
+          additionalProperties: true
+        modelId:
+          type: string
+        modelVersion:
+          type: string
+        rubricVersion:
+          type: string
+        promptInjectionDetected:
+          type: boolean
+        attemptCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AiEvaluationListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiEvaluationView"
+
+    GoldenSetCaseRequest:
+      type: object
+      required: [title, transcript, expected_scores]
+      properties:
+        title:
+          type: string
+        transcript:
+          type: array
+          items:
+            type: object
+        expected_scores:
+          type: object
+          additionalProperties:
+            type: number
+
+    GoldenSetCase:
+      type: object
+      required: [id, scope, title, transcript, expectedScores, active, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        scope:
+          type: string
+          enum: [PLATFORM, COURSE]
+        courseId:
+          type: [string, "null"]
+          format: uuid
+        title:
+          type: string
+        transcript:
+          type: array
+          items:
+            type: object
+        expectedScores:
+          type: object
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    GoldenSetCaseListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoldenSetCase"
+
+    CalibrationResult:
+      type: object
+      required: [id, modelId, modelVersion, rubricVersion, avgDeviation, maxDimDeviation, passed, executedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+        modelVersion:
+          type: string
+        rubricVersion:
+          type: string
+        avgDeviation:
+          type: number
+        maxDimDeviation:
+          type: number
+        passed:
+          type: boolean
+        par14Snapshot:
+          type: object
+        details:
+          type: object
+        executedBy:
+          type: string
+          format: uuid
+        executedAt:
+          type: string
+          format: date-time
 
     ErrorResponse:
       type: object
@@ -92,3 +1553,104 @@ components:
         timestamp:
           type: string
           format: date-time
+
+    CreateAppealRequest:
+      type: object
+      required: [evaluation_id, reason]
+      properties:
+        evaluation_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 5
+
+    AppealDimensionScores:
+      type: object
+      required: [autonomy, clarity, progression, limits, efficiency]
+      properties:
+        autonomy:
+          type: number
+          minimum: 0
+          maximum: 100
+        clarity:
+          type: number
+          minimum: 0
+          maximum: 100
+        progression:
+          type: number
+          minimum: 0
+          maximum: 100
+        limits:
+          type: number
+          minimum: 0
+          maximum: 100
+        efficiency:
+          type: number
+          minimum: 0
+          maximum: 100
+
+    ResolveAppealRequest:
+      type: object
+      required: [decision, resolution_note]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE, REJECT]
+        resolution_note:
+          type: string
+        new_scores:
+          $ref: "#/components/schemas/AppealDimensionScores"
+
+    AiAppealResponse:
+      type: object
+      required: [id, evaluationId, submissionId, courseId, studentUserId, reason, status, originalModifierPct, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluationId:
+          type: string
+          format: uuid
+        submissionId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, APPROVED_OVERRIDE, REJECTED]
+        originalModifierPct:
+          type: number
+        newScores:
+          type: [object, "null"]
+        newFinalScore:
+          type: [number, "null"]
+        newModifierPct:
+          type: [number, "null"]
+        resolutionNote:
+          type: [string, "null"]
+        resolvedBy:
+          type: [string, "null"]
+          format: uuid
+        resolvedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    AiAppealListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiAppealResponse"

@@ -166,6 +166,15 @@
               <span>{{ 'courses.actions.openClosure' | translate }}</span>
             </a>
 
+            <a
+              [routerLink]="['/courses', course.id, 'ai-calibration']"
+              (click)="selectCourse(course)"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary"
+            >
+              <lucide-icon [img]="AiIcon" [size]="14" [strokeWidth]="1.75" />
+              <span>{{ 'courses.actions.openAiCalibration' | translate }}</span>
+            </a>
+
             @if (course.status === 'DRAFT') {
               <button
                 type="button"

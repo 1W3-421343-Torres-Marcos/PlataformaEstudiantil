@@ -1,0 +1,339 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <a
+        routerLink="/courses"
+        class="mb-2 inline-flex items-center gap-1.5 text-xs text-ink-secondary hover:text-brand-secondary"
+      >
+        <lucide-icon [img]="BackIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'ai.calibration.backToCourses' | translate }}</span>
+      </a>
+      <div class="flex items-center gap-2 text-brand-primary">
+        <lucide-icon [img]="ShieldCheckIcon" [size]="22" [strokeWidth]="1.75" />
+        <h1 class="text-2xl font-bold text-ink-primary">{{ 'ai.calibration.courseTitle' | translate }}</h1>
+      </div>
+      <p class="mt-1 text-sm text-ink-secondary">{{ 'ai.calibration.courseSubtitle' | translate }}</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="loadAll()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-2 text-xs font-medium text-ink-primary hover:border-brand-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'ai.calibration.refreshAction' | translate }}</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="runCourseCalibration()"
+        [disabled]="readOnly() || calibrating()"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+      >
+        <lucide-icon [img]="PlayIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'ai.calibration.runCourseAction' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (readOnly()) {
+    <div class="rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 p-3 text-xs text-gamif-coins">
+      {{ 'course.archivedReadOnlyBanner' | translate }}
+    </div>
+  }
+
+  @if (preStartAlert(); as alert) {
+    <div class="flex items-start gap-2 rounded-xl border border-gamif-coins/50 bg-gamif-coins/15 p-3.5 text-xs text-gamif-coins">
+      <lucide-icon [img]="AlertIcon" [size]="16" [strokeWidth]="1.75" class="mt-0.5 shrink-0" />
+      <div>
+        <p class="font-semibold">{{ 'ai.calibration.preStartAlertTitle' | translate }}</p>
+        <p class="mt-0.5 text-ink-secondary">
+          {{ alert.message }} ({{ 'ai.calibration.daysUntilStartLabel' | translate }}: {{ alert.daysUntilStart }})
+        </p>
+      </div>
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (successKey(); as key) {
+    <div class="rounded-lg border border-rank-p90/40 bg-rank-p90/15 p-3 text-xs text-rank-p90">
+      {{ key | translate }}
+    </div>
+  }
+
+  @if (calibrationStatus(); as st) {
+    <div class="grid gap-4 rounded-xl border border-border bg-panel p-5 text-xs md:grid-cols-4">
+      <div>
+        <p class="text-ink-muted">{{ 'ai.calibration.statusLabel' | translate }}</p>
+        <p class="mt-1 inline-flex items-center gap-1.5 font-semibold" [class]="st.approved ? 'text-rank-p90' : 'text-gamif-lives'">
+          @if (st.approved) {
+            <lucide-icon [img]="CheckIcon" [size]="15" [strokeWidth]="1.75" />
+            <span>{{ 'ai.calibration.approvedState' | translate }}</span>
+          } @else {
+            <lucide-icon [img]="XIcon" [size]="15" [strokeWidth]="1.75" />
+            <span>{{ 'ai.calibration.pendingState' | translate }}</span>
+          }
+        </p>
+      </div>
+      <div>
+        <p class="text-ink-muted">{{ 'ai.calibration.modelLabel' | translate }}</p>
+        <p class="mt-1 font-mono text-ink-primary">{{ st.modelId }} ({{ st.modelVersion }})</p>
+      </div>
+      <div>
+        <p class="text-ink-muted">{{ 'ai.evaluation.rubricLabel' | translate }}</p>
+        <p class="mt-1 font-mono text-ink-primary">{{ st.rubricVersion }}</p>
+      </div>
+      @if (latestCalibration(); as lastCal) {
+        <div>
+          <p class="text-ink-muted">{{ 'ai.calibration.deviationSummaryLabel' | translate }}</p>
+          <p class="mt-1 font-mono text-ink-primary">
+            {{ 'ai.calibration.avgDevLabel' | translate }}: {{ lastCal.avgDeviation }} · {{ 'ai.calibration.maxDimDevLabel' | translate }}: {{ lastCal.maxDimDeviation }}
+          </p>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <h2 class="text-base font-semibold text-ink-primary">{{ 'ai.calibration.courseGoldenSetTitle' | translate }}</h2>
+
+      @if (goldenCases().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'ai.calibration.emptyGoldenSet' | translate }}</p>
+      } @else {
+        <div class="max-h-56 space-y-2 overflow-y-auto">
+          @for (c of goldenCases(); track c.id) {
+            <div class="flex items-start justify-between gap-2 rounded-lg border border-border bg-app p-3 text-xs">
+              <div>
+                <p class="font-semibold text-ink-primary">{{ c.title }}</p>
+                <p class="mt-0.5 font-mono text-[11px] text-ink-muted">
+                  aut={{ c.expectedScores['autonomy'] }} · cla={{ c.expectedScores['clarity'] }} · prog={{ c.expectedScores['progression'] }} · lim={{ c.expectedScores['limits'] }} · eff={{ c.expectedScores['efficiency'] }}
+                </p>
+              </div>
+              @if (!readOnly()) {
+                <button
+                  type="button"
+                  (click)="deactivateCase(c.id)"
+                  [attr.aria-label]="'ai.calibration.deleteCaseAria' | translate"
+                  class="rounded border border-border bg-elevated p-1 text-ink-muted hover:text-semantic-error"
+                >
+                  <lucide-icon [img]="TrashIcon" [size]="13" [strokeWidth]="1.75" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (!readOnly()) {
+        <form (ngSubmit)="addCourseCase()" class="space-y-2 border-t border-border pt-3 text-xs">
+          <p class="font-semibold text-ink-secondary">{{ 'ai.calibration.addCaseTitle' | translate }}</p>
+          <input
+            type="text"
+            name="courseCaseTitle"
+            [ngModel]="newCaseTitle()"
+            (ngModelChange)="newCaseTitle.set($event)"
+            [placeholder]="'ai.calibration.caseTitlePlaceholder' | translate"
+            class="w-full rounded border border-border bg-app px-2.5 py-1.5 text-ink-primary"
+          />
+          <input
+            type="text"
+            name="courseCasePrompt"
+            [ngModel]="newCasePrompt()"
+            (ngModelChange)="newCasePrompt.set($event)"
+            [placeholder]="'ai.calibration.caseTurnPlaceholder' | translate"
+            class="w-full rounded border border-border bg-app px-2.5 py-1.5 text-ink-primary"
+          />
+          <div class="grid grid-cols-5 gap-2">
+            <input type="number" name="expAut" min="0" max="100" [ngModel]="newCaseExpectedAutonomy()" (ngModelChange)="newCaseExpectedAutonomy.set(+$event)" class="rounded border border-border bg-app px-2 py-1 font-mono" />
+            <input type="number" name="expCla" min="0" max="100" [ngModel]="newCaseExpectedClarity()" (ngModelChange)="newCaseExpectedClarity.set(+$event)" class="rounded border border-border bg-app px-2 py-1 font-mono" />
+            <input type="number" name="expPro" min="0" max="100" [ngModel]="newCaseExpectedProgression()" (ngModelChange)="newCaseExpectedProgression.set(+$event)" class="rounded border border-border bg-app px-2 py-1 font-mono" />
+            <input type="number" name="expLim" min="0" max="100" [ngModel]="newCaseExpectedLimits()" (ngModelChange)="newCaseExpectedLimits.set(+$event)" class="rounded border border-border bg-app px-2 py-1 font-mono" />
+            <input type="number" name="expEff" min="0" max="100" [ngModel]="newCaseExpectedEfficiency()" (ngModelChange)="newCaseExpectedEfficiency.set(+$event)" class="rounded border border-border bg-app px-2 py-1 font-mono" />
+          </div>
+          <button
+            type="submit"
+            [disabled]="newCaseTitle().trim().length < 3 || !newCasePrompt().trim()"
+            class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary disabled:opacity-50"
+          >
+            <lucide-icon [img]="PlusIcon" [size]="13" [strokeWidth]="1.75" />
+            <span>{{ 'ai.calibration.addCaseAction' | translate }}</span>
+          </button>
+        </form>
+      }
+    </div>
+
+    <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <div class="flex items-center gap-2">
+        <lucide-icon [img]="ScaleIcon" [size]="18" [strokeWidth]="1.75" class="text-brand-secondary" />
+        <h2 class="text-base font-semibold text-ink-primary">{{ 'ai.appeals.inboxTitle' | translate }}</h2>
+      </div>
+
+      @if (appeals().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'ai.appeals.emptyInbox' | translate }}</p>
+      } @else {
+        <div class="max-h-72 space-y-2 overflow-y-auto">
+          @for (ap of appeals(); track ap.id) {
+            <div class="space-y-2 rounded-lg border border-border bg-app p-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono font-semibold text-brand-secondary">
+                  {{ ('ai.appeals.status.' + ap.status) | translate }}
+                </span>
+                <span class="font-mono text-ink-muted">
+                  {{ 'ai.appeals.originalModifierLabel' | translate }}: {{ ap.originalModifierPct }}%
+                  @if (ap.newModifierPct !== null) {
+                    -> {{ ap.newModifierPct }}%
+                  }
+                </span>
+              </div>
+              <p class="text-ink-primary">{{ ap.reason }}</p>
+              @if (ap.status === 'OPEN' && !readOnly()) {
+                <button
+                  type="button"
+                  (click)="openResolve(ap)"
+                  class="rounded border border-brand-primary/50 bg-brand-primary/15 px-2.5 py-1 font-medium text-brand-secondary hover:bg-brand-primary/25"
+                >
+                  {{ 'ai.appeals.reviewAction' | translate }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (resolvingAppealId(); as apId) {
+        <div class="space-y-3 rounded-lg border border-brand-primary/40 bg-app p-4 text-xs">
+          <p class="font-semibold text-ink-primary">{{ 'ai.appeals.resolveTitle' | translate }}</p>
+          <div class="grid grid-cols-5 gap-2">
+            <div>
+              <label class="block text-[10px] text-ink-muted">{{ 'ai.evaluation.dimensions.autonomy' | translate }}</label>
+              <input type="number" min="0" max="100" name="ovAut" [ngModel]="overrideAutonomy()" (ngModelChange)="overrideAutonomy.set(+$event)" class="w-full rounded border border-border bg-panel px-2 py-1 font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-ink-muted">{{ 'ai.evaluation.dimensions.clarity' | translate }}</label>
+              <input type="number" min="0" max="100" name="ovCla" [ngModel]="overrideClarity()" (ngModelChange)="overrideClarity.set(+$event)" class="w-full rounded border border-border bg-panel px-2 py-1 font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-ink-muted">{{ 'ai.evaluation.dimensions.progression' | translate }}</label>
+              <input type="number" min="0" max="100" name="ovPro" [ngModel]="overrideProgression()" (ngModelChange)="overrideProgression.set(+$event)" class="w-full rounded border border-border bg-panel px-2 py-1 font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-ink-muted">{{ 'ai.evaluation.dimensions.limits' | translate }}</label>
+              <input type="number" min="0" max="100" name="ovLim" [ngModel]="overrideLimits()" (ngModelChange)="overrideLimits.set(+$event)" class="w-full rounded border border-border bg-panel px-2 py-1 font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-ink-muted">{{ 'ai.evaluation.dimensions.efficiency' | translate }}</label>
+              <input type="number" min="0" max="100" name="ovEff" [ngModel]="overrideEfficiency()" (ngModelChange)="overrideEfficiency.set(+$event)" class="w-full rounded border border-border bg-panel px-2 py-1 font-mono" />
+            </div>
+          </div>
+          <input
+            type="text"
+            name="resolveNote"
+            [ngModel]="resolveNote()"
+            (ngModelChange)="resolveNote.set($event)"
+            [placeholder]="'ai.appeals.resolutionNotePlaceholder' | translate"
+            class="w-full rounded border border-border bg-panel px-2.5 py-1.5 text-ink-primary"
+          />
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              (click)="submitAppealResolution('APPROVE')"
+              [disabled]="resolving() || resolveNote().trim().length < 3"
+              class="rounded-lg bg-rank-p90/20 px-3 py-1.5 font-semibold text-rank-p90 hover:bg-rank-p90/30 disabled:opacity-50"
+            >
+              {{ 'ai.appeals.approveOverrideAction' | translate }}
+            </button>
+            <button
+              type="button"
+              (click)="submitAppealResolution('REJECT')"
+              [disabled]="resolving() || resolveNote().trim().length < 3"
+              class="rounded-lg bg-gamif-lives/20 px-3 py-1.5 font-semibold text-gamif-lives hover:bg-gamif-lives/30 disabled:opacity-50"
+            >
+              {{ 'ai.appeals.rejectAction' | translate }}
+            </button>
+            <button
+              type="button"
+              (click)="resolvingAppealId.set(null)"
+              class="ml-auto text-ink-muted hover:text-ink-primary"
+            >
+              {{ 'common.close' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="space-y-3 rounded-xl border border-border bg-panel p-5">
+      <div class="flex items-center gap-2">
+        <lucide-icon [img]="ShieldAlertIcon" [size]="18" [strokeWidth]="1.75" class="text-gamif-lives" />
+        <h2 class="text-base font-semibold text-ink-primary">{{ 'ai.incidents.title' | translate }}</h2>
+      </div>
+
+      @if (incidents().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'ai.incidents.empty' | translate }}</p>
+      } @else {
+        <div class="max-h-56 space-y-2 overflow-y-auto">
+          @for (inc of incidents(); track inc.id) {
+            <div class="flex items-start justify-between gap-2 rounded-lg border border-border bg-app p-3 text-xs">
+              <div class="space-y-0.5">
+                <p class="font-mono font-semibold text-gamif-lives">{{ inc.incidentType }} ({{ inc.severity }})</p>
+                <p class="text-ink-secondary">{{ inc.excerptRedacted }}</p>
+              </div>
+              @if (!inc.reviewedAt) {
+                <button
+                  type="button"
+                  (click)="ackIncident(inc.id)"
+                  class="shrink-0 rounded border border-border bg-elevated px-2.5 py-1 font-medium text-ink-primary hover:border-brand-primary"
+                >
+                  {{ 'ai.incidents.ackAction' | translate }}
+                </button>
+              } @else {
+                <span class="shrink-0 font-mono text-[11px] text-rank-p90">{{ 'ai.incidents.reviewedBadge' | translate }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="space-y-3 rounded-xl border border-border bg-panel p-5">
+      <h2 class="text-base font-semibold text-ink-primary">{{ 'ai.calibration.pendingCourseEvaluationsTitle' | translate }}</h2>
+      @if (pendingEvaluations().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'ai.admin.emptyPending' | translate }}</p>
+      } @else {
+        <div class="max-h-56 space-y-2 overflow-y-auto">
+          @for (ev of pendingEvaluations(); track ev.id) {
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-app p-3 text-xs">
+              <div>
+                <p class="font-mono font-semibold text-gamif-lives">
+                  {{ ('ai.evaluation.status.' + ev.status) | translate }} ({{ ev.attemptCount }})
+                </p>
+                <p class="font-mono text-[11px] text-ink-muted">{{ ev.submissionId }}</p>
+              </div>
+              <button
+                type="button"
+                (click)="retryEvaluation(ev.id)"
+                [disabled]="retryingId() === ev.id"
+                class="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+              >
+                <lucide-icon [img]="RefreshIcon" [size]="13" [strokeWidth]="1.75" />
+                <span>{{ 'ai.admin.retryAction' | translate }}</span>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>

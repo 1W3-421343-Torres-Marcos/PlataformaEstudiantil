@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Route,
+  ShieldCheck,
   Trophy,
   Users
 } from 'lucide-angular';
@@ -47,6 +48,7 @@ export class CoursesComponent implements OnInit {
   readonly RouteIcon = Route;
   readonly TrophyIcon = Trophy;
   readonly ClosureIcon = ClipboardCheck;
+  readonly AiIcon = ShieldCheck;
   readonly CoinsIcon = Coins;
 
   readonly isManager = computed(() => {

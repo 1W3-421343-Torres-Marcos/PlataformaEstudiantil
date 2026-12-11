@@ -27,6 +27,7 @@ public class AcademicEventPublisher {
     public static final String ROUTING_COURSE_CREATED = "course.created";
     public static final String ROUTING_COURSE_ACTIVATED = "course.activated";
     public static final String ROUTING_COURSE_ARCHIVED = "course.archived";
+    public static final String ROUTING_COURSE_SCHEDULE_UPDATED = "course.schedule.updated";
     public static final String ROUTING_ROADMAP_MANDATORY_UPDATED = "course.roadmap.mandatory_updated";
     public static final String ROUTING_CHALLENGE_SUBMITTED = "challenge.submitted";
     public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
@@ -114,6 +115,15 @@ public class AcademicEventPublisher {
         ));
     }
 
+    public void publishCourseScheduleUpdated(UUID courseId, Instant plannedStartDate) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("course_id", courseId.toString());
+        if (plannedStartDate != null) {
+            payload.put("planned_start_date", plannedStartDate.toString());
+        }
+        publish(ROUTING_COURSE_SCHEDULE_UPDATED, payload);
+    }
+
     public void publishChallengeSubmitted(
             UUID submissionId,
             UUID courseId,
@@ -122,14 +132,47 @@ public class AcademicEventPublisher {
             String category,
             int attemptNumber
     ) {
-        publish(ROUTING_CHALLENGE_SUBMITTED, Map.of(
-                "submission_id", submissionId.toString(),
-                "course_id", courseId.toString(),
-                "user_id", studentUserId.toString(),
-                "challenge_id", challengeId.toString(),
-                "category", category,
-                "attempt_number", attemptNumber
-        ));
+        publishChallengeSubmitted(
+                submissionId,
+                courseId,
+                studentUserId,
+                challengeId,
+                category,
+                attemptNumber,
+                "PENDING",
+                "BASICO",
+                false,
+                "",
+                0
+        );
+    }
+
+    public void publishChallengeSubmitted(
+            UUID submissionId,
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            String category,
+            int attemptNumber,
+            String status,
+            String difficulty,
+            boolean practiceMode,
+            String challengeSubtype,
+            int maxRetries
+    ) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("submission_id", submissionId.toString());
+        payload.put("course_id", courseId.toString());
+        payload.put("user_id", studentUserId.toString());
+        payload.put("challenge_id", challengeId.toString());
+        payload.put("category", category);
+        payload.put("attempt_number", attemptNumber);
+        payload.put("status", status != null ? status : "PENDING");
+        payload.put("difficulty", difficulty != null ? difficulty : "BASICO");
+        payload.put("practice_mode", practiceMode);
+        payload.put("challenge_subtype", challengeSubtype != null ? challengeSubtype : "");
+        payload.put("max_retries", maxRetries);
+        publish(ROUTING_CHALLENGE_SUBMITTED, payload);
     }
 
     public void publishChallengeCompleted(
@@ -141,16 +184,41 @@ public class AcademicEventPublisher {
             int attemptNumber,
             int maxRetries
     ) {
-        publish(ROUTING_CHALLENGE_COMPLETED, Map.of(
-                "course_id", courseId.toString(),
-                "user_id", studentUserId.toString(),
-                "challenge_id", challengeId.toString(),
-                "difficulty", difficulty,
-                "mandatory", mandatory,
-                "is_llm_generated", false,
-                "attempt_number", attemptNumber,
-                "max_retries", maxRetries
-        ));
+        publishChallengeCompleted(
+                null,
+                courseId,
+                studentUserId,
+                challengeId,
+                difficulty,
+                mandatory,
+                attemptNumber,
+                maxRetries
+        );
+    }
+
+    public void publishChallengeCompleted(
+            UUID submissionId,
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            String difficulty,
+            boolean mandatory,
+            int attemptNumber,
+            int maxRetries
+    ) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        if (submissionId != null) {
+            payload.put("submission_id", submissionId.toString());
+        }
+        payload.put("course_id", courseId.toString());
+        payload.put("user_id", studentUserId.toString());
+        payload.put("challenge_id", challengeId.toString());
+        payload.put("difficulty", difficulty);
+        payload.put("mandatory", mandatory);
+        payload.put("is_llm_generated", false);
+        payload.put("attempt_number", attemptNumber);
+        payload.put("max_retries", maxRetries);
+        publish(ROUTING_CHALLENGE_COMPLETED, payload);
     }
 
     public void publishChallengeFailed(

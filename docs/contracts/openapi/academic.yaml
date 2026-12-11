@@ -234,6 +234,41 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /courses/{courseId}/schedule:
+    put:
+      operationId: updateCourseSchedule
+      summary: Actualiza la fecha planificada de inicio de un curso
+      description: Configura plannedStartDate para monitoreo pre-inicio RF-IA-36b en ms-ai.
+      tags: [Courses]
+      x-rf-ids: [RF-IA-36b, RF-CUR-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plannedStartDate:
+                  type: [string, "null"]
+                  format: date-time
+      responses:
+        "200":
+          description: Curso actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /courses/{courseId}/roster:
     get:
       operationId: listCourseRoster

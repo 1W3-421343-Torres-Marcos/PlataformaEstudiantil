@@ -59,6 +59,9 @@ public class CourseEntity {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    @Column(name = "planned_start_date")
+    private Instant plannedStartDate;
+
     protected CourseEntity() {
     }
 
@@ -158,5 +161,13 @@ public class CourseEntity {
 
     public Instant getArchivedAt() {
         return archivedAt;
+    }
+
+    public Instant getPlannedStartDate() {
+        return plannedStartDate;
+    }
+
+    public void updatePlannedStartDate(Instant plannedStartDate) {
+        this.plannedStartDate = plannedStartDate;
     }
 }

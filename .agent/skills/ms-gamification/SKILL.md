@@ -54,6 +54,6 @@ description: "Especificaciones de economía Ledger por curso, vidas, insignias, 
 - [x] **F2.4** (`RF-RNK-10`, `RF-RNK-12..13`, `RF-CUR-08b`): Cierre manual exportable con 4 estados finales, evento `course.grades.confirmed` y respuesta síncrona a `ms-academic`.
 
 ### Fase F3, F5 y F6
-- [ ] **F3.3** & **F3.5** (`PAR-05`, `RF-IA-18`, `RF-IA-34`): Aplicación de modificador `PAR-05` diferido y recálculo vía ajuste ante override de apelación.
+- [x] **F3.3** & **F3.5** (`PAR-05`, `RF-IA-18`, `RF-IA-34`): Aplicación de modificador `PAR-05` diferido y recálculo vía ajuste ante override de apelación.
 - [ ] **F5.3** (`RF-REC-05`, `RF-INT-01..03`, `PAR-06`, `PAR-07`): Insignias destacables, compra directa de vidas/equipamiento y uso efectivo de escudo.
 - [ ] **F6.1** (`RF-INT-04..06`): Subastas concurrentes con bloqueo atómico sin saldos negativos, liberación a perdedores/cancelación y notificación WS.
