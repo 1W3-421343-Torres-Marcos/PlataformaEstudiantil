@@ -63,11 +63,11 @@ description: "Especificaciones del microservicio Python de IA multi-LLM, tutor a
 ## Criterios de aceptación
 
 ### Fase F3
-- [ ] **F3.1** (`RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35`): Capa LiteLLM multi-proveedor configurable por `ADMIN` con auditoría, rate-limit Redis y transcripciones persistidas en `ai_transcripts`.
-- [ ] **F3.2** (`RF-IA-04..10`, `RF-IA-19..21`, `PAR-11`): `pytest` verifica niveles de riesgo, perímetro temático, bloqueo silencioso anti-jailbreak con alerta docente y bloqueo/regeneración ante similitud AST/texto > 70%.
-- [ ] **F3.3** (`RF-IA-12..18`, `RF-IA-25`, `PAR-05`): Evaluador independiente con modelo único, rúbrica versionada 30/25/20/15/10, anti prompt-injection y emisión de ajuste `PAR-05`.
-- [ ] **F3.4** (`RF-IA-28..33`, `RF-IA-36`, `RF-IA-36b`, `PAR-14`): Golden Set plataforma (`±5`/`±10`) y calibración por curso bloqueando activación en `ms-academic`, más alerta previa al inicio.
-- [ ] **F3.5** (`RF-IA-18`, `RF-IA-27`, `RF-IA-34`, `RF-NFR-04`): Resiliencia ante caída Tutor/Evaluador con DLQ RabbitMQ bloqueando archivo y flujo completo de apelación + override auditado.
+- [x] **F3.1** (`RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35`): Capa LiteLLM multi-proveedor configurable por `ADMIN` con auditoría, rate-limit Redis y transcripciones persistidas en `ai_transcripts`.
+- [x] **F3.2** (`RF-IA-04..10`, `RF-IA-19..21`, `PAR-11`): `pytest` verifica niveles de riesgo, perímetro temático, bloqueo silencioso anti-jailbreak con alerta docente y bloqueo/regeneración ante similitud AST/texto > 70%.
+- [x] **F3.3** (`RF-IA-12..18`, `RF-IA-25`, `PAR-05`): Evaluador independiente con modelo único, rúbrica versionada 30/25/20/15/10, anti prompt-injection y emisión de ajuste `PAR-05`.
+- [x] **F3.4** (`RF-IA-28..33`, `RF-IA-36`, `RF-IA-36b`, `PAR-14`): Golden Set plataforma (`±5`/`±10`) y calibración por curso bloqueando activación en `ms-academic`, más alerta previa al inicio.
+- [x] **F3.5** (`RF-IA-18`, `RF-IA-27`, `RF-IA-34`, `RF-NFR-04`): Resiliencia ante caída Tutor/Evaluador con DLQ RabbitMQ bloqueando archivo y flujo completo de apelación + override auditado.
 
 ### Fase F5 y F6
 - [ ] **F5.4** (`RF-ENC-07`, `RF-CHT-09..12`): Endpoint Moderador detectando severidad y categorías (incluido `base64`) sin filtrar detalles internos.
