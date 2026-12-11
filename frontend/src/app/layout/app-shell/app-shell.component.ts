@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Code2,
   Coins,
+  Cpu,
   Heart,
   HeartPulse,
   LayoutDashboard,
@@ -14,6 +15,7 @@ import {
   LogOut,
   LucideAngularModule,
   Menu,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trophy
@@ -50,6 +52,8 @@ export class AppShellComponent {
   readonly DashboardIcon = LayoutDashboard;
   readonly CoursesIcon = BookOpen;
   readonly ParametersIcon = SlidersHorizontal;
+  readonly AiModelsIcon = Cpu;
+  readonly AiCalibrationIcon = ShieldCheck;
   readonly CodeIcon = Code2;
   readonly BellIcon = Bell;
   readonly XpIcon = Sparkles;

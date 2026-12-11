@@ -1,0 +1,305 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-brand-primary">
+        <lucide-icon [img]="CpuIcon" [size]="22" [strokeWidth]="1.75" />
+        <h1 class="text-2xl font-bold text-ink-primary">{{ 'ai.admin.title' | translate }}</h1>
+      </div>
+      <p class="mt-1 text-sm text-ink-secondary">{{ 'ai.admin.subtitle' | translate }}</p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadAll()"
+      class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-2 text-xs font-medium text-ink-primary hover:border-brand-primary"
+    >
+      <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+      <span>{{ 'ai.admin.refreshAction' | translate }}</span>
+    </button>
+  </header>
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-3 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (successKey(); as key) {
+    <div class="rounded-lg border border-rank-p90/40 bg-rank-p90/15 p-3 text-xs text-rank-p90">
+      {{ key | translate }}
+    </div>
+  }
+
+  <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+    <h2 class="text-lg font-semibold text-ink-primary">{{ 'ai.admin.modelsSectionTitle' | translate }}</h2>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-border text-ink-muted">
+          <tr>
+            <th class="py-2 pr-3">{{ 'ai.admin.columns.function' | translate }}</th>
+            <th class="py-2 pr-3">{{ 'ai.admin.columns.primaryModel' | translate }}</th>
+            <th class="py-2 pr-3">{{ 'ai.admin.columns.provider' | translate }}</th>
+            <th class="py-2 pr-3">{{ 'ai.admin.columns.version' | translate }}</th>
+            <th class="py-2 pr-3">{{ 'ai.admin.columns.fallbacks' | translate }}</th>
+            <th class="py-2 text-right">{{ 'common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border/60">
+          @for (item of assignments(); track item.functionName) {
+            <tr>
+              <td class="py-2.5 pr-3 font-mono font-semibold text-brand-secondary">{{ item.functionName }}</td>
+              <td class="py-2.5 pr-3 font-mono text-ink-primary">{{ item.primaryModel }}</td>
+              <td class="py-2.5 pr-3 text-ink-secondary">{{ item.provider }}</td>
+              <td class="py-2.5 pr-3 font-mono text-ink-secondary">{{ item.modelVersion }}</td>
+              <td class="py-2.5 pr-3 font-mono text-ink-muted">
+                {{ item.fallbackModels.length > 0 ? item.fallbackModels.join(', ') : ('ai.admin.noFallbacks' | translate) }}
+              </td>
+              <td class="py-2.5 text-right">
+                <button
+                  type="button"
+                  (click)="startEdit(item)"
+                  class="rounded border border-border bg-elevated px-2.5 py-1 text-xs font-medium text-ink-primary hover:border-brand-primary"
+                >
+                  {{ 'ai.admin.editAction' | translate }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (editingFunction(); as fn) {
+      <form (ngSubmit)="saveModelAssignment()" class="space-y-3 rounded-lg border border-brand-primary/40 bg-app p-4 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-semibold text-ink-primary">
+            {{ 'ai.admin.editingTitle' | translate }}: <span class="font-mono text-brand-secondary">{{ fn }}</span>
+          </h3>
+          <button type="button" (click)="cancelEdit()" class="text-ink-muted hover:text-ink-primary">
+            {{ 'common.close' | translate }}
+          </button>
+        </div>
+
+        @if (fn === 'EVALUATOR') {
+          <p class="rounded bg-gamif-coins/15 px-3 py-2 text-gamif-coins">
+            {{ 'ai.admin.evaluatorSingleModelHint' | translate }}
+          </p>
+        }
+
+        <div class="grid gap-3 md:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-ink-secondary" for="edit-primary">{{ 'ai.admin.fields.primaryModel' | translate }}</label>
+            <input
+              id="edit-primary"
+              name="primaryModel"
+              required
+              [ngModel]="editPrimaryModel()"
+              (ngModelChange)="editPrimaryModel.set($event)"
+              class="w-full rounded border border-border bg-panel px-2.5 py-1.5 font-mono text-ink-primary"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-ink-secondary" for="edit-provider">{{ 'ai.admin.fields.provider' | translate }}</label>
+            <input
+              id="edit-provider"
+              name="provider"
+              required
+              [ngModel]="editProvider()"
+              (ngModelChange)="editProvider.set($event)"
+              class="w-full rounded border border-border bg-panel px-2.5 py-1.5 font-mono text-ink-primary"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-ink-secondary" for="edit-version">{{ 'ai.admin.fields.version' | translate }}</label>
+            <input
+              id="edit-version"
+              name="modelVersion"
+              required
+              [ngModel]="editModelVersion()"
+              (ngModelChange)="editModelVersion.set($event)"
+              class="w-full rounded border border-border bg-panel px-2.5 py-1.5 font-mono text-ink-primary"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-ink-secondary" for="edit-fallbacks">{{ 'ai.admin.fields.fallbacks' | translate }}</label>
+            <input
+              id="edit-fallbacks"
+              name="fallbackModels"
+              [disabled]="fn === 'EVALUATOR'"
+              [ngModel]="editFallbackText()"
+              (ngModelChange)="editFallbackText.set($event)"
+              class="w-full rounded border border-border bg-panel px-2.5 py-1.5 font-mono text-ink-primary disabled:opacity-50"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-ink-secondary" for="edit-temp">{{ 'ai.admin.fields.temperature' | translate }}</label>
+            <input
+              id="edit-temp"
+              name="temperature"
+              type="number"
+              step="0.1"
+              [ngModel]="editTemperature()"
+              (ngModelChange)="editTemperature.set(+$event)"
+              class="w-full rounded border border-border bg-panel px-2.5 py-1.5 font-mono text-ink-primary"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-ink-secondary" for="edit-reason">{{ 'ai.admin.fields.reason' | translate }}</label>
+            <input
+              id="edit-reason"
+              name="reason"
+              required
+              [ngModel]="editReason()"
+              (ngModelChange)="editReason.set($event)"
+              [placeholder]="'ai.admin.fields.reasonPlaceholder' | translate"
+              class="w-full rounded border border-border bg-panel px-2.5 py-1.5 text-ink-primary"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="savingModel() || editReason().trim().length < 3"
+          class="rounded-lg bg-brand-primary px-4 py-2 font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          {{ 'ai.admin.saveAction' | translate }}
+        </button>
+      </form>
+    }
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <lucide-icon [img]="ShieldIcon" [size]="18" [strokeWidth]="1.75" class="text-brand-secondary" />
+          <h2 class="text-base font-semibold text-ink-primary">{{ 'ai.calibration.platformTitle' | translate }}</h2>
+        </div>
+
+        <button
+          type="button"
+          (click)="runPlatformCalibration()"
+          [disabled]="calibrating()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+        >
+          <lucide-icon [img]="PlayIcon" [size]="14" [strokeWidth]="1.75" />
+          <span>{{ 'ai.calibration.runPlatformAction' | translate }}</span>
+        </button>
+      </div>
+
+      @if (calibrationResult(); as res) {
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-xs"
+          [class]="res.passed ? 'border-rank-p90/40 bg-rank-p90/15 text-rank-p90' : 'border-gamif-lives/40 bg-gamif-lives/15 text-gamif-lives'"
+        >
+          <span class="inline-flex items-center gap-1.5 font-semibold">
+            @if (res.passed) {
+              <lucide-icon [img]="CheckIcon" [size]="15" [strokeWidth]="1.75" />
+              <span>{{ 'ai.calibration.passedLabel' | translate }}</span>
+            } @else {
+              <lucide-icon [img]="XIcon" [size]="15" [strokeWidth]="1.75" />
+              <span>{{ 'ai.calibration.failedLabel' | translate }}</span>
+            }
+          </span>
+          <span class="font-mono">
+            {{ 'ai.calibration.avgDevLabel' | translate }}: {{ res.avgDeviation }} · {{ 'ai.calibration.maxDimDevLabel' | translate }}: {{ res.maxDimDeviation }}
+          </span>
+        </div>
+      }
+
+      <div class="max-h-44 space-y-2 overflow-y-auto">
+        @for (c of platformCases(); track c.id) {
+          <div class="rounded-lg border border-border bg-app px-3 py-2 text-xs">
+            <p class="font-semibold text-ink-primary">{{ c.title }}</p>
+            <p class="mt-0.5 font-mono text-[11px] text-ink-muted">
+              aut={{ c.expectedScores['autonomy'] }} · cla={{ c.expectedScores['clarity'] }} · prog={{ c.expectedScores['progression'] }} · lim={{ c.expectedScores['limits'] }} · eff={{ c.expectedScores['efficiency'] }}
+            </p>
+          </div>
+        }
+      </div>
+
+      <form (ngSubmit)="addPlatformCase()" class="space-y-2 border-t border-border pt-3 text-xs">
+        <p class="font-semibold text-ink-secondary">{{ 'ai.calibration.addCaseTitle' | translate }}</p>
+        <input
+          type="text"
+          name="platformCaseTitle"
+          [ngModel]="newCaseTitle()"
+          (ngModelChange)="newCaseTitle.set($event)"
+          [placeholder]="'ai.calibration.caseTitlePlaceholder' | translate"
+          class="w-full rounded border border-border bg-app px-2.5 py-1.5 text-ink-primary"
+        />
+        <input
+          type="text"
+          name="platformCasePrompt"
+          [ngModel]="newCaseUserTurn()"
+          (ngModelChange)="newCaseUserTurn.set($event)"
+          [placeholder]="'ai.calibration.caseTurnPlaceholder' | translate"
+          class="w-full rounded border border-border bg-app px-2.5 py-1.5 text-ink-primary"
+        />
+        <button
+          type="submit"
+          [disabled]="newCaseTitle().trim().length < 3 || !newCaseUserTurn().trim()"
+          class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary disabled:opacity-50"
+        >
+          <lucide-icon [img]="PlusIcon" [size]="13" [strokeWidth]="1.75" />
+          <span>{{ 'ai.calibration.addCaseAction' | translate }}</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+      <div class="flex items-center gap-2">
+        <lucide-icon [img]="HistoryIcon" [size]="18" [strokeWidth]="1.75" class="text-gamif-coins" />
+        <h2 class="text-base font-semibold text-ink-primary">{{ 'ai.admin.dlqSectionTitle' | translate }}</h2>
+      </div>
+
+      @if (pendingEvaluations().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'ai.admin.emptyPending' | translate }}</p>
+      } @else {
+        <div class="max-h-64 space-y-2 overflow-y-auto">
+          @for (ev of pendingEvaluations(); track ev.id) {
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-app p-3 text-xs">
+              <div class="space-y-0.5">
+                <p class="font-mono font-semibold text-gamif-lives">
+                  {{ ('ai.evaluation.status.' + ev.status) | translate }} ({{ ev.attemptCount }})
+                </p>
+                <p class="font-mono text-[11px] text-ink-muted">{{ ev.submissionId }}</p>
+                @if (ev.lastError) {
+                  <p class="text-[11px] text-ink-secondary">{{ ev.lastError }}</p>
+                }
+              </div>
+              <button
+                type="button"
+                (click)="retryEvaluation(ev.id)"
+                [disabled]="retryingId() === ev.id"
+                class="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+              >
+                <lucide-icon [img]="RefreshIcon" [size]="13" [strokeWidth]="1.75" />
+                <span>{{ 'ai.admin.retryAction' | translate }}</span>
+              </button>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="border-t border-border pt-3">
+        <h3 class="mb-2 text-xs font-semibold uppercase text-ink-muted">{{ 'ai.admin.auditTitle' | translate }}</h3>
+        @if (auditLogs().length === 0) {
+          <p class="text-xs text-ink-muted">{{ 'ai.admin.emptyAudit' | translate }}</p>
+        } @else {
+          <div class="max-h-40 space-y-1.5 overflow-y-auto">
+            @for (a of auditLogs(); track a.id) {
+              <div class="rounded border border-border bg-app px-2.5 py-1.5 font-mono text-[11px] text-ink-secondary">
+                {{ a.functionName }}: {{ a.previousModel || '-' }} -> {{ a.newModel }} ({{ a.reason }})
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

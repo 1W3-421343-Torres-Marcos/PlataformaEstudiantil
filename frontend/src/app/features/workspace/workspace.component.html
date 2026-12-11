@@ -258,6 +258,18 @@
             <p class="text-xs text-ink-muted">{{ 'workspace.consoleIdle' | translate }}</p>
           }
         </div>
+
+        <app-tutor-panel
+          [courseId]="courseId()"
+          [challengeId]="ch.id"
+          [challengeTitle]="ch.title"
+          [challengeStatement]="ch.statementMd"
+          [challengeSubtype]="ch.subtype || 'ALGORITHMS'"
+          [language]="monacoLanguage()"
+          [studentCode]="sourceCode()"
+          [latestSubmissionId]="latestSubmission()?.id ?? null"
+          [readOnly]="readOnly()"
+        />
       </div>
     </div>
   } @else {
