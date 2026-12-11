@@ -51,6 +51,8 @@ class AiCalibrationBlockingIntegrationTest {
 
     private static final String GATEWAY_SECRET = "test-internal-secret";
     private static final AtomicBoolean CALIBRATION_APPROVED = new AtomicBoolean(false);
+    private static final AtomicBoolean PENDING_DEFERRED = new AtomicBoolean(false);
+    private static final AtomicBoolean GRADES_CONFIRMED = new AtomicBoolean(false);
     private static final AtomicInteger HTTP_STATUS_CODE = new AtomicInteger(200);
     private static HttpServer mockMsAiServer;
 
@@ -72,10 +74,26 @@ class AiCalibrationBlockingIntegrationTest {
         mockMsAiServer = HttpServer.create(new InetSocketAddress(0), 0);
         mockMsAiServer.createContext("/api/v1/ai/internal/courses/", exchange -> {
             int code = HTTP_STATUS_CODE.get();
-            byte[] body = ("{\"approved\":" + CALIBRATION_APPROVED.get() + "}")
-                    .getBytes(StandardCharsets.UTF_8);
+            String path = exchange.getRequestURI().getPath();
+            String json;
+            if (path.contains("/deferred-scores/pending")) {
+                boolean hasPending = PENDING_DEFERRED.get();
+                json = "{\"hasPending\":" + hasPending + ",\"pendingCount\":" + (hasPending ? 1 : 0) + "}";
+            } else {
+                json = "{\"approved\":" + CALIBRATION_APPROVED.get() + "}";
+            }
+            byte[] body = json.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(code, body.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(body);
+            }
+        });
+        mockMsAiServer.createContext("/api/v1/gamification/internal/courses/", exchange -> {
+            byte[] body = ("{\"confirmed\":" + GRADES_CONFIRMED.get() + "}")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
             try (OutputStream os = exchange.getResponseBody()) {
                 os.write(body);
             }
@@ -91,7 +109,7 @@ class AiCalibrationBlockingIntegrationTest {
         registry.add("spring.data.redis.password", () -> "");
         registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
         registry.add("app.clients.ms-ai-base-url", () -> "http://localhost:" + aiPort);
-        registry.add("app.clients.ms-gamification-base-url", () -> "http://localhost:18083");
+        registry.add("app.clients.ms-gamification-base-url", () -> "http://localhost:" + aiPort);
     }
 
     @AfterAll
@@ -183,6 +201,28 @@ class AiCalibrationBlockingIntegrationTest {
         );
         assertThat(activated.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(activated.getBody()).containsEntry("status", "ACTIVE");
+
+        // 5. Bloqueo de archivo si existen evaluaciones IA diferidas/DLQ pendientes (F3.5 / RF-IA-27)
+        PENDING_DEFERRED.set(true);
+        GRADES_CONFIRMED.set(true);
+        ResponseEntity<Map> archiveBlocked = restTemplate.postForEntity(
+                "/api/v1/academic/courses/" + courseId + "/archive",
+                new HttpEntity<>(profHeaders),
+                Map.class
+        );
+        assertThat(archiveBlocked.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(archiveBlocked.getBody()).containsEntry("error", "PENDING_DEFERRED_AI_SCORES");
+
+        // 6. Una vez reprocesadas las evaluaciones pendientes y confirmadas las notas -> archiva en 200
+        PENDING_DEFERRED.set(false);
+        GRADES_CONFIRMED.set(true);
+        ResponseEntity<Map> archived = restTemplate.postForEntity(
+                "/api/v1/academic/courses/" + courseId + "/archive",
+                new HttpEntity<>(profHeaders),
+                Map.class
+        );
+        assertThat(archived.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(archived.getBody()).containsEntry("status", "ARCHIVED");
     }
 
     private HttpHeaders headers(UUID userId, Role role) {

@@ -38,6 +38,8 @@ tags:
     description: Evaluador separado, rúbrica versionada 30/25/20/15/10 y consultas de score (RF-IA-12..18)
   - name: Calibrations
     description: Golden Set en 2 niveles (PAR-14), calibración bloqueante y alertas pre-inicio (RF-IA-28..36b)
+  - name: Appeals
+    description: Apelaciones de alumnos, override docente auditado y resiliencia/DLQ (RF-IA-25..27)
 
 paths:
   /health:
@@ -818,6 +820,205 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
 
+  /courses/{courseId}/evaluations/pending:
+    get:
+      operationId: listCoursePendingEvaluations
+      summary: Lista evaluaciones diferidas o en DLQ pendientes de un curso
+      description: Permite al docente titular o ADMIN inspeccionar entregas pendientes de reproceso.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-27]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Evaluaciones pendientes
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/evaluations/pending:
+    get:
+      operationId: listAllPendingEvaluations
+      summary: Bandeja global ADMIN de evaluaciones IA diferidas o en DLQ
+      description: Lista todas las evaluaciones en estado PENDING_DEFERRED o FAILED_DLQ.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-27]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Bandeja global de evaluaciones pendientes
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/evaluations/{evaluationId}/retry:
+    post:
+      operationId: retryDeferredEvaluation
+      summary: Reprocesa manualmente una evaluación diferida o en DLQ
+      description: Ejecuta nuevamente el Evaluador sobre una evaluación en PENDING_DEFERRED o FAILED_DLQ.
+      tags: [Evaluations]
+      x-rf-ids: [RF-IA-27]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: evaluationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Evaluación reprocesada
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          description: La evaluación no está pendiente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/appeals:
+    post:
+      operationId: createAppeal
+      summary: Crea una apelación sobre una evaluación IA del alumno
+      description: Permite al alumno titular apelar una evaluación COMPLETED, NEUTRAL_TUTOR_DOWN u OVERRIDDEN.
+      tags: [Appeals]
+      x-rf-ids: [RF-IA-25]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAppealRequest"
+      responses:
+        "201":
+          description: Apelación registrada en estado OPEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAppealResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          description: Ya existe apelación abierta o evaluación no apelable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    get:
+      operationId: listAppeals
+      summary: Lista apelaciones de un curso (alumno ve solo propias; docente/ADMIN todas)
+      description: Devuelve el historial de apelaciones filtrado opcionalmente por estado.
+      tags: [Appeals]
+      x-rf-ids: [RF-IA-25]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [OPEN, APPROVED_OVERRIDE, REJECTED]
+      responses:
+        "200":
+          description: Lista de apelaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAppealListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/appeals/{appealId}/resolve:
+    post:
+      operationId: resolveAppeal
+      summary: Resuelve una apelación aprobando override auditado o rechazándola
+      description: Recalcula el score 30/25/20/15/10 y PAR-05 y publica ai.appeal.overridden si aprueba.
+      tags: [Appeals]
+      x-rf-ids: [RF-IA-25, PAR-05]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: appealId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveAppealRequest"
+      responses:
+        "200":
+          description: Apelación resuelta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAppealResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          description: Apelación ya resuelta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1352,3 +1553,104 @@ components:
         timestamp:
           type: string
           format: date-time
+
+    CreateAppealRequest:
+      type: object
+      required: [evaluation_id, reason]
+      properties:
+        evaluation_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 5
+
+    AppealDimensionScores:
+      type: object
+      required: [autonomy, clarity, progression, limits, efficiency]
+      properties:
+        autonomy:
+          type: number
+          minimum: 0
+          maximum: 100
+        clarity:
+          type: number
+          minimum: 0
+          maximum: 100
+        progression:
+          type: number
+          minimum: 0
+          maximum: 100
+        limits:
+          type: number
+          minimum: 0
+          maximum: 100
+        efficiency:
+          type: number
+          minimum: 0
+          maximum: 100
+
+    ResolveAppealRequest:
+      type: object
+      required: [decision, resolution_note]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE, REJECT]
+        resolution_note:
+          type: string
+        new_scores:
+          $ref: "#/components/schemas/AppealDimensionScores"
+
+    AiAppealResponse:
+      type: object
+      required: [id, evaluationId, submissionId, courseId, studentUserId, reason, status, originalModifierPct, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluationId:
+          type: string
+          format: uuid
+        submissionId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, APPROVED_OVERRIDE, REJECTED]
+        originalModifierPct:
+          type: number
+        newScores:
+          type: [object, "null"]
+        newFinalScore:
+          type: [number, "null"]
+        newModifierPct:
+          type: [number, "null"]
+        resolutionNote:
+          type: [string, "null"]
+        resolvedBy:
+          type: [string, "null"]
+          format: uuid
+        resolvedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    AiAppealListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiAppealResponse"

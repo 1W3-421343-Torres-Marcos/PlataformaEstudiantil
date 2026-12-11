@@ -16,7 +16,18 @@ from app.infrastructure.redis_client import RedisParameterAndRateLimitClient
 logger = logging.getLogger(__name__)
 
 QUEUE_AI_EVENTS = "ai.events.queue"
+QUEUE_AI_EVALUATION = "ai.evaluation.queue"
+QUEUE_AI_EVALUATION_RETRY_5S = "ai.evaluation.retry.5s"
+QUEUE_AI_EVALUATION_RETRY_30S = "ai.evaluation.retry.30s"
+QUEUE_AI_EVALUATION_RETRY_120S = "ai.evaluation.retry.120s"
 QUEUE_AI_DLQ = "ai.events.dlq"
+QUEUE_AI_EVALUATION_DLQ = "ai.evaluation.dlq"
+
+RETRY_QUEUES_SPEC = (
+    (QUEUE_AI_EVALUATION_RETRY_5S, 5_000),
+    (QUEUE_AI_EVALUATION_RETRY_30S, 30_000),
+    (QUEUE_AI_EVALUATION_RETRY_120S, 120_000),
+)
 
 
 class RabbitMqEventConsumer:
@@ -50,12 +61,30 @@ class RabbitMqEventConsumer:
             events_ex = await self._channel.declare_exchange(
                 "codepath.events", aio_pika.ExchangeType.TOPIC, durable=True
             )
+            retry_ex = await self._channel.declare_exchange(
+                "codepath.retry", aio_pika.ExchangeType.TOPIC, durable=True
+            )
             dlx_ex = await self._channel.declare_exchange(
                 "codepath.dlx", aio_pika.ExchangeType.TOPIC, durable=True
             )
 
             dlq = await self._channel.declare_queue(QUEUE_AI_DLQ, durable=True)
             await dlq.bind(dlx_ex, routing_key=QUEUE_AI_DLQ)
+
+            eval_dlq = await self._channel.declare_queue(QUEUE_AI_EVALUATION_DLQ, durable=True)
+            await eval_dlq.bind(dlx_ex, routing_key=QUEUE_AI_EVALUATION_DLQ)
+
+            for retry_queue_name, ttl_ms in RETRY_QUEUES_SPEC:
+                retry_queue = await self._channel.declare_queue(
+                    retry_queue_name,
+                    durable=True,
+                    arguments={
+                        "x-message-ttl": ttl_ms,
+                        "x-dead-letter-exchange": "codepath.events",
+                        "x-dead-letter-routing-key": "ai.evaluation.retry",
+                    },
+                )
+                await retry_queue.bind(retry_ex, routing_key=retry_queue_name)
 
             queue = await self._channel.declare_queue(
                 QUEUE_AI_EVENTS,
@@ -65,11 +94,27 @@ class RabbitMqEventConsumer:
                     "x-dead-letter-routing-key": QUEUE_AI_DLQ,
                 },
             )
-            for key in ("challenge.submitted", "config.parameter.updated", "course.#"):
+            for key in ("config.parameter.updated", "course.#"):
                 await queue.bind(events_ex, routing_key=key)
 
+            eval_queue = await self._channel.declare_queue(
+                QUEUE_AI_EVALUATION,
+                durable=True,
+                arguments={
+                    "x-dead-letter-exchange": "codepath.dlx",
+                    "x-dead-letter-routing-key": QUEUE_AI_EVALUATION_DLQ,
+                },
+            )
+            for key in ("challenge.submitted", "ai.evaluation.retry"):
+                await eval_queue.bind(events_ex, routing_key=key)
+
             self._consumer_tag = await queue.consume(self._on_message)
-            logger.info("RabbitMqEventConsumer iniciado en cola %s", QUEUE_AI_EVENTS)
+            await eval_queue.consume(self._on_message)
+            logger.info(
+                "RabbitMqEventConsumer iniciado en %s y %s",
+                QUEUE_AI_EVENTS,
+                QUEUE_AI_EVALUATION,
+            )
         except Exception as exc:  # noqa: BLE001
             logger.warning("No se pudo iniciar RabbitMqEventConsumer: %s", exc)
 
@@ -136,6 +181,19 @@ class RabbitMqEventConsumer:
                             event_publisher=self._event_publisher,
                             correlation_id=cid or None,
                         )
+                elif event_type == "ai.evaluation.retry":
+                    await self._evaluator.evaluate_submission(
+                        session,
+                        submission_id=UUID(str(payload["submission_id"])),
+                        course_id=UUID(str(payload["course_id"])),
+                        challenge_id=UUID(str(payload["challenge_id"])),
+                        student_user_id=UUID(str(payload["user_id"])),
+                        redis_client=self._redis_client,
+                        transcript_repo=self._transcript_repo,
+                        llm_gateway=self._llm_gateway,
+                        event_publisher=self._event_publisher,
+                        correlation_id=cid or None,
+                    )
                 return True
         finally:
             correlation_id_ctx.reset(token)

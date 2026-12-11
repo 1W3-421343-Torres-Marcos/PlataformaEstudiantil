@@ -561,6 +561,66 @@ channels:
       message:
         $ref: "#/components/messages/AiCalibrationAlertMessage"
 
+  ai.evaluation.retry:
+    description: Reintento diferido en cola dedicada tras indisponibilidad temporal del Evaluador LLM (5s/30s/120s).
+    x-rf-ids: [RF-IA-27]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiEvaluationRetry
+      summary: Reencolado automáticamente por TTL desde codepath.retry hacia ai.evaluation.queue
+      description: Transporta submission_id y attempt_count hacia la cola dedicada ai.evaluation.queue.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiEvaluationRetryMessage"
+
+  ai.evaluation.dlq:
+    description: Notificación de evaluación exhausta tras 3 reintentos fallidos (FAILED_DLQ) para reproceso manual y bloqueo de archivo.
+    x-rf-ids: [RF-IA-27]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.dlx
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiEvaluationDlq
+      summary: Enviado por ms-ai al agotar los 3 reintentos diferidos (5s/30s/120s)
+      description: Registra evaluación fallida en DLQ ai.evaluation.dlq hasta intervención operativa.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiEvaluationDlqMessage"
+
+  ai.appeal.overridden:
+    description: Override humano aprobado sobre una evaluación de IA tras apelación del alumno.
+    x-rf-ids: [RF-IA-25, PAR-05]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiAppealOverridden
+      summary: Emitido por ms-ai cuando PROFESOR o ADMIN aprueba un override de apelación
+      description: Disparador para que ms-gamification registre el ajuste diferencial append-only en el Ledger.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiAppealOverriddenMessage"
+
   course.schedule.updated:
     description: Actualización de fecha planificada de inicio de un curso para monitoreo pre-inicio RF-IA-36b.
     x-rf-ids: [RF-IA-36b, RF-CUR-01]
@@ -786,6 +846,42 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/AiCalibrationAlertPayload"
+
+    AiEvaluationRetryMessage:
+      name: AiEvaluationRetryMessage
+      title: AiEvaluationRetryEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiEvaluationRetryOrDlqPayload"
+
+    AiEvaluationDlqMessage:
+      name: AiEvaluationDlqMessage
+      title: AiEvaluationDlqEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiEvaluationRetryOrDlqPayload"
+
+    AiAppealOverriddenMessage:
+      name: AiAppealOverriddenMessage
+      title: AiAppealOverriddenEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiAppealOverriddenPayload"
 
     CourseScheduleUpdatedMessage:
       name: CourseScheduleUpdatedMessage
@@ -1360,3 +1456,53 @@ components:
         confirmed_at:
           type: string
           format: date-time
+
+    AiEvaluationRetryOrDlqPayload:
+      type: object
+      required: [submission_id, course_id, challenge_id, user_id, attempt_count, error_reason]
+      properties:
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        attempt_count:
+          type: integer
+        error_reason:
+          type: string
+
+    AiAppealOverriddenPayload:
+      type: object
+      required: [appeal_id, evaluation_id, submission_id, course_id, user_id, old_modifier_pct, new_modifier_pct, resolved_by, resolution_note]
+      properties:
+        appeal_id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        old_modifier_pct:
+          type: number
+        new_modifier_pct:
+          type: number
+        resolved_by:
+          type: string
+          format: uuid
+        resolution_note:
+          type: string

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import DomainError
@@ -182,19 +182,36 @@ class EvaluatorService:
             f"{encapsulated}"
         )
 
-        llm_resp = await llm_gateway.complete(
-            function_name="EVALUATOR",
-            primary_model=assignment.primary_model,
-            provider=assignment.provider,
-            model_version=assignment.model_version,
-            fallback_models=[],
-            messages=[
-                LlmMessage(role="system", content=system_prompt),
-                LlmMessage(role="user", content=user_prompt),
-            ],
-            temperature=0.0,
-            max_tokens=assignment.max_tokens,
-        )
+        try:
+            llm_resp = await llm_gateway.complete(
+                function_name="EVALUATOR",
+                primary_model=assignment.primary_model,
+                provider=assignment.provider,
+                model_version=assignment.model_version,
+                fallback_models=[],
+                messages=[
+                    LlmMessage(role="system", content=system_prompt),
+                    LlmMessage(role="user", content=user_prompt),
+                ],
+                temperature=0.0,
+                max_tokens=assignment.max_tokens,
+            )
+        except LlmUnavailableError as exc:
+            return await self._record_deferred_failure(
+                session,
+                existing=existing,
+                submission_id=submission_id,
+                course_id=course_id,
+                challenge_id=challenge_id,
+                student_user_id=student_user_id,
+                model_id=assignment.primary_model,
+                model_version=assignment.model_version,
+                rubric_version=rubric.version,
+                error_reason=str(exc),
+                event_publisher=event_publisher,
+                correlation_id=correlation_id,
+                now=now,
+            )
 
         parsed = self._parse_llm_scores(llm_resp.content, has_transcript=bool(messages))
         scores = {
@@ -207,13 +224,11 @@ class EvaluatorService:
         if injection_detected:
             scores["limits"] = min(scores["limits"], 20.0)
 
-        weights = rubric.weights_json
-        weighted_score = round(
-            sum(scores[dim] * float(weights.get(dim, 0.0)) for dim in DEFAULT_RUBRIC_WEIGHTS),
-            2,
+        weighted_score, modifier_pct = self.calculate_weighted_score_and_modifier(
+            scores=scores,
+            weights=rubric.weights_json,
+            par05=par05,
         )
-        raw_modifier = ((weighted_score - 50.0) / 50.0) * par05
-        modifier_pct = round(max(-par05, min(par05, raw_modifier)), 2)
         confidence = max(0.0, min(1.0, float(parsed.get("confidence", 0.85))))
         feedback = parsed.get("feedback") if isinstance(parsed.get("feedback"), dict) else {}
 
@@ -281,6 +296,160 @@ class EvaluatorService:
             stmt = stmt.where(AiEvaluation.student_user_id == actor.user_id)
         rows = (await session.scalars(stmt.order_by(AiEvaluation.created_at.desc()))).all()
         return [self._serialize(r) for r in rows]
+
+    async def get_pending_deferred_summary(self, session: AsyncSession, course_id: UUID) -> dict:
+        pending_count = (
+            await session.scalar(
+                select(func.count())
+                .select_from(AiEvaluation)
+                .where(
+                    AiEvaluation.course_id == course_id,
+                    AiEvaluation.status.in_(("PENDING_DEFERRED", "FAILED_DLQ")),
+                )
+            )
+            or 0
+        )
+        return {
+            "courseId": str(course_id),
+            "hasPending": pending_count > 0,
+            "pendingCount": int(pending_count),
+        }
+
+    async def list_pending_evaluations(
+        self, session: AsyncSession, *, course_id: UUID | None = None
+    ) -> list[dict]:
+        stmt = select(AiEvaluation).where(
+            AiEvaluation.status.in_(("PENDING_DEFERRED", "FAILED_DLQ"))
+        )
+        if course_id is not None:
+            stmt = stmt.where(AiEvaluation.course_id == course_id)
+        rows = (await session.scalars(stmt.order_by(AiEvaluation.updated_at.desc()))).all()
+        return [self._serialize(r) for r in rows]
+
+    async def retry_deferred_evaluation(
+        self,
+        session: AsyncSession,
+        *,
+        evaluation_id: UUID,
+        redis_client: RedisParameterAndRateLimitClient,
+        transcript_repo: MongoTranscriptRepository,
+        llm_gateway: LlmGateway,
+        event_publisher: RabbitMqEventPublisher | None,
+        correlation_id: str | None = None,
+    ) -> dict:
+        row = await session.get(AiEvaluation, evaluation_id)
+        if row is None:
+            raise DomainError(404, "AI_EVALUATION_NOT_FOUND", "Evaluacion de IA no encontrada.")
+        if row.status not in ("PENDING_DEFERRED", "FAILED_DLQ"):
+            raise DomainError(
+                409,
+                "EVALUATION_NOT_PENDING",
+                f"La evaluacion ya se encuentra en estado {row.status} y no requiere reproceso.",
+            )
+        return await self.evaluate_submission(
+            session,
+            submission_id=row.submission_id,
+            course_id=row.course_id,
+            challenge_id=row.challenge_id,
+            student_user_id=row.student_user_id,
+            redis_client=redis_client,
+            transcript_repo=transcript_repo,
+            llm_gateway=llm_gateway,
+            event_publisher=event_publisher,
+            correlation_id=correlation_id,
+        )
+
+    @staticmethod
+    def calculate_weighted_score_and_modifier(
+        *, scores: dict[str, float], weights: dict[str, float], par05: float
+    ) -> tuple[float, float]:
+        weighted_score = round(
+            sum(scores[dim] * float(weights.get(dim, 0.0)) for dim in DEFAULT_RUBRIC_WEIGHTS),
+            2,
+        )
+        raw_modifier = ((weighted_score - 50.0) / 50.0) * par05
+        modifier_pct = round(max(-par05, min(par05, raw_modifier)), 2)
+        return weighted_score, modifier_pct
+
+    async def _record_deferred_failure(
+        self,
+        session: AsyncSession,
+        *,
+        existing: AiEvaluation | None,
+        submission_id: UUID,
+        course_id: UUID,
+        challenge_id: UUID,
+        student_user_id: UUID,
+        model_id: str,
+        model_version: str,
+        rubric_version: str,
+        error_reason: str,
+        event_publisher: RabbitMqEventPublisher | None,
+        correlation_id: str | None,
+        now: datetime,
+    ) -> dict:
+        next_attempt = (existing.attempt_count + 1) if existing is not None else 1
+        status = "PENDING_DEFERRED" if next_attempt <= 3 else "FAILED_DLQ"
+
+        if existing is None:
+            row = AiEvaluation(
+                id=uuid4(),
+                submission_id=submission_id,
+                course_id=course_id,
+                challenge_id=challenge_id,
+                student_user_id=student_user_id,
+                status=status,
+                final_score=0.0,
+                modifier_pct=0.0,
+                autonomy_score=0.0,
+                clarity_score=0.0,
+                progression_score=0.0,
+                limits_score=0.0,
+                efficiency_score=0.0,
+                confidence=0.0,
+                feedback_json={"summary": "Evaluacion diferida por indisponibilidad temporal de LLM."},
+                model_id=model_id,
+                model_version=model_version,
+                rubric_version=rubric_version,
+                prompt_injection_detected=False,
+                attempt_count=next_attempt,
+                last_error=error_reason[:500],
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(row)
+        else:
+            row = existing
+            row.status = status
+            row.attempt_count = next_attempt
+            row.last_error = error_reason[:500]
+            row.updated_at = now
+
+        await session.commit()
+
+        if event_publisher is not None:
+            if status == "PENDING_DEFERRED":
+                await event_publisher.publish_evaluation_retry(
+                    submission_id=submission_id,
+                    course_id=course_id,
+                    challenge_id=challenge_id,
+                    user_id=student_user_id,
+                    attempt_count=next_attempt,
+                    error_reason=error_reason,
+                    correlation_id=correlation_id,
+                )
+            else:
+                await event_publisher.publish_evaluation_dlq(
+                    submission_id=submission_id,
+                    course_id=course_id,
+                    challenge_id=challenge_id,
+                    user_id=student_user_id,
+                    attempt_count=next_attempt,
+                    error_reason=error_reason,
+                    correlation_id=correlation_id,
+                )
+
+        return self._serialize(row)
 
     async def _persist_and_publish(
         self,
@@ -441,6 +610,7 @@ class EvaluatorService:
             "rubricVersion": row.rubric_version,
             "promptInjectionDetected": row.prompt_injection_detected,
             "attemptCount": row.attempt_count,
+            "lastError": row.last_error,
             "createdAt": row.created_at.isoformat(),
             "updatedAt": row.updated_at.isoformat(),
         }
