@@ -171,6 +171,79 @@ class AiEvaluation(Base):
     )
 
 
+class GoldenSetCase(Base):
+    __tablename__ = "golden_set_cases"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    scope: Mapped[str] = mapped_column(String(16), nullable=False)
+    course_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    transcript_json: Mapped[list[dict]] = mapped_column(JsonType, nullable=False)
+    expected_scores_json: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class PlatformModelCalibration(Base):
+    __tablename__ = "platform_model_calibrations"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    model_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    rubric_version: Mapped[str] = mapped_column(
+        String(32), ForeignKey("ai_rubrics.version"), nullable=False
+    )
+    avg_deviation: Mapped[float] = mapped_column(Float, nullable=False)
+    max_dim_deviation: Mapped[float] = mapped_column(Float, nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    par14_snapshot: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    details_json: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    executed_by: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    executed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class CourseCalibration(Base):
+    __tablename__ = "course_calibrations"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    course_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    model_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    rubric_version: Mapped[str] = mapped_column(
+        String(32), ForeignKey("ai_rubrics.version"), nullable=False
+    )
+    avg_deviation: Mapped[float] = mapped_column(Float, nullable=False)
+    max_dim_deviation: Mapped[float] = mapped_column(Float, nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    par14_snapshot: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    details_json: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    executed_by: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    executed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class CourseCalibrationAlert(Base):
+    __tablename__ = "course_calibration_alerts"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    course_id: Mapped[UUID] = mapped_column(Uuid, nullable=False, unique=True)
+    days_until_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    start_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    resolved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:

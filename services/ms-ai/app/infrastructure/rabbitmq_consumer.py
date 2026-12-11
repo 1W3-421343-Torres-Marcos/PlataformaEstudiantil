@@ -113,7 +113,12 @@ class RabbitMqEventConsumer:
                     new_val = payload.get("new_value")
                     if code and new_val is not None:
                         await self._redis_client.put_parameter_value(str(code), new_val)
-                elif event_type in ("course.created", "course.activated", "course.archived"):
+                elif event_type in (
+                    "course.created",
+                    "course.activated",
+                    "course.archived",
+                    "course.schedule.updated",
+                ):
                     await self._handle_course_projection(session, event_type, payload)
                 elif event_type == "challenge.submitted":
                     status = str(payload.get("status", "")).upper()
@@ -152,6 +157,17 @@ class RabbitMqEventConsumer:
             proj.professor_id = UUID(str(prof)) if prof else proj.professor_id
             proj.title = str(payload.get("title") or proj.title)
             proj.status = str(payload.get("status") or "DRAFT")
+            if payload.get("planned_start_date"):
+                proj.start_date = datetime.fromisoformat(
+                    str(payload["planned_start_date"]).replace("Z", "+00:00")
+                )
+        elif event_type == "course.schedule.updated":
+            if payload.get("planned_start_date"):
+                proj.start_date = datetime.fromisoformat(
+                    str(payload["planned_start_date"]).replace("Z", "+00:00")
+                )
+            else:
+                proj.start_date = None
         elif event_type == "course.activated":
             proj.status = "ACTIVE"
         elif event_type == "course.archived":

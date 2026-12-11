@@ -63,6 +63,11 @@ public class AcademicRabbitConfig {
     }
 
     @Bean
+    Binding bindAcademicAiCalibrationApproved(Queue academicEventsQueue, TopicExchange codepathEventsExchange) {
+        return BindingBuilder.bind(academicEventsQueue).to(codepathEventsExchange).with("ai.calibration.approved");
+    }
+
+    @Bean
     Binding bindAcademicDlq(Queue academicEventsDlq, TopicExchange codepathDlxExchange) {
         return BindingBuilder.bind(academicEventsDlq).to(codepathDlxExchange).with(QUEUE_ACADEMIC_DLQ);
     }
@@ -73,15 +78,18 @@ public class AcademicRabbitConfig {
         private final ConfigParameterUpdatedHandler configHandler;
         private final WalletXpUpdatedHandler walletXpHandler;
         private final WalletLivesUpdatedHandler walletLivesHandler;
+        private final AiCalibrationApprovedHandler calibrationApprovedHandler;
 
         public AcademicEventsListener(
                 ConfigParameterUpdatedHandler configHandler,
                 WalletXpUpdatedHandler walletXpHandler,
-                WalletLivesUpdatedHandler walletLivesHandler
+                WalletLivesUpdatedHandler walletLivesHandler,
+                AiCalibrationApprovedHandler calibrationApprovedHandler
         ) {
             this.configHandler = configHandler;
             this.walletXpHandler = walletXpHandler;
             this.walletLivesHandler = walletLivesHandler;
+            this.calibrationApprovedHandler = calibrationApprovedHandler;
         }
 
         @RabbitListener(queues = QUEUE_ACADEMIC_EVENTS)
@@ -97,6 +105,7 @@ public class AcademicRabbitConfig {
                     case "config.parameter.updated" -> configHandler.handleEvent(envelope);
                     case "wallet.xp.updated" -> walletXpHandler.handleEvent(envelope);
                     case "wallet.lives.updated" -> walletLivesHandler.handleEvent(envelope);
+                    case "ai.calibration.approved" -> calibrationApprovedHandler.handleEvent(envelope);
                     default -> {
                         // Evento no suscrito por ms-academic
                     }

@@ -13,6 +13,8 @@ import java.util.UUID;
  * Adaptador exclusivo del perfil dev-f2-no-ai para probar F2 sin ms-ai levantado:
  * simula calibracion aprobada y cero evaluaciones diferidas pendientes, manteniendo real
  * RestGamificationClosureGateway contra ms-gamification.
+ * IMPORTANTE (F3.4+): en ejecucion real con ms-ai levantado en :8084, ms-academic debe
+ * arrancar SIN el perfil dev-f2-no-ai para usar RestAiCalibrationGateway fail-closed real.
  */
 @Component
 @Profile("dev-f2-no-ai")

@@ -14,11 +14,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -68,6 +70,15 @@ public class CourseLifecycleController {
         return lifecycleService.archiveCourse(courseId, actor);
     }
 
+    @PutMapping("/courses/{courseId}/schedule")
+    public CourseView updateSchedule(
+            @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
+            @PathVariable UUID courseId,
+            @RequestBody UpdateScheduleRequest request
+    ) {
+        return lifecycleService.updateCourseSchedule(courseId, request.plannedStartDate(), actor);
+    }
+
     @PostMapping("/admin/courses/{courseId}/resync-gamification")
     public ResyncResult resyncGamification(
             @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
@@ -82,5 +93,8 @@ public class CourseLifecycleController {
             @Size(max = 200) String title,
             String description
     ) {
+    }
+
+    public record UpdateScheduleRequest(Instant plannedStartDate) {
     }
 }
