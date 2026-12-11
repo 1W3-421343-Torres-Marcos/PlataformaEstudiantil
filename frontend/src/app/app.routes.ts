@@ -80,11 +80,27 @@ export const routes: Routes = [
           import('./features/closure/closure.component').then((m) => m.ClosureComponent)
       },
       {
+        path: 'courses/:courseId/ai-calibration',
+        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/ai-calibration/course-ai-calibration.component').then(
+            (m) => m.CourseAiCalibrationComponent
+          )
+      },
+      {
         path: 'admin/parameters',
         canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
         loadComponent: () =>
           import('./features/admin/parameters-admin.component').then(
             (m) => m.ParametersAdminComponent
+          )
+      },
+      {
+        path: 'admin/ai-models',
+        canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/ai-admin-models.component').then(
+            (m) => m.AiAdminModelsComponent
           )
       },
       {

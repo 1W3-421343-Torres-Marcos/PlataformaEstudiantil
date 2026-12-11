@@ -21,6 +21,7 @@ import { GamificationService } from '../../core/services/gamification.service';
 import { ParsedApiError, parseApiError } from '../../core/utils/api-error.util';
 import { MonacoEditorComponent } from '../../shared/components/monaco-editor/monaco-editor.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { TutorPanelComponent } from './tutor-panel/tutor-panel.component';
 
 const JUDGE0_TO_MONACO_LANG: Record<number, string> = {
   71: 'python',
@@ -38,7 +39,8 @@ const JUDGE0_TO_MONACO_LANG: Record<number, string> = {
     TranslatePipe,
     LucideAngularModule,
     MonacoEditorComponent,
-    StatusBadgeComponent
+    StatusBadgeComponent,
+    TutorPanelComponent
   ],
   templateUrl: './workspace.component.html'
 })

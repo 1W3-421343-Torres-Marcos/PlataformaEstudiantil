@@ -14,17 +14,31 @@
   },
   "errors": {
     "generic": "Ocurrió un error al procesar la solicitud.",
-    "network": "No se pudo establecer conexión con el API Gateway."
+    "network": "No se pudo establecer conexión con el API Gateway.",
+    "ai": {
+      "AI_RATE_LIMIT_EXCEEDED": "Alcanzaste el límite de consultas al Tutor IA. Espera unos instantes.",
+      "EVALUATOR_FALLBACK_FORBIDDEN": "El Evaluador exige un único modelo activo sin fallback multi-modelo.",
+      "AI_CALIBRATION_REQUIRED": "El curso no puede activarse sin calibración Nivel 2 aprobada.",
+      "PLATFORM_CALIBRATION_REQUIRED": "Primero debes aprobar la calibración Nivel 1 en plataforma para ese modelo.",
+      "GOLDEN_SET_EMPTY": "Debes cargar al menos un caso en el Golden Set antes de calibrar.",
+      "PENDING_DEFERRED_AI_SCORES": "Existen evaluaciones IA diferidas o en DLQ pendientes de resolución.",
+      "APPEAL_ALREADY_OPEN": "Ya existe una apelación abierta para esta evaluación.",
+      "APPEAL_ALREADY_RESOLVED": "Esta apelación ya fue resuelta.",
+      "EVALUATION_NOT_APPEALABLE": "La evaluación debe estar completada o en estado neutro antes de apelar.",
+      "AI_EVALUATION_NOT_FOUND": "No se encontró una evaluación IA registrada para esta entrega."
+    }
   },
   "nav": {
     "menuToggleAria": "Alternar menú lateral",
     "dashboard": "Inicio y estado",
     "courses": "Cursos",
     "parameters": "Parámetros PAR-*",
+    "aiModels": "Modelos y Golden Set IA",
     "ranking": "Ranking",
     "wallet": "Billetera y vidas",
     "recovery": "Recuperar vida",
     "closure": "Cierre académico",
+    "aiCalibration": "Calibración y Apelaciones IA",
     "workspace": "Espacio de trabajo (IDE)",
     "desktopOnlyBadge": "Solo escritorio",
     "login": "Iniciar sesión",
@@ -181,6 +195,7 @@
       "openRoadmap": "Roadmap",
       "openRanking": "Ranking",
       "openClosure": "Cierre",
+      "openAiCalibration": "IA y Calibración",
       "openWallet": "Billetera",
       "activate": "Activar curso",
       "archive": "Archivar curso"
@@ -500,5 +515,173 @@
     "message": "Esta sección requiere una computadora",
     "detail": "Para usar el IDE, resolver desafíos, completar encuestas o administrar cursos y roadmaps necesitas una pantalla de escritorio (>= 1024px). En móvil puedes consultar tu perfil, ranking, notificaciones, chat y subastas.",
     "backToDashboard": "Volver al inicio"
+  },
+  "ai": {
+    "tutor": {
+      "panelTitle": "Asistencia socrática IA y evaluación",
+      "tabs": {
+        "chat": "Tutor IA",
+        "evaluation": "Evaluación y Apelación"
+      },
+      "risk": {
+        "HIGH": "Riesgo ALTO",
+        "MEDIUM": "Riesgo MEDIO",
+        "LOW": "Riesgo BAJO"
+      },
+      "hintLevelLabel": "Pista",
+      "degradedBanner": "El Tutor de IA no está disponible temporalmente. Puedes continuar resolviendo y enviar tu entrega sin penalización (score IA neutro).",
+      "emptyChat": "Consulta tus dudas de planteo o casos borde; el Tutor guía paso a paso sin revelar código resuelto.",
+      "roleStudent": "Alumno",
+      "roleTutor": "Tutor CodePath",
+      "offTopicBadge": "Reencauzado al desafío",
+      "antiLeakBadge": "Filtro anti-fuga aplicado",
+      "inputPlaceholder": "Describe tu duda o hipótesis actual...",
+      "sendAction": "Consultar Tutor",
+      "sending": "Consultando...",
+      "errors": {
+        "sendFailed": "No se pudo consultar al Tutor IA en este momento."
+      }
+    },
+    "evaluation": {
+      "subtitle": "Rúbrica transparente 30/25/20/15/10 y modificador XP PAR-05 sobre tu entrega.",
+      "refreshAction": "Consultar evaluación IA",
+      "finalScoreLabel": "Score ponderado",
+      "modifierLabel": "Modificador PAR-05",
+      "modelLabel": "Modelo",
+      "rubricLabel": "Rúbrica",
+      "confidenceLabel": "Confianza",
+      "emptyState": "Aún no hay evaluación IA registrada para esta entrega o usa el botón superior para consultarla.",
+      "status": {
+        "COMPLETED": "Evaluación completada",
+        "PENDING_DEFERRED": "Evaluación diferida (reintento en curso)",
+        "FAILED_DLQ": "En bandeja DLQ (reproceso pendiente)",
+        "NEUTRAL_TUTOR_DOWN": "Score neutro por caída del Tutor",
+        "OVERRIDDEN": "Recalificada por override docente"
+      },
+      "dimensions": {
+        "autonomy": "Autonomía",
+        "clarity": "Claridad",
+        "progression": "Progresión",
+        "limits": "Límites",
+        "efficiency": "Eficiencia"
+      },
+      "errors": {
+        "loadFailed": "No se pudo consultar la evaluación IA de la entrega."
+      }
+    },
+    "appeals": {
+      "createTitle": "Apelar evaluación IA",
+      "reasonPlaceholder": "Explica brevemente qué evidencia de tu proceso merece revisión humana...",
+      "submitAction": "Enviar apelación",
+      "createdBanner": "Apelación registrada correctamente",
+      "inboxTitle": "Apelaciones y override docente",
+      "emptyInbox": "No hay apelaciones registradas en este curso.",
+      "originalModifierLabel": "Modificador inicial",
+      "reviewAction": "Revisar / Resolver",
+      "resolveTitle": "Resolver apelación (override auditado 30/25/20/15/10)",
+      "resolutionNotePlaceholder": "Fundamento pedagógico de la decisión",
+      "approveOverrideAction": "Aprobar override y recalcular XP",
+      "rejectAction": "Rechazar apelación",
+      "resolvedBanner": "Apelación resuelta correctamente.",
+      "status": {
+        "OPEN": "Abierta",
+        "APPROVED_OVERRIDE": "Override aprobado",
+        "REJECTED": "Rechazada"
+      },
+      "errors": {
+        "createFailed": "No se pudo registrar la apelación.",
+        "resolveFailed": "No se pudo resolver la apelación."
+      }
+    },
+    "admin": {
+      "title": "Consola ADMIN Multi-LLM y DLQ",
+      "subtitle": "Hot-swap auditado por función, Golden Set Nivel 1 (PAR-14) y reproceso de evaluaciones diferidas.",
+      "refreshAction": "Actualizar consola",
+      "modelsSectionTitle": "Asignación global Multi-LLM por función",
+      "columns": {
+        "function": "Función",
+        "primaryModel": "Modelo principal",
+        "provider": "Proveedor",
+        "version": "Versión",
+        "fallbacks": "Fallbacks"
+      },
+      "noFallbacks": "Único activo (sin fallback)",
+      "editAction": "Editar",
+      "editingTitle": "Editando función",
+      "evaluatorSingleModelHint": "RF-IA-14: EVALUATOR exige un único modelo activo y bloquea pools de fallback.",
+      "fields": {
+        "primaryModel": "Modelo principal",
+        "provider": "Proveedor",
+        "version": "Versión",
+        "fallbacks": "Fallbacks (separados por coma)",
+        "temperature": "Temperatura",
+        "reason": "Motivo auditado",
+        "reasonPlaceholder": "Ej: Migración a proveedor calibrado"
+      },
+      "saveAction": "Guardar asignación",
+      "dlqSectionTitle": "Bandeja global diferida / DLQ",
+      "emptyPending": "No hay evaluaciones pendientes ni en DLQ.",
+      "retryAction": "Reprocesar",
+      "auditTitle": "Auditoría de cambios de modelo",
+      "emptyAudit": "Sin cambios de modelo registrados todavía.",
+      "messages": {
+        "modelUpdated": "Asignación Multi-LLM actualizada y auditada.",
+        "retrySuccess": "Evaluación reprocesada correctamente."
+      },
+      "errors": {
+        "loadFailed": "No se pudo cargar la configuración de modelos IA.",
+        "updateFailed": "No se pudo actualizar la asignación del modelo.",
+        "retryFailed": "El reproceso falló; verifica disponibilidad del proveedor LLM."
+      }
+    },
+    "calibration": {
+      "backToCourses": "Volver a cursos",
+      "courseTitle": "Calibración IA, Apelaciones e Incidentes",
+      "courseSubtitle": "Validación Nivel 2 obligatoria para activar el curso (PAR-14), apelaciones e incidentes anti-jailbreak.",
+      "refreshAction": "Actualizar datos",
+      "platformTitle": "Golden Set Nivel 1 — Plataforma (PAR-14)",
+      "runPlatformAction": "Ejecutar Calibración Nivel 1",
+      "runCourseAction": "Ejecutar Calibración Nivel 2",
+      "passedLabel": "Calibración aprobada",
+      "failedLabel": "Fuera de tolerancia PAR-14",
+      "avgDevLabel": "Desvío medio",
+      "maxDimDevLabel": "Desvío máx. dimensión",
+      "addCaseTitle": "Agregar caso al Golden Set",
+      "caseTitlePlaceholder": "Título descriptivo del caso",
+      "caseTurnPlaceholder": "Consulta representativa del alumno",
+      "addCaseAction": "Agregar caso",
+      "preStartAlertTitle": "Alerta pre-inicio (RF-IA-36b)",
+      "daysUntilStartLabel": "Días hasta el inicio",
+      "statusLabel": "Estado Nivel 2",
+      "approvedState": "Aprobada (habilita activación)",
+      "pendingState": "Pendiente (bloquea DRAFT -> ACTIVE)",
+      "modelLabel": "Evaluador activo",
+      "deviationSummaryLabel": "Última medición PAR-14",
+      "courseGoldenSetTitle": "Golden Set Nivel 2 del curso",
+      "emptyGoldenSet": "Agrega casos propios del curso antes de ejecutar la calibración Nivel 2.",
+      "deleteCaseAria": "Desactivar caso del Golden Set",
+      "pendingCourseEvaluationsTitle": "Evaluaciones IA pendientes o DLQ del curso",
+      "messages": {
+        "caseCreated": "Caso agregado al Golden Set.",
+        "platformPassed": "Calibración Nivel 1 aprobada dentro de PAR-14.",
+        "platformFailed": "La calibración Nivel 1 superó la tolerancia PAR-14.",
+        "coursePassed": "Calibración Nivel 2 aprobada; curso habilitado para activación.",
+        "courseFailed": "La calibración Nivel 2 superó la tolerancia PAR-14."
+      },
+      "errors": {
+        "loadFailed": "No se pudo cargar el estado de calibración del curso.",
+        "caseCreateFailed": "No se pudo crear el caso en el Golden Set.",
+        "runFailed": "No se pudo ejecutar la calibración contra el Evaluador."
+      }
+    },
+    "incidents": {
+      "title": "Incidentes de seguridad Anti-Jailbreak",
+      "empty": "Sin intentos de jailbreak detectados en el curso.",
+      "ackAction": "Marcar revisado",
+      "reviewedBadge": "Revisado",
+      "errors": {
+        "ackFailed": "No se pudo marcar el incidente como revisado."
+      }
+    }
   }
 }

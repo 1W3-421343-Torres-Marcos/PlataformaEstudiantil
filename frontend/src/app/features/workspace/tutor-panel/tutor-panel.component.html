@@ -1,0 +1,189 @@
+<section class="space-y-3 rounded-xl border border-border bg-panel p-4">
+  <header class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+    <div class="flex items-center gap-2">
+      <lucide-icon [img]="BotIcon" [size]="18" [strokeWidth]="1.75" class="text-brand-primary" />
+      <h2 class="text-sm font-semibold text-ink-primary">{{ 'ai.tutor.panelTitle' | translate }}</h2>
+    </div>
+
+    <div class="flex items-center gap-2">
+      @if (riskLevel(); as risk) {
+        <span class="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] text-brand-secondary">
+          {{ ('ai.tutor.risk.' + risk) | translate }} · {{ 'ai.tutor.hintLevelLabel' | translate }} {{ hintLevel() }}
+        </span>
+      }
+
+      <div class="inline-flex rounded-lg border border-border bg-app p-0.5 text-xs">
+        <button
+          type="button"
+          (click)="selectTab('TUTOR')"
+          [class]="activeTab() === 'TUTOR' ? 'rounded-md bg-brand-primary px-2.5 py-1 font-semibold text-white' : 'px-2.5 py-1 text-ink-secondary'"
+        >
+          {{ 'ai.tutor.tabs.chat' | translate }}
+        </button>
+        <button
+          type="button"
+          (click)="selectTab('EVALUATION')"
+          [class]="activeTab() === 'EVALUATION' ? 'rounded-md bg-brand-primary px-2.5 py-1 font-semibold text-white' : 'px-2.5 py-1 text-ink-secondary'"
+        >
+          {{ 'ai.tutor.tabs.evaluation' | translate }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (!tutorAvailable()) {
+    <div class="flex items-start gap-2 rounded-lg border border-gamif-coins/50 bg-gamif-coins/15 p-3 text-xs text-gamif-coins">
+      <lucide-icon [img]="AlertIcon" [size]="16" [strokeWidth]="1.75" class="mt-0.5 shrink-0" />
+      <p>{{ 'ai.tutor.degradedBanner' | translate }}</p>
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/50 bg-semantic-error/10 p-2.5 text-xs text-semantic-error">
+      <p>{{ err.i18nKey | translate }}</p>
+      @if (err.serverMessage) {
+        <p class="mt-1 text-ink-secondary">{{ err.serverMessage }}</p>
+      }
+    </div>
+  }
+
+  @if (activeTab() === 'TUTOR') {
+    <div class="max-h-60 space-y-2 overflow-y-auto rounded-lg border border-border bg-app p-3">
+      @if (messages().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'ai.tutor.emptyChat' | translate }}</p>
+      } @else {
+        @for (turn of messages(); track $index) {
+          <div
+            class="rounded-lg px-3 py-2 text-xs"
+            [class]="turn.role === 'user' ? 'ml-6 border border-brand-primary/30 bg-brand-primary/10 text-ink-primary' : 'mr-6 border border-border bg-panel text-ink-secondary'"
+          >
+            <div class="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-ink-muted">
+              <span>{{ (turn.role === 'user' ? 'ai.tutor.roleStudent' : 'ai.tutor.roleTutor') | translate }}</span>
+              @if (turn.offTopicRedirected) {
+                <span class="text-gamif-coins">{{ 'ai.tutor.offTopicBadge' | translate }}</span>
+              } @else if (turn.regeneratedByAntiLeak) {
+                <span class="text-brand-secondary">{{ 'ai.tutor.antiLeakBadge' | translate }}</span>
+              }
+            </div>
+            <p class="whitespace-pre-wrap leading-relaxed">{{ turn.content }}</p>
+          </div>
+        }
+      }
+    </div>
+
+    <form (ngSubmit)="sendMessage()" class="flex flex-wrap gap-2">
+      <input
+        type="text"
+        name="tutorMessage"
+        [disabled]="readOnly() || !courseId() || sending()"
+        [ngModel]="messageInput()"
+        (ngModelChange)="messageInput.set($event)"
+        [placeholder]="'ai.tutor.inputPlaceholder' | translate"
+        class="flex-1 rounded-lg border border-border bg-app px-3 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none disabled:opacity-50"
+      />
+      <button
+        type="submit"
+        [disabled]="readOnly() || !courseId() || sending() || !messageInput().trim()"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-50"
+      >
+        <lucide-icon [img]="SendIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ (sending() ? 'ai.tutor.sending' : 'ai.tutor.sendAction') | translate }}</span>
+      </button>
+    </form>
+  } @else {
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-ink-secondary">{{ 'ai.evaluation.subtitle' | translate }}</p>
+        <button
+          type="button"
+          (click)="loadEvaluation()"
+          [disabled]="loadingEvaluation() || !courseId()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-primary disabled:opacity-50"
+        >
+          <lucide-icon [img]="RefreshIcon" [size]="13" [strokeWidth]="1.75" />
+          <span>{{ 'ai.evaluation.refreshAction' | translate }}</span>
+        </button>
+      </div>
+
+      @if (evaluation(); as ev) {
+        <div class="space-y-3 rounded-lg border border-border bg-app p-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono font-semibold text-brand-secondary">
+              {{ ('ai.evaluation.status.' + ev.status) | translate }}
+            </span>
+            <div class="flex items-center gap-3 font-mono">
+              <span class="text-ink-primary">
+                {{ 'ai.evaluation.finalScoreLabel' | translate }}: {{ ev.finalScore }}/100
+              </span>
+              <span
+                class="font-semibold"
+                [class.text-rank-p90]="ev.modifierPct > 0"
+                [class.text-gamif-lives]="ev.modifierPct < 0"
+                [class.text-ink-secondary]="ev.modifierPct === 0"
+              >
+                {{ 'ai.evaluation.modifierLabel' | translate }}: {{ ev.modifierPct > 0 ? '+' : '' }}{{ ev.modifierPct }}%
+              </span>
+            </div>
+          </div>
+
+          <div class="grid gap-2 sm:grid-cols-5">
+            @for (dim of dimensionRows(); track dim.key) {
+              <div class="rounded border border-border bg-panel p-2">
+                <p class="text-[10px] uppercase text-ink-muted">
+                  {{ ('ai.evaluation.dimensions.' + dim.key) | translate }} ({{ dim.weightPct }}%)
+                </p>
+                <p class="mt-0.5 font-mono text-sm font-bold text-ink-primary">{{ dim.score }}</p>
+              </div>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] text-ink-muted">
+            <span>{{ 'ai.evaluation.modelLabel' | translate }}: {{ ev.modelId }} ({{ ev.modelVersion }})</span>
+            <span>{{ 'ai.evaluation.rubricLabel' | translate }}: {{ ev.rubricVersion }}</span>
+            <span>{{ 'ai.evaluation.confidenceLabel' | translate }}: {{ (ev.confidence * 100).toFixed(0) }}%</span>
+          </div>
+
+          @if (ev.feedback.summary) {
+            <p class="rounded border border-border bg-panel p-2.5 text-ink-secondary">
+              {{ ev.feedback.summary }}
+            </p>
+          }
+
+          @if (canAppeal()) {
+            <form (ngSubmit)="submitAppeal()" class="space-y-2 border-t border-border pt-3">
+              <label class="flex items-center gap-1.5 font-semibold text-ink-primary" for="appeal-reason">
+                <lucide-icon [img]="ScaleIcon" [size]="14" [strokeWidth]="1.75" />
+                <span>{{ 'ai.appeals.createTitle' | translate }}</span>
+              </label>
+              <textarea
+                id="appeal-reason"
+                name="appealReason"
+                rows="2"
+                [ngModel]="appealReason()"
+                (ngModelChange)="appealReason.set($event)"
+                [placeholder]="'ai.appeals.reasonPlaceholder' | translate"
+                class="w-full rounded-lg border border-border bg-panel p-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none"
+              ></textarea>
+              <button
+                type="submit"
+                [disabled]="submittingAppeal() || appealReason().trim().length < 5"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+              >
+                <lucide-icon [img]="ScaleIcon" [size]="13" [strokeWidth]="1.75" />
+                <span>{{ 'ai.appeals.submitAction' | translate }}</span>
+              </button>
+
+              @if (appealSuccess() && createdAppeal(); as appItem) {
+                <p class="rounded bg-rank-p90/15 px-2.5 py-1.5 text-rank-p90">
+                  {{ 'ai.appeals.createdBanner' | translate }} ({{ ('ai.appeals.status.' + appItem.status) | translate }})
+                </p>
+              }
+            </form>
+          }
+        </div>
+      } @else {
+        <p class="text-xs text-ink-muted">{{ 'ai.evaluation.emptyState' | translate }}</p>
+      }
+    </div>
+  }
+</section>

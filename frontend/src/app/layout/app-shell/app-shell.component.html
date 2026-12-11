@@ -56,6 +56,24 @@
             <span>{{ 'nav.parameters' | translate }}</span>
           }
         </a>
+
+        <a
+          routerLink="/admin/ai-models"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="AiModelsIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.aiModels' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
       }
 
       @if (isAuthenticated()) {
@@ -103,6 +121,24 @@
       }
 
       @if (isAuthenticated() && activeCourse() && isManager()) {
+        <a
+          [routerLink]="['/courses', activeCourse()!.id, 'ai-calibration']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="AiCalibrationIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.aiCalibration' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
+
         <a
           [routerLink]="['/courses', activeCourse()!.id, 'closure']"
           routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
