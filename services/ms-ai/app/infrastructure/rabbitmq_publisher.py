@@ -106,3 +106,29 @@ class RabbitMqEventPublisher:
             },
             correlation_id=correlation_id,
         )
+
+    async def publish_evaluation_completed(
+        self,
+        *,
+        submission_id: UUID,
+        course_id: UUID,
+        user_id: UUID,
+        modifier_pct: float,
+        model_id: str,
+        model_version: str,
+        rubric_version: str,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.publish_event(
+            "ai.evaluation.completed",
+            {
+                "submission_id": str(submission_id),
+                "course_id": str(course_id),
+                "user_id": str(user_id),
+                "modifier_pct": modifier_pct,
+                "model_id": model_id,
+                "model_version": model_version,
+                "rubric_version": rubric_version,
+            },
+            correlation_id=correlation_id,
+        )

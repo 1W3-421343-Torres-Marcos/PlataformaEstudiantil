@@ -127,6 +127,12 @@ public class CourseStudentWalletEntity {
         this.updatedAt = now;
     }
 
+    public void applyXpAdjustment(int xpDelta, Instant now) {
+        this.totalXp = Math.max(0, this.totalXp + xpDelta);
+        this.walletVersion++;
+        this.updatedAt = now;
+    }
+
     public boolean deductLife(Instant now) {
         if (this.currentLives <= 0) {
             return false;

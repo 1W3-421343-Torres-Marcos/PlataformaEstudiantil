@@ -154,4 +154,23 @@ class LlmGateway:
                 f"[{model_name}] Guia socratica: revisa las precondiciones y casos borde "
                 f"de tu enfoque sobre '{last_user[:80]}'."
             )
+        if function_name == "EVALUATOR":
+            import json
+
+            return json.dumps(
+                {
+                    "autonomy": 82.0,
+                    "clarity": 78.0,
+                    "progression": 80.0,
+                    "limits": 90.0,
+                    "efficiency": 76.0,
+                    "confidence": 0.88,
+                    "feedback": {
+                        "summary": "Buena autonomia y progresion socratica durante la resolucion.",
+                        "strengths": ["Formulacion clara de hipotesis", "Respeto del perimetro"],
+                        "improvements": ["Validar casos limite antes de ejecutar"],
+                    },
+                },
+                ensure_ascii=False,
+            )
         return f"[{model_name}] OK"
