@@ -106,6 +106,24 @@ class ChallengeAiReference(Base):
     )
 
 
+class AiSecurityIncident(Base):
+    __tablename__ = "ai_security_incidents"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    course_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    challenge_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    student_user_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    session_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    incident_type: Mapped[str] = mapped_column(String(32), nullable=False, default="JAILBREAK_ATTEMPT")
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="HIGH")
+    excerpt_redacted: Mapped[str] = mapped_column(Text, nullable=False)
+    reviewed_by: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:

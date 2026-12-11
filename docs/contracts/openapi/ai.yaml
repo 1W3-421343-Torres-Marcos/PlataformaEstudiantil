@@ -32,6 +32,8 @@ tags:
     description: Asignación global Multi-LLM por función y auditoría (ADMIN)
   - name: TranscriptsAndReferences
     description: Consulta de transcripciones MongoDB y soluciones de referencia protegidas
+  - name: Tutor
+    description: Tutor pedagógico anti-fuga, niveles de riesgo e incidentes de seguridad (RF-IA-04..21)
 
 paths:
   /health:
@@ -271,6 +273,101 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /tutor/chat:
+    post:
+      operationId: postTutorChat
+      summary: Envía consulta al Tutor Pedagógico IA con salvaguardas anti-fuga y anti-jailbreak
+      description: >
+        Aplica rate-limit Redis, clasificación de riesgo (HIGH/MEDIUM/LOW), perímetro temático,
+        bloqueo silencioso anti-jailbreak y filtro AST tree-sitter/texto contra PAR-11.
+      tags: [Tutor]
+      x-rf-ids: [RF-IA-04..10, RF-IA-19..21, PAR-11]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TutorChatRequest"
+      responses:
+        "200":
+          description: Respuesta pedagógica (o degradada si Tutor no está disponible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorChatResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "429":
+          description: Límite de consultas al Tutor superado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/incidents:
+    get:
+      operationId: listCourseSecurityIncidents
+      summary: Lista alertas de intentos de jailbreak detectados en el curso (PROFESOR/ADMIN)
+      description: Expone incidentes silenciosos registrados para revisión docente.
+      tags: [Tutor]
+      x-rf-ids: [RF-IA-21]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de incidentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityIncidentListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/incidents/{incidentId}/ack:
+    post:
+      operationId: acknowledgeCourseSecurityIncident
+      summary: Marca como revisado un incidente de seguridad IA (PROFESOR/ADMIN)
+      description: Registra auditoría de revisión docente sobre un intento de jailbreak.
+      tags: [Tutor]
+      x-rf-ids: [RF-IA-21]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Incidente marcado como revisado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityIncident"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -477,6 +574,119 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+    TutorChatRequest:
+      type: object
+      required: [course_id, challenge_id, student_message]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        session_id:
+          type: [string, "null"]
+        challenge_title:
+          type: string
+        challenge_statement:
+          type: string
+        challenge_subtype:
+          type: string
+          default: ALGORITHMS
+        language:
+          type: string
+          default: python
+        student_code:
+          type: [string, "null"]
+        student_message:
+          type: string
+          minLength: 1
+
+    TutorChatResponse:
+      type: object
+      required:
+        - sessionId
+        - reply
+        - riskLevel
+        - hintLevel
+        - tutorAvailable
+        - regeneratedByAntiLeak
+        - offTopicRedirected
+        - createdAt
+      properties:
+        sessionId:
+          type: string
+        reply:
+          type: string
+        riskLevel:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+        hintLevel:
+          type: integer
+        tutorAvailable:
+          type: boolean
+        modelUsed:
+          type: [string, "null"]
+        regeneratedByAntiLeak:
+          type: boolean
+        offTopicRedirected:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    SecurityIncident:
+      type: object
+      required:
+        - id
+        - courseId
+        - challengeId
+        - studentUserId
+        - sessionId
+        - incidentType
+        - severity
+        - excerptRedacted
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        challengeId:
+          type: string
+          format: uuid
+        studentUserId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+        incidentType:
+          type: string
+        severity:
+          type: string
+        excerptRedacted:
+          type: string
+        reviewedBy:
+          type: [string, "null"]
+          format: uuid
+        reviewedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    SecurityIncidentListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityIncident"
 
     ErrorResponse:
       type: object

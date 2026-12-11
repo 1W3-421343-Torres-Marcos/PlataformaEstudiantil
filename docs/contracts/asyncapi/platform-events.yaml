@@ -501,6 +501,26 @@ channels:
       message:
         $ref: "#/components/messages/AiEvaluationCompletedMessage"
 
+  ai.jailbreak.detected:
+    description: Alerta docente ante intento de jailbreak bloqueado silenciosamente en el Tutor.
+    x-rf-ids: [RF-IA-21]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiJailbreakDetected
+      summary: Emitido por ms-ai al detectar intento de jailbreak
+      description: Registra incidente de seguridad visible al profesor titular y ADMIN sin alertar al alumno.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiJailbreakDetectedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -670,6 +690,18 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/AiEvaluationCompletedPayload"
+
+    AiJailbreakDetectedMessage:
+      name: AiJailbreakDetectedMessage
+      title: AiJailbreakDetectedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiJailbreakDetectedPayload"
 
     CourseCreatedMessage:
       name: CourseCreatedMessage
@@ -1026,6 +1058,32 @@ components:
           type: string
         rubric_version:
           type: string
+
+    AiJailbreakDetectedPayload:
+      type: object
+      required: [incident_id, course_id, challenge_id, student_user_id, session_id, incident_type, severity, detected_at]
+      properties:
+        incident_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        student_user_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+        incident_type:
+          type: string
+        severity:
+          type: string
+        detected_at:
+          type: string
+          format: date-time
 
     CourseCreatedPayload:
       type: object

@@ -7,6 +7,7 @@ from redis.asyncio import Redis
 from app.api.routes.admin_models import router as admin_models_router
 from app.api.routes.health import router as health_router
 from app.api.routes.transcripts_and_refs import router as transcripts_refs_router
+from app.api.routes.tutor import router as tutor_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -15,6 +16,7 @@ from app.domain.services.model_config_service import ModelConfigService
 from app.infrastructure.database import create_engine_and_sessionmaker
 from app.infrastructure.llm_gateway import LlmGateway
 from app.infrastructure.mongo_transcripts import MongoTranscriptRepository
+from app.infrastructure.rabbitmq_publisher import RabbitMqEventPublisher
 from app.infrastructure.redis_client import RedisParameterAndRateLimitClient
 
 
@@ -26,6 +28,7 @@ def create_app(
     redis_client: RedisParameterAndRateLimitClient | None = None,
     transcript_repo: MongoTranscriptRepository | None = None,
     llm_gateway: LlmGateway | None = None,
+    event_publisher: RabbitMqEventPublisher | None = None,
     skip_startup_infra: bool = False,
 ) -> FastAPI:
     cfg = settings or get_settings()
@@ -36,6 +39,7 @@ def create_app(
         own_engine = None
         own_redis = None
         own_mongo = None
+        own_publisher = None
 
         if session_factory is None:
             own_engine, sf = create_engine_and_sessionmaker(cfg.postgres_async_url)
@@ -63,15 +67,24 @@ def create_app(
             application.state.transcript_repo = transcript_repo
 
         application.state.llm_gateway = llm_gateway or LlmGateway(cfg)
+        if event_publisher is None:
+            own_publisher = RabbitMqEventPublisher(cfg.rabbitmq_url)
+            application.state.event_publisher = own_publisher
+        else:
+            application.state.event_publisher = event_publisher
 
         if not skip_startup_infra:
             async with application.state.session_factory() as session:
                 await ModelConfigService().ensure_default_assignments(session)
             await application.state.transcript_repo.ensure_indexes()
+            if own_publisher is not None:
+                await own_publisher.connect()
 
         try:
             yield
         finally:
+            if own_publisher is not None:
+                await own_publisher.close()
             if own_redis is not None:
                 await own_redis.aclose()
             if own_mongo is not None:
@@ -95,12 +108,15 @@ def create_app(
         app.state.transcript_repo = transcript_repo
     if llm_gateway is not None:
         app.state.llm_gateway = llm_gateway
+    if event_publisher is not None:
+        app.state.event_publisher = event_publisher
     app.add_middleware(GatewayAuthMiddleware, gateway_internal_secret=cfg.gateway_internal_secret)
     register_exception_handlers(app)
 
     app.include_router(health_router)
     app.include_router(admin_models_router)
     app.include_router(transcripts_refs_router)
+    app.include_router(tutor_router)
     return app
 
 
