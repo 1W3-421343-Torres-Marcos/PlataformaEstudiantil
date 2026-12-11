@@ -5,6 +5,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from redis.asyncio import Redis
 
 from app.api.routes.admin_models import router as admin_models_router
+from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.health import router as health_router
 from app.api.routes.transcripts_and_refs import router as transcripts_refs_router
 from app.api.routes.tutor import router as tutor_router
@@ -12,10 +13,12 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.security import GatewayAuthMiddleware
+from app.domain.services.evaluator_service import EvaluatorService
 from app.domain.services.model_config_service import ModelConfigService
 from app.infrastructure.database import create_engine_and_sessionmaker
 from app.infrastructure.llm_gateway import LlmGateway
 from app.infrastructure.mongo_transcripts import MongoTranscriptRepository
+from app.infrastructure.rabbitmq_consumer import RabbitMqEventConsumer
 from app.infrastructure.rabbitmq_publisher import RabbitMqEventPublisher
 from app.infrastructure.redis_client import RedisParameterAndRateLimitClient
 
@@ -76,13 +79,27 @@ def create_app(
         if not skip_startup_infra:
             async with application.state.session_factory() as session:
                 await ModelConfigService().ensure_default_assignments(session)
+                await EvaluatorService().ensure_default_rubric(session)
             await application.state.transcript_repo.ensure_indexes()
             if own_publisher is not None:
                 await own_publisher.connect()
+            consumer = RabbitMqEventConsumer(
+                rabbitmq_url=cfg.rabbitmq_url,
+                session_factory=application.state.session_factory,
+                redis_client=application.state.redis_client,
+                transcript_repo=application.state.transcript_repo,
+                llm_gateway=application.state.llm_gateway,
+                event_publisher=application.state.event_publisher,
+            )
+            application.state.event_consumer = consumer
+            await consumer.start()
 
         try:
             yield
         finally:
+            consumer_ref = getattr(application.state, "event_consumer", None)
+            if consumer_ref is not None:
+                await consumer_ref.stop()
             if own_publisher is not None:
                 await own_publisher.close()
             if own_redis is not None:
@@ -117,6 +134,7 @@ def create_app(
     app.include_router(admin_models_router)
     app.include_router(transcripts_refs_router)
     app.include_router(tutor_router)
+    app.include_router(evaluations_router)
     return app
 
 

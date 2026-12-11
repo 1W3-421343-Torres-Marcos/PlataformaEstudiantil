@@ -895,6 +895,9 @@ components:
       type: object
       required: [course_id, user_id, challenge_id, difficulty, mandatory, is_llm_generated]
       properties:
+        submission_id:
+          type: string
+          format: uuid
         course_id:
           type: string
           format: uuid
@@ -938,6 +941,14 @@ components:
           type: integer
         max_retries:
           type: integer
+        status:
+          type: string
+        difficulty:
+          type: string
+        practice_mode:
+          type: boolean
+        challenge_subtype:
+          type: string
 
     ChallengeFailedPayload:
       type: object
