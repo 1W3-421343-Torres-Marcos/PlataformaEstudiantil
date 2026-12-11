@@ -236,3 +236,55 @@ services:
       - ./judge0/judge0.conf:/judge0.conf:ro
     networks:
       - codepath-sandbox-net
+
+  ms-ai:
+    build:
+      context: ../services/ms-ai
+    container_name: codepath-ms-ai
+    profiles: ["ai"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      AI_PORT: 8084
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      AI_DB_NAME: ${AI_DB_NAME}
+      AI_DB_USER: ${AI_DB_USER}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD}
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      AI_MONGO_DB: ${AI_MONGO_DB}
+      AI_MONGO_USER: ${AI_MONGO_USER}
+      AI_MONGO_PASSWORD: ${AI_MONGO_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET}
+      LLM_MOCK_MODE: ${LLM_MOCK_MODE:-true}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      AI_TUTOR_RATE_LIMIT_PER_MIN: ${AI_TUTOR_RATE_LIMIT_PER_MIN:-20}
+      AI_TUTOR_RATE_LIMIT_PER_DAY: ${AI_TUTOR_RATE_LIMIT_PER_DAY:-200}
+    ports:
+      - "${AI_PORT:-8084}:8084"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - codepath-internal-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8084/api/v1/ai/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s

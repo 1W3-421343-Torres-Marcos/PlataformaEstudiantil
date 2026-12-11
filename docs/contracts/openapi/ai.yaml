@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-ai API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato base del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
+    Contrato del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
     Evaluador separado calibrado con Golden Set, Moderador síncrono, RAG y generador (db_ai + pgvector
-    y MongoDB ai_transcripts). Endpoints funcionales se incorporan en F3.
+    y MongoDB ai_transcripts).
   license:
     name: MIT
     identifier: MIT
@@ -28,16 +28,20 @@ servers:
 tags:
   - name: Health
     description: Salud del microservicio ms-ai
+  - name: AdminModels
+    description: Asignación global Multi-LLM por función y auditoría (ADMIN)
+  - name: TranscriptsAndReferences
+    description: Consulta de transcripciones MongoDB y soluciones de referencia protegidas
 
 paths:
   /health:
     get:
       operationId: getAiHealth
       summary: Estado de salud de ms-ai
-      description: Verifica disponibilidad del servicio FastAPI y conectividad a db_ai/ai_transcripts.
+      description: Verifica disponibilidad del servicio FastAPI y conectividad a db_ai, ai_transcripts y Redis.
       tags: [Health]
       security:
-        - BearerAuth: []
+        - {}
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -51,8 +55,217 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "400":
+          description: Solicitud inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/models:
+    get:
+      operationId: listAiModelAssignments
+      summary: Lista la configuración global de modelos para las 5 funciones IA
+      description: Devuelve la asignación activa por función (TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG) restringida a ADMIN.
+      tags: [AdminModels]
+      x-rf-ids: [RF-IA-11, RF-IA-22, RF-IA-24, RF-IA-25]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de configuraciones por función
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAssignmentListResponse"
         "401":
-          description: No autenticado
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/models/{functionName}:
+    put:
+      operationId: updateAiModelAssignment
+      summary: Actualiza el proveedor/modelo de una función IA con auditoría obligatoria
+      description: Permite cambiar el modelo/proveedor en caliente sin cambios de código; rechaza fallback_models en EVALUATOR.
+      tags: [AdminModels]
+      x-rf-ids: [RF-IA-11, RF-IA-22, RF-IA-23, RF-IA-24, RF-IA-25]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: functionName
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateModelAssignmentRequest"
+      responses:
+        "200":
+          description: Asignación actualizada y auditada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAssignment"
+        "400":
+          description: Error de validación (ej. EVALUATOR_SINGLE_MODEL_ONLY)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/models/audit:
+    get:
+      operationId: listAiModelAudit
+      summary: Lista el historial auditado de cambios de modelos IA
+      description: Consulta inmutable de cambios de proveedor/modelo por función ejecutados por ADMIN.
+      tags: [AdminModels]
+      x-rf-ids: [RF-IA-23, RF-IA-24]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: functionName
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Historial auditado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelAssignmentAuditListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/transcripts:
+    get:
+      operationId: listCourseAiTranscripts
+      summary: Lista transcripciones de tutorías persistidas en MongoDB ai_transcripts
+      description: Para ALUMNO restringe automáticamente al usuario autenticado; PROFESOR/ADMIN pueden filtrar por studentId y challengeId.
+      tags: [TranscriptsAndReferences]
+      x-rf-ids: [RF-IA-03, RF-IA-35]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: challengeId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Transcripciones encontradas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /challenges/{challengeId}/reference:
+    put:
+      operationId: upsertChallengeAiReference
+      summary: Registra o actualiza la solución de referencia para filtro anti-fuga
+      description: Excluye acceso a ALUMNO; usado internamente por ms-ai para comparación AST tree-sitter y texto normalizado.
+      tags: [TranscriptsAndReferences]
+      x-rf-ids: [RF-IA-20, PAR-11]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertChallengeReferenceRequest"
+      responses:
+        "200":
+          description: Referencia guardada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallengeAiReference"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    get:
+      operationId: getChallengeAiReference
+      summary: Obtiene la solución de referencia de un desafío (PROFESOR/ADMIN)
+      description: Consulta protegida por rol para docentes y administradores.
+      tags: [TranscriptsAndReferences]
+      x-rf-ids: [RF-IA-20]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Referencia encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallengeAiReference"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          description: Referencia no encontrada
           content:
             application/json:
               schema:
@@ -65,6 +278,20 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  responses:
+    UnauthorizedError:
+      description: No autenticado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: Acceso denegado por rol
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
   schemas:
     HealthStatus:
       type: object
@@ -76,6 +303,180 @@ components:
         service:
           type: string
           example: ms-ai
+        components:
+          type: object
+          additionalProperties:
+            type: string
+
+    ModelAssignment:
+      type: object
+      required:
+        - functionName
+        - primaryModel
+        - provider
+        - modelVersion
+        - fallbackModels
+        - temperature
+        - maxTokens
+        - active
+        - updatedAt
+      properties:
+        functionName:
+          type: string
+          enum: [TUTOR, EVALUATOR, MODERATOR, GENERATOR, RAG]
+        primaryModel:
+          type: string
+        provider:
+          type: string
+        modelVersion:
+          type: string
+        fallbackModels:
+          type: array
+          items:
+            type: string
+        temperature:
+          type: number
+        maxTokens:
+          type: integer
+        active:
+          type: boolean
+        updatedBy:
+          type: [string, "null"]
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+
+    ModelAssignmentListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelAssignment"
+
+    UpdateModelAssignmentRequest:
+      type: object
+      required: [primary_model, provider, model_version, reason]
+      properties:
+        primary_model:
+          type: string
+          minLength: 1
+        provider:
+          type: string
+          minLength: 1
+        model_version:
+          type: string
+          minLength: 1
+        fallback_models:
+          type: array
+          items:
+            type: string
+          default: []
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          default: 0.2
+        max_tokens:
+          type: integer
+          minimum: 64
+          maximum: 16384
+          default: 1024
+        active:
+          type: boolean
+          default: true
+        reason:
+          type: string
+          minLength: 3
+
+    ModelAssignmentAuditEntry:
+      type: object
+      required: [id, functionName, previousConfig, newConfig, reason, changedBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        functionName:
+          type: string
+        previousConfig:
+          $ref: "#/components/schemas/ModelAssignment"
+        newConfig:
+          $ref: "#/components/schemas/ModelAssignment"
+        reason:
+          type: string
+        changedBy:
+          type: string
+          format: uuid
+        correlationId:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ModelAssignmentAuditListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelAssignmentAuditEntry"
+
+    TranscriptListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    UpsertChallengeReferenceRequest:
+      type: object
+      required: [reference_solution]
+      properties:
+        course_id:
+          type: [string, "null"]
+          format: uuid
+        reference_solution:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          default: python
+        topic_keywords:
+          type: array
+          items:
+            type: string
+          default: []
+
+    ChallengeAiReference:
+      type: object
+      required: [challengeId, referenceSolution, language, topicKeywords, updatedBy, updatedAt]
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        courseId:
+          type: [string, "null"]
+          format: uuid
+        referenceSolution:
+          type: string
+        language:
+          type: string
+        topicKeywords:
+          type: array
+          items:
+            type: string
+        updatedBy:
+          type: string
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
 
     ErrorResponse:
       type: object
