@@ -387,7 +387,8 @@ public class RosterService {
             String templateCode,
             UUID professorId,
             CourseStatus status,
-            String inviteCode
+            String inviteCode,
+            Instant plannedStartDate
     ) {
         public static CourseView from(CourseEntity course) {
             return new CourseView(
@@ -398,7 +399,8 @@ public class RosterService {
                     course.getTemplateCode(),
                     course.getProfessorId(),
                     course.getStatus(),
-                    course.getInviteCode()
+                    course.getInviteCode(),
+                    course.getPlannedStartDate()
             );
         }
     }

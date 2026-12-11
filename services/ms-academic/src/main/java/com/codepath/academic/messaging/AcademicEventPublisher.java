@@ -27,6 +27,7 @@ public class AcademicEventPublisher {
     public static final String ROUTING_COURSE_CREATED = "course.created";
     public static final String ROUTING_COURSE_ACTIVATED = "course.activated";
     public static final String ROUTING_COURSE_ARCHIVED = "course.archived";
+    public static final String ROUTING_COURSE_SCHEDULE_UPDATED = "course.schedule.updated";
     public static final String ROUTING_ROADMAP_MANDATORY_UPDATED = "course.roadmap.mandatory_updated";
     public static final String ROUTING_CHALLENGE_SUBMITTED = "challenge.submitted";
     public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
@@ -112,6 +113,15 @@ public class AcademicEventPublisher {
                 "course_id", courseId.toString(),
                 "archived_at", archivedAt.toString()
         ));
+    }
+
+    public void publishCourseScheduleUpdated(UUID courseId, Instant plannedStartDate) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("course_id", courseId.toString());
+        if (plannedStartDate != null) {
+            payload.put("planned_start_date", plannedStartDate.toString());
+        }
+        publish(ROUTING_COURSE_SCHEDULE_UPDATED, payload);
     }
 
     public void publishChallengeSubmitted(

@@ -521,6 +521,66 @@ channels:
       message:
         $ref: "#/components/messages/AiJailbreakDetectedMessage"
 
+  ai.calibration.approved:
+    description: Emisión cuando un curso aprueba calibración Nivel 2 del evaluador bajo tolerancias PAR-14.
+    x-rf-ids: [RF-IA-29..31, RF-IA-36, PAR-14]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiCalibrationApproved
+      summary: Emitido por ms-ai al aprobar calibración de curso
+      description: Registra aprobación de calibración para trazabilidad en ms-academic.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiCalibrationApprovedMessage"
+
+  ai.calibration.alert:
+    description: Alerta pre-inicio cuando un curso en DRAFT se acerca a su fecha de inicio sin calibrar.
+    x-rf-ids: [RF-IA-36b]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiCalibrationAlert
+      summary: Emitido por ms-ai ante curso sin calibrar próximo a iniciar
+      description: Notifica al profesor titular y administración sobre falta de calibración previa al inicio.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiCalibrationAlertMessage"
+
+  course.schedule.updated:
+    description: Actualización de fecha planificada de inicio de un curso para monitoreo pre-inicio RF-IA-36b.
+    x-rf-ids: [RF-IA-36b, RF-CUR-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishCourseScheduleUpdated
+      summary: Emitido por ms-academic al actualizar plannedStartDate de un curso
+      description: Sincroniza la fecha planificada de inicio hacia ms-ai.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/CourseScheduleUpdatedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -702,6 +762,42 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/AiJailbreakDetectedPayload"
+
+    AiCalibrationApprovedMessage:
+      name: AiCalibrationApprovedMessage
+      title: AiCalibrationApprovedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiCalibrationApprovedPayload"
+
+    AiCalibrationAlertMessage:
+      name: AiCalibrationAlertMessage
+      title: AiCalibrationAlertEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiCalibrationAlertPayload"
+
+    CourseScheduleUpdatedMessage:
+      name: CourseScheduleUpdatedMessage
+      title: CourseScheduleUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/CourseScheduleUpdatedPayload"
 
     CourseCreatedMessage:
       name: CourseCreatedMessage
@@ -888,6 +984,52 @@ components:
         reason:
           type: string
         detected_at:
+          type: string
+          format: date-time
+
+    AiCalibrationApprovedPayload:
+      type: object
+      required: [course_id, calibration_id, model_id, model_version, rubric_version, approved_at]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        calibration_id:
+          type: string
+          format: uuid
+        model_id:
+          type: string
+        model_version:
+          type: string
+        rubric_version:
+          type: string
+        approved_at:
+          type: string
+          format: date-time
+
+    AiCalibrationAlertPayload:
+      type: object
+      required: [course_id, days_until_start, start_date, reason]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        days_until_start:
+          type: integer
+        start_date:
+          type: string
+          format: date-time
+        reason:
+          type: string
+
+    CourseScheduleUpdatedPayload:
+      type: object
+      required: [course_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        planned_start_date:
           type: string
           format: date-time
 

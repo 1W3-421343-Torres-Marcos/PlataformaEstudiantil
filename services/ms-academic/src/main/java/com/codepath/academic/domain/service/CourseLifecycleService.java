@@ -203,6 +203,16 @@ public class CourseLifecycleService {
     }
 
     @Transactional
+    public CourseView updateCourseSchedule(UUID courseId, Instant plannedStartDate, AuthenticatedUser actor) {
+        CourseEntity course = rosterService.findCourseAndAuthorizeManager(courseId, actor);
+        rosterService.ensureNotArchived(course);
+        course.updatePlannedStartDate(plannedStartDate);
+        courseRepository.save(course);
+        eventPublisher.publishCourseScheduleUpdated(courseId, plannedStartDate);
+        return CourseView.from(course);
+    }
+
+    @Transactional
     public ResyncResult resyncGamification(UUID courseId, AuthenticatedUser actor) {
         if (actor.role() != Role.ADMIN) {
             throw DomainException.forbidden("ADMIN_ROLE_REQUIRED", "Re-sincronizacion restringida a ADMIN.");

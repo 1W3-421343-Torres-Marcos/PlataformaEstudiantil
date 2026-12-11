@@ -36,6 +36,8 @@ tags:
     description: Tutor pedagógico anti-fuga, niveles de riesgo e incidentes de seguridad (RF-IA-04..21)
   - name: Evaluations
     description: Evaluador separado, rúbrica versionada 30/25/20/15/10 y consultas de score (RF-IA-12..18)
+  - name: Calibrations
+    description: Golden Set en 2 niveles (PAR-14), calibración bloqueante y alertas pre-inicio (RF-IA-28..36b)
 
 paths:
   /health:
@@ -508,6 +510,314 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
 
+  /admin/golden-set/platform:
+    get:
+      operationId: listPlatformGoldenSet
+      summary: Lista casos activos del Golden Set base de plataforma
+      description: Casos de referencia Nivel 1 para habilitar modelos en EVALUATOR bajo PAR-14.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, PAR-14]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de casos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCaseListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    post:
+      operationId: createPlatformGoldenSetCase
+      summary: Crea un caso en el Golden Set base de plataforma (ADMIN)
+      description: Registra caso de referencia Nivel 1.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoldenSetCaseRequest"
+      responses:
+        "201":
+          description: Caso creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCase"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/golden-set/platform/{caseId}:
+    delete:
+      operationId: deactivatePlatformGoldenSetCase
+      summary: Da de baja lógica un caso del Golden Set de plataforma (ADMIN)
+      description: Baja lógica sin hard delete.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, RF-NFR-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Caso desactivado
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/calibrations/platform:
+    post:
+      operationId: runPlatformCalibration
+      summary: Ejecuta calibración Nivel 1 del modelo EVALUATOR contra PAR-14 (ADMIN)
+      description: Valida desvíos ±5 promedio y ±10 por dimensión para habilitar el modelo.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, RF-IA-30, PAR-14]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Resultado de calibración de plataforma
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalibrationResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    get:
+      operationId: getLatestPlatformCalibration
+      summary: Consulta la última calibración Nivel 1 del modelo EVALUATOR activo
+      description: Retorna el estado vigente de calibración en plataforma.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-28, RF-IA-30]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Última calibración de plataforma
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/golden-set:
+    get:
+      operationId: listCourseGoldenSet
+      summary: Lista casos del Golden Set del curso (PROFESOR/ADMIN)
+      description: Casos específicos de Nivel 2 para calibración obligatoria del curso.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29, RF-IA-31]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Casos del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCaseListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    post:
+      operationId: createCourseGoldenSetCase
+      summary: Agrega un caso al Golden Set del curso (PROFESOR/ADMIN)
+      description: Registra caso específico del curso para calibrar antes de activar.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29, RF-IA-31]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoldenSetCaseRequest"
+      responses:
+        "201":
+          description: Caso creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenSetCase"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/golden-set/{caseId}:
+    delete:
+      operationId: deactivateCourseGoldenSetCase
+      summary: Desactiva lógicamente un caso del Golden Set del curso
+      description: Baja lógica sin hard delete.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29, RF-NFR-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Caso desactivado
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/calibrate:
+    post:
+      operationId: runCourseCalibration
+      summary: Ejecuta calibración Nivel 2 del curso (requiere Nivel 1 aprobado)
+      description: Evalúa los casos del curso contra PAR-14 y emite ai.calibration.approved si aprueba.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-29..31, RF-IA-36, PAR-14]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resultado de calibración del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalibrationResult"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
+          description: Falta calibración Nivel 1 en plataforma
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/calibration:
+    get:
+      operationId: getCourseCalibration
+      summary: Consulta el estado de calibración del curso y la última corrida
+      description: Expone estado aprobado y detalle de la última calibración ejecutada.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-36]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Estado de calibración
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /courses/{courseId}/calibration-alert:
+    get:
+      operationId: getCourseCalibrationAlert
+      summary: Consulta alerta pre-inicio de curso sin calibrar (RF-IA-36b)
+      description: Detecta si el curso en DRAFT está próximo a iniciar sin calibración aprobada.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-36b]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Alerta activa o null
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /alerts/uncalibrated-courses:
+    get:
+      operationId: listUncalibratedCourseAlerts
+      summary: Lista alertas pre-inicio de cursos DRAFT sin calibrar
+      description: Evalúa cursos próximos a iniciar dentro de windowDays sin calibración aprobada.
+      tags: [Calibrations]
+      x-rf-ids: [RF-IA-36b]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: windowDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 7
+      responses:
+        "200":
+          description: Lista de alertas
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -942,6 +1252,90 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiEvaluationView"
+
+    GoldenSetCaseRequest:
+      type: object
+      required: [title, transcript, expected_scores]
+      properties:
+        title:
+          type: string
+        transcript:
+          type: array
+          items:
+            type: object
+        expected_scores:
+          type: object
+          additionalProperties:
+            type: number
+
+    GoldenSetCase:
+      type: object
+      required: [id, scope, title, transcript, expectedScores, active, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        scope:
+          type: string
+          enum: [PLATFORM, COURSE]
+        courseId:
+          type: [string, "null"]
+          format: uuid
+        title:
+          type: string
+        transcript:
+          type: array
+          items:
+            type: object
+        expectedScores:
+          type: object
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    GoldenSetCaseListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoldenSetCase"
+
+    CalibrationResult:
+      type: object
+      required: [id, modelId, modelVersion, rubricVersion, avgDeviation, maxDimDeviation, passed, executedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+        modelVersion:
+          type: string
+        rubricVersion:
+          type: string
+        avgDeviation:
+          type: number
+        maxDimDeviation:
+          type: number
+        passed:
+          type: boolean
+        par14Snapshot:
+          type: object
+        details:
+          type: object
+        executedBy:
+          type: string
+          format: uuid
+        executedAt:
+          type: string
+          format: date-time
 
     ErrorResponse:
       type: object

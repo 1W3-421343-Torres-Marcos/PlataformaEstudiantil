@@ -5,6 +5,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from redis.asyncio import Redis
 
 from app.api.routes.admin_models import router as admin_models_router
+from app.api.routes.calibrations import router as calibrations_router
 from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.health import router as health_router
 from app.api.routes.transcripts_and_refs import router as transcripts_refs_router
@@ -13,6 +14,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.security import GatewayAuthMiddleware
+from app.domain.services.calibration_service import CalibrationService
 from app.domain.services.evaluator_service import EvaluatorService
 from app.domain.services.model_config_service import ModelConfigService
 from app.infrastructure.database import create_engine_and_sessionmaker
@@ -80,6 +82,7 @@ def create_app(
             async with application.state.session_factory() as session:
                 await ModelConfigService().ensure_default_assignments(session)
                 await EvaluatorService().ensure_default_rubric(session)
+                await CalibrationService().ensure_default_platform_golden_set(session)
             await application.state.transcript_repo.ensure_indexes()
             if own_publisher is not None:
                 await own_publisher.connect()
@@ -135,6 +138,7 @@ def create_app(
     app.include_router(transcripts_refs_router)
     app.include_router(tutor_router)
     app.include_router(evaluations_router)
+    app.include_router(calibrations_router)
     return app
 
 

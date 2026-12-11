@@ -132,3 +132,46 @@ class RabbitMqEventPublisher:
             },
             correlation_id=correlation_id,
         )
+
+    async def publish_calibration_approved(
+        self,
+        *,
+        course_id: UUID,
+        calibration_id: UUID,
+        model_id: str,
+        model_version: str,
+        rubric_version: str,
+        approved_at: datetime,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.publish_event(
+            "ai.calibration.approved",
+            {
+                "course_id": str(course_id),
+                "calibration_id": str(calibration_id),
+                "model_id": model_id,
+                "model_version": model_version,
+                "rubric_version": rubric_version,
+                "approved_at": approved_at.isoformat(),
+            },
+            correlation_id=correlation_id,
+        )
+
+    async def publish_calibration_alert(
+        self,
+        *,
+        course_id: UUID,
+        days_until_start: int,
+        start_date: datetime,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.publish_event(
+            "ai.calibration.alert",
+            {
+                "course_id": str(course_id),
+                "days_until_start": days_until_start,
+                "start_date": start_date.isoformat(),
+                "reason": "UNCALIBRATED_BEFORE_START",
+            },
+            correlation_id=correlation_id,
+        )
