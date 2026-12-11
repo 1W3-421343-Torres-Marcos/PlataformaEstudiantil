@@ -1,0 +1,107 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from motor.motor_asyncio import AsyncIOMotorClient
+from redis.asyncio import Redis
+
+from app.api.routes.admin_models import router as admin_models_router
+from app.api.routes.health import router as health_router
+from app.api.routes.transcripts_and_refs import router as transcripts_refs_router
+from app.core.config import Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.core.logging import configure_logging
+from app.core.security import GatewayAuthMiddleware
+from app.domain.services.model_config_service import ModelConfigService
+from app.infrastructure.database import create_engine_and_sessionmaker
+from app.infrastructure.llm_gateway import LlmGateway
+from app.infrastructure.mongo_transcripts import MongoTranscriptRepository
+from app.infrastructure.redis_client import RedisParameterAndRateLimitClient
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    session_factory=None,
+    engine=None,
+    redis_client: RedisParameterAndRateLimitClient | None = None,
+    transcript_repo: MongoTranscriptRepository | None = None,
+    llm_gateway: LlmGateway | None = None,
+    skip_startup_infra: bool = False,
+) -> FastAPI:
+    cfg = settings or get_settings()
+    configure_logging()
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        own_engine = None
+        own_redis = None
+        own_mongo = None
+
+        if session_factory is None:
+            own_engine, sf = create_engine_and_sessionmaker(cfg.postgres_async_url)
+            application.state.session_factory = sf
+            application.state.engine = own_engine
+        else:
+            application.state.session_factory = session_factory
+            application.state.engine = engine
+
+        if redis_client is None:
+            own_redis = Redis.from_url(cfg.redis_url, decode_responses=True)
+            application.state.redis_client = RedisParameterAndRateLimitClient(
+                own_redis,
+                per_minute_limit=cfg.ai_tutor_rate_limit_per_min,
+                per_day_limit=cfg.ai_tutor_rate_limit_per_day,
+            )
+        else:
+            application.state.redis_client = redis_client
+
+        if transcript_repo is None:
+            own_mongo = AsyncIOMotorClient(cfg.mongo_uri)
+            repo = MongoTranscriptRepository(own_mongo[cfg.ai_mongo_db])
+            application.state.transcript_repo = repo
+        else:
+            application.state.transcript_repo = transcript_repo
+
+        application.state.llm_gateway = llm_gateway or LlmGateway(cfg)
+
+        if not skip_startup_infra:
+            async with application.state.session_factory() as session:
+                await ModelConfigService().ensure_default_assignments(session)
+            await application.state.transcript_repo.ensure_indexes()
+
+        try:
+            yield
+        finally:
+            if own_redis is not None:
+                await own_redis.aclose()
+            if own_mongo is not None:
+                own_mongo.close()
+            if own_engine is not None:
+                await own_engine.dispose()
+
+    app = FastAPI(
+        title="CodePath ms-ai",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.state.settings = cfg
+    if session_factory is not None:
+        app.state.session_factory = session_factory
+    if engine is not None:
+        app.state.engine = engine
+    if redis_client is not None:
+        app.state.redis_client = redis_client
+    if transcript_repo is not None:
+        app.state.transcript_repo = transcript_repo
+    if llm_gateway is not None:
+        app.state.llm_gateway = llm_gateway
+    app.add_middleware(GatewayAuthMiddleware, gateway_internal_secret=cfg.gateway_internal_secret)
+    register_exception_handlers(app)
+
+    app.include_router(health_router)
+    app.include_router(admin_models_router)
+    app.include_router(transcripts_refs_router)
+    return app
+
+
+app = create_app()

@@ -2,10 +2,10 @@
 
 ## Estado actual
 
-- **Fase activa**: `F2 cerrada en main (v0.3.1-F2)`
-- **Rama actual**: `develop`
-- **Último paso completado**: `Cierre definitivo F2 — Fixes de verificación manual integrados en main (v0.3.1-F2) y CHANGELOG.md actualizado`
-- **Próximo paso exacto**: `/plan F3 (F3.1 — ms-ai multi-LLM, asignación auditada, rate-limit Redis y transcripciones MongoDB)`
+- **Fase activa**: `F3 en curso — Orquestación de IA Resiliente (F3.1 completado)`
+- **Rama actual**: `feat/F3.1-ms-ai-multillm-transcripts`
+- **Último paso completado**: `F3.1 — ms-ai multi-LLM (LiteLLM), asignación auditada, rate-limit Redis y transcripciones MongoDB`
+- **Próximo paso exacto**: `F3.2 — Tutor por niveles de riesgo, perímetro temático, anti-jailbreak silencioso y filtro anti-fuga tree-sitter > PAR-11`
 - **Bloqueos / Deuda técnica**: `Ninguno (Judge0 1.13.1 WSL2 cgroup v2 resuelto en ADR-004)`
 
 ## Resumen de fases
@@ -17,7 +17,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | F0 | Infraestructura Base y Walking Skeleton (`v0.1.0-F0`) | [x] | 100% |
 | F1 | Identidad, Config y Núcleo Académico (`v0.2.0-F1`) | [x] | 100% |
 | F2 | Flujo Distribuido de Economía y Ranking (`v0.3.0-F2`) | [x] | 100% |
-| F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [ ] | 0% |
+| F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [~] | 17% |
 | F4 | Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`) | [ ] | 0% |
 | F5 | Fase 2 Completa (`v2.0.0`) | [ ] | 0% |
 | F6 | Fase 3 y Pulido de Portfolio (`v3.0.0`) | [ ] | 0% |
@@ -60,7 +60,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 
 *Objetivo usable*: Tutor multi-LLM anti-fuga, evaluador separado calibrado con Golden Set bloqueante, cola diferida ante caídas de proveedor y apelaciones docentes.
 
-- [ ] **F3.1** — Implementar `ms-ai`: capa multi-LLM (LiteLLM), asignación global por función por `ADMIN` (auditada), rate-limit Redis y transcripciones MongoDB | Módulos/archivos: `ms-ai`, `/services/ms-ai`, `/docs/contracts` | IDs: `RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35` | Hecho: Cambio de proveedor sin cambiar código; transcripciones + metadata persistidas en `ai_transcripts`.
+- [x] **F3.1** — Implementar `ms-ai`: capa multi-LLM (LiteLLM), asignación global por función por `ADMIN` (auditada), rate-limit Redis y transcripciones MongoDB | Módulos/archivos: `ms-ai`, `/services/ms-ai`, `/docs/contracts` | IDs: `RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35` | Hecho: Cambio de proveedor sin cambiar código; transcripciones + metadata persistidas en `ai_transcripts`.
 - [ ] **F3.2** — Implementar Tutor por niveles de riesgo, perímetro temático, anti-jailbreak silencioso (con incidente docente) y filtro anti-fuga `tree-sitter` > `PAR-11` | Módulos/archivos: `ms-ai`, `/services/ms-ai` | IDs: `RF-IA-04..10`, `RF-IA-19..21`, `PAR-11` | Hecho: Suite `pytest` verifica bloqueo de solución (>70% AST/texto), regeneración y alerta docente por jailbreak.
 - [ ] **F3.3** — Implementar Evaluador separado (modelo único activo, rúbrica versionada 30/25/20/15/10, anti prompt-injection) y modificador `PAR-05` en `ms-gamification` | Módulos/archivos: `ms-ai`, `ms-gamification` | IDs: `RF-IA-12..18`, `RF-IA-25`, `PAR-05` | Hecho: Evaluación guarda `model_id`/`model_version`/`rubric_version`, expone 5 dimensiones y ajusta XP ±20%.
 - [ ] **F3.4** — Implementar Golden Set 2 niveles (plataforma `PAR-14` + calibración por curso), bloqueo `draft → activo` sin override y alerta pre-inicio | Módulos/archivos: `ms-ai`, `ms-academic` | IDs: `RF-IA-28..33`, `RF-IA-36`, `RF-IA-36b`, `RF-CUR-08b`, `PAR-14` | Hecho: `ms-academic` rechaza activar curso sin calibración aprobada incluso para `ADMIN`.
@@ -126,3 +126,4 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | 2026-12-10 | F2.5 | Vistas Angular F2 en `/frontend`: modelos `gamification.models.ts`, `GamificationService` (con señal `activeWallet`), `AcademicService` (`life-recovery/next` & `/submit`), `RankingTableComponent` compartida, `/courses/:courseId/wallet` y `/ranking` (`courses/:courseId/ranking`) habilitados en móvil (sin `desktopOnlyGuard`), `/courses/:courseId/recovery` y `/courses/:courseId/closure` protegidos por `desktopOnlyGuard`, alerta `409 STUDENT_ZERO_LIVES_LOCKED` en `WorkspaceComponent`, indicadores XP/Nivel/Monedas/Vidas en `AppShellComponent`, accesos rápidos en `CoursesComponent` y `100%` claves i18n en `es.json` (`RF-NFR-05..07`, `RF-RNK-01..13`, `RF-REC-01..06`, `RF-NIV-01..05`) | `es.json` JSON válido + `ng build` (`350.47 kB` inicial) + `ng test --watch=false --browsers=ChromeHeadless` (`22/22 SUCCESS`: incluye `RankingTableComponent`, `ClosureComponent` + guard móvil/escritorio y `WorkspaceComponent` 409) | `feat/F2.5-frontend-f2-views → develop` (`647681a` / `fac5447`) | `Cierre F2 (v0.3.0-F2)` |
 | 2026-12-10 | Cierre F2 | Criterios F2 marcados en `.agent/skills/{ms-gamification,ms-academic,frontend-shell}/SKILL.md`, actualización `CHANGELOG.md` (`v0.3.0-F2`), cierre en `docs/plan.md` al `100%` y verificación integral de Fase F2 previo merge a `main` y tag `v0.3.0-F2` | `gateway` (`12/12`), `ms-gamification` (`6/6`), `ms-academic` (`7/7`), `@redocly/cli` (`0` err/`0` warn), `@stoplight/spectral-cli` (`0` err/`0` warn), `ng build` (`350.47 kB`) y `ng test` (`22/22 SUCCESS`) | `develop` (`v0.3.0-F2`) | `/plan F3` (`F3.1`) |
 | 2026-12-10 | F2.5-fix | Fixes post-prueba manual F2: en `ms-academic`, rechazo `403 CHALLENGE_NOT_IN_COURSE_ROADMAP` para `ALUMNO` fuera del roadmap, bloqueo `409 CHALLENGE_ALREADY_IN_ROADMAP` para evitar desafíos duplicados en el mismo curso y modo práctica (`lifeLost = false` tras `PASSED` previo); en `/frontend`, selector de `/workspace` filtrado a nodos desbloqueados del roadmap para `ALUMNO`, banner de modo práctica, checkbox `lifeRecoveryPool`, numeración secuencial + botón quitar nodo + exclusión de ya vinculados en roadmap, refresco post-RabbitMQ de vidas y alerta visual en rojo `0/3` en barra superior (`RF-CUR-04`, `RF-DES-06`, `RF-REC-04`, `RF-VID-04`) | `ms-academic` (`7/7` `mvn test`: incluye `403 CHALLENGE_NOT_IN_COURSE_ROADMAP`, `409 CHALLENGE_ALREADY_IN_ROADMAP` y modo práctica), `es.json` válido, `ng build` (`350.70 kB`) y `ng test --watch=false --browsers=ChromeHeadless` (`23/23 SUCCESS`) | `fix/F2.5-workspace-scope-and-practice` | Integrar a `develop` / `/plan F3` |
+| 2026-12-11 | F3.1 | Servicio `/services/ms-ai` (Python 3.12 + FastAPI + Alembic `001_init_ai_core` + `Dockerfile`), red híbrida en `/infra/docker-compose.yml` (`profiles: ["ai"]`, `:8084`) + `.env.example`, `GatewayAuthMiddleware` (`X-Gateway-Secret`/`X-User-*`/`X-Correlation-Id`), `LlmGateway` multi-proveedor vía `LiteLLM` (`LLM_MOCK_MODE=true` y modelo único estricto en `EVALUATOR`), asignación global 5 funciones con auditoría `ADMIN`, rate-limit Redis (`429`) + lector dual `PAR-*`, repositorio MongoDB `ai_transcripts.transcripts`, referencias protegidas `challenge_ai_references`, tests de ruteo y bloqueo `/api/v1/ai/internal/**` en `/gateway` y contrato `/docs/contracts/openapi/ai.yaml` (`RF-IA-01..03`, `RF-IA-11`, `RF-IA-22..26`, `RF-IA-35`) | `gateway` (`14/14` `mvn test`), `ms-ai` Docker `pytest -v` (`11/11 PASSED`), `@redocly/cli lint` (`0` err/`0` warn), `@stoplight/spectral-cli lint` (`0` err/`0` warn), verificación live `db_ai` (`pgvector 0.8.7` + 5 seeds), MongoDB `ai_transcripts` (`transcripts`) y `http://localhost:8084/api/v1/ai/health` (`UP`) | `feat/F3.1-ms-ai-multillm-transcripts` | `F3.2` |

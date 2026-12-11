@@ -1,0 +1,114 @@
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+JsonType = JSON().with_variant(JSONB(), "postgresql")
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class AiModelAssignment(Base):
+    __tablename__ = "ai_model_assignments"
+    __table_args__ = (
+        CheckConstraint(
+            "function_name IN ('TUTOR', 'EVALUATOR', 'MODERATOR', 'GENERATOR', 'RAG')",
+            name="ck_ai_model_assignments_function",
+        ),
+    )
+
+    function_name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    primary_model: Mapped[str] = mapped_column(String(128), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    fallback_models: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    temperature: Mapped[float] = mapped_column(Float, nullable=False, default=0.2)
+    max_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=1024)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_by: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class AiModelAssignmentAudit(Base):
+    __tablename__ = "ai_model_assignment_audit"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    function_name: Mapped[str] = mapped_column(
+        String(32), ForeignKey("ai_model_assignments.function_name"), nullable=False
+    )
+    previous_config: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    new_config: Mapped[dict] = mapped_column(JsonType, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    changed_by: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class ProcessedEvent(Base):
+    __tablename__ = "processed_events"
+
+    event_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class CourseAiProjection(Base):
+    __tablename__ = "course_ai_projections"
+
+    course_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    professor_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="DRAFT")
+    start_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class ChallengeAiReference(Base):
+    __tablename__ = "challenge_ai_references"
+
+    challenge_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    course_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    reference_solution: Mapped[str] = mapped_column(Text, nullable=False)
+    language: Mapped[str] = mapped_column(String(32), nullable=False, default="python")
+    topic_keywords: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    updated_by: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+def create_engine_and_sessionmaker(
+    database_url: str,
+) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
+    engine = create_async_engine(database_url, pool_pre_ping=True)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    return engine, session_factory

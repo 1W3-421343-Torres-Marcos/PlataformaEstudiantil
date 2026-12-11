@@ -112,12 +112,19 @@ class GatewaySecurityAndHeadersTest {
     }
 
     @Test
-    void configuresGamificationAndAcademicRoutes() {
-        List<String> routeIds = routeLocator.getRoutes()
-                .map(Route::getId)
+    void configuresGamificationAcademicAndAiRoutes() {
+        List<Route> routes = routeLocator.getRoutes()
                 .collectList()
                 .block();
-        assertThat(routeIds).contains("ms-academic", "ms-gamification");
+        assertThat(routes).isNotNull();
+        List<String> routeIds = routes.stream().map(Route::getId).toList();
+        assertThat(routeIds).contains("ms-academic", "ms-gamification", "ms-ai");
+
+        Route aiRoute = routes.stream()
+                .filter(r -> "ms-ai".equals(r.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(aiRoute.getUri().toString()).contains("8084");
     }
 
     @Test
@@ -125,6 +132,24 @@ class GatewaySecurityAndHeadersTest {
         String adminToken = TestJwtSupport.signToken("admin-1", "ADMIN");
         client().get()
                 .uri("/api/v1/gamification/internal/courses/11111111-1111-1111-1111-111111111111/closure-status")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403)
+                .jsonPath("$.error").isEqualTo("FORBIDDEN");
+
+        client().get()
+                .uri("/api/v1/ai/internal/courses/11111111-1111-1111-1111-111111111111/calibration-status")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403)
+                .jsonPath("$.error").isEqualTo("FORBIDDEN");
+
+        client().get()
+                .uri("/api/v1/ai/internal/courses/11111111-1111-1111-1111-111111111111/deferred-scores/pending")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .exchange()
                 .expectStatus().isForbidden()
