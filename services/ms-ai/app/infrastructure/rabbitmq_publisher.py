@@ -11,9 +11,17 @@ from app.core.logging import correlation_id_ctx
 logger = logging.getLogger(__name__)
 
 
+RETRY_ROUTING_KEYS = {
+    1: "ai.evaluation.retry.5s",
+    2: "ai.evaluation.retry.30s",
+    3: "ai.evaluation.retry.120s",
+}
+
+
 class RabbitMqEventPublisher:
     """
-    Publicador asincrono de eventos de dominio hacia codepath.events (RabbitMQ).
+    Publicador asincrono de eventos de dominio hacia codepath.events (RabbitMQ),
+    incluyendo colas de reintento diferido (5s/30s/120s) y DLQ de evaluacion IA.
     """
 
     def __init__(self, rabbitmq_url: str, exchange_name: str = "codepath.events") -> None:
@@ -22,6 +30,8 @@ class RabbitMqEventPublisher:
         self._connection: aio_pika.abc.AbstractRobustConnection | None = None
         self._channel: aio_pika.abc.AbstractChannel | None = None
         self._exchange: aio_pika.abc.AbstractExchange | None = None
+        self._retry_exchange: aio_pika.abc.AbstractExchange | None = None
+        self._dlx_exchange: aio_pika.abc.AbstractExchange | None = None
 
     async def connect(self) -> None:
         try:
@@ -30,9 +40,17 @@ class RabbitMqEventPublisher:
             self._exchange = await self._channel.declare_exchange(
                 self._exchange_name, aio_pika.ExchangeType.TOPIC, durable=True
             )
+            self._retry_exchange = await self._channel.declare_exchange(
+                "codepath.retry", aio_pika.ExchangeType.TOPIC, durable=True
+            )
+            self._dlx_exchange = await self._channel.declare_exchange(
+                "codepath.dlx", aio_pika.ExchangeType.TOPIC, durable=True
+            )
         except Exception as exc:  # noqa: BLE001
             logger.warning("No se pudo conectar RabbitMQ publisher al inicio: %s", exc)
             self._exchange = None
+            self._retry_exchange = None
+            self._dlx_exchange = None
 
     async def close(self) -> None:
         if self._connection is not None:
@@ -41,8 +59,11 @@ class RabbitMqEventPublisher:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Error cerrando conexion RabbitMQ publisher: %s", exc)
 
-    async def publish_event(
+    async def _publish_on_exchange(
         self,
+        *,
+        exchange_attr: str,
+        event_type: str,
         routing_key: str,
         payload: dict[str, Any],
         correlation_id: str | None = None,
@@ -50,7 +71,7 @@ class RabbitMqEventPublisher:
         cid = correlation_id or correlation_id_ctx.get() or str(uuid4())
         envelope = {
             "event_id": str(uuid4()),
-            "event_type": routing_key,
+            "event_type": event_type,
             "schema_version": "1.0",
             "occurred_at": datetime.now(timezone.utc).isoformat(),
             "correlation_id": cid,
@@ -58,10 +79,12 @@ class RabbitMqEventPublisher:
             "payload": payload,
         }
 
-        if self._exchange is None:
+        target_exchange = getattr(self, exchange_attr, None)
+        if target_exchange is None:
             await self.connect()
+            target_exchange = getattr(self, exchange_attr, None)
 
-        if self._exchange is None:
+        if target_exchange is None:
             logger.warning("Evento %s no publicado (RabbitMQ desconectado)", routing_key)
             return envelope
 
@@ -73,12 +96,26 @@ class RabbitMqEventPublisher:
                 message_id=envelope["event_id"],
                 correlation_id=cid,
             )
-            await self._exchange.publish(msg, routing_key=routing_key)
+            await target_exchange.publish(msg, routing_key=routing_key)
             logger.info("Evento IA publicado routingKey=%s eventId=%s", routing_key, envelope["event_id"])
         except Exception as exc:  # noqa: BLE001
             logger.warning("Error publicando evento %s en RabbitMQ: %s", routing_key, exc)
 
         return envelope
+
+    async def publish_event(
+        self,
+        routing_key: str,
+        payload: dict[str, Any],
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self._publish_on_exchange(
+            exchange_attr="_exchange",
+            event_type=routing_key,
+            routing_key=routing_key,
+            payload=payload,
+            correlation_id=correlation_id,
+        )
 
     async def publish_jailbreak_detected(
         self,
@@ -172,6 +209,89 @@ class RabbitMqEventPublisher:
                 "days_until_start": days_until_start,
                 "start_date": start_date.isoformat(),
                 "reason": "UNCALIBRATED_BEFORE_START",
+            },
+            correlation_id=correlation_id,
+        )
+
+    async def publish_evaluation_retry(
+        self,
+        *,
+        submission_id: UUID,
+        course_id: UUID,
+        challenge_id: UUID,
+        user_id: UUID,
+        attempt_count: int,
+        error_reason: str,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        retry_routing_key = RETRY_ROUTING_KEYS.get(attempt_count, "ai.evaluation.retry.120s")
+        return await self._publish_on_exchange(
+            exchange_attr="_retry_exchange",
+            event_type="ai.evaluation.retry",
+            routing_key=retry_routing_key,
+            payload={
+                "submission_id": str(submission_id),
+                "course_id": str(course_id),
+                "challenge_id": str(challenge_id),
+                "user_id": str(user_id),
+                "attempt_count": attempt_count,
+                "error_reason": error_reason[:500],
+            },
+            correlation_id=correlation_id,
+        )
+
+    async def publish_evaluation_dlq(
+        self,
+        *,
+        submission_id: UUID,
+        course_id: UUID,
+        challenge_id: UUID,
+        user_id: UUID,
+        attempt_count: int,
+        error_reason: str,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self._publish_on_exchange(
+            exchange_attr="_dlx_exchange",
+            event_type="ai.evaluation.dlq",
+            routing_key="ai.evaluation.dlq",
+            payload={
+                "submission_id": str(submission_id),
+                "course_id": str(course_id),
+                "challenge_id": str(challenge_id),
+                "user_id": str(user_id),
+                "attempt_count": attempt_count,
+                "error_reason": error_reason[:500],
+            },
+            correlation_id=correlation_id,
+        )
+
+    async def publish_appeal_overridden(
+        self,
+        *,
+        appeal_id: UUID,
+        evaluation_id: UUID,
+        submission_id: UUID,
+        course_id: UUID,
+        user_id: UUID,
+        old_modifier_pct: float,
+        new_modifier_pct: float,
+        resolved_by: UUID,
+        resolution_note: str,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.publish_event(
+            "ai.appeal.overridden",
+            {
+                "appeal_id": str(appeal_id),
+                "evaluation_id": str(evaluation_id),
+                "submission_id": str(submission_id),
+                "course_id": str(course_id),
+                "user_id": str(user_id),
+                "old_modifier_pct": old_modifier_pct,
+                "new_modifier_pct": new_modifier_pct,
+                "resolved_by": str(resolved_by),
+                "resolution_note": resolution_note,
             },
             correlation_id=correlation_id,
         )
