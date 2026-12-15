@@ -111,15 +111,15 @@ export class AiService {
   }
 
   listPlatformGoldenSet(): Observable<{ items: GoldenSetCase[] }> {
-    return this.http.get<{ items: GoldenSetCase[] }>(`${this.baseUrl}/platform/golden-set`);
+    return this.http.get<{ items: GoldenSetCase[] }>(`${this.baseUrl}/admin/golden-set/platform`);
   }
 
   createPlatformGoldenSet(body: CreateGoldenSetCaseRequest): Observable<GoldenSetCase> {
-    return this.http.post<GoldenSetCase>(`${this.baseUrl}/platform/golden-set`, body);
+    return this.http.post<GoldenSetCase>(`${this.baseUrl}/admin/golden-set/platform`, body);
   }
 
   runPlatformCalibration(): Observable<CalibrationResult> {
-    return this.http.post<CalibrationResult>(`${this.baseUrl}/platform/calibrate`, {});
+    return this.http.post<CalibrationResult>(`${this.baseUrl}/admin/calibrations/platform`, {});
   }
 
   listCourseGoldenSet(courseId: string): Observable<{ items: GoldenSetCase[] }> {

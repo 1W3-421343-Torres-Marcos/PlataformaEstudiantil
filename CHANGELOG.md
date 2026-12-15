@@ -2,6 +2,13 @@
 
 Todos los cambios notables de **CodePath** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y Versionado Semántico (`SemVer`).
 
+## [0.4.1-F3] - 2026-12-14
+
+### Corregido
+
+- **Rutas de Golden Set y Calibración Nivel 1 en `/frontend` (`F3.6`, `RF-IA-29`)**: alineación en `AiService` hacia `/api/v1/ai/admin/golden-set/platform` y `/api/v1/ai/admin/calibrations/platform` para coincidir con `ms-ai` (`calibrations.py`) y eliminar el `404 Not Found` en `/admin/ai-models`.
+- **Consulta de evaluación IA tras re-entregas en modo práctica (`F3.6`, `RF-IA-18`)**: fallback automático en `TutorPanelComponent` hacia `listMyEvaluations(courseId)` por `challengeId` cuando `getEvaluationBySubmission(courseId, latestSubmissionId)` responde `404 AI_EVALUATION_NOT_FOUND` (por ser entrega de práctica o intento fallido), mostrando la evaluación oficial del desafío y habilitando apelación.
+
 ## [0.4.0-F3] - 2026-12-11
 
 ### Añadido
