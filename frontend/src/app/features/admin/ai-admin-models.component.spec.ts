@@ -42,7 +42,7 @@ describe('AiAdminModelsComponent', () => {
       ]
     });
     httpMock.expectOne('/api/v1/ai/admin/models/audit').flush({ items: [] });
-    httpMock.expectOne('/api/v1/ai/platform/golden-set').flush({ items: [] });
+    httpMock.expectOne('/api/v1/ai/admin/golden-set/platform').flush({ items: [] });
     httpMock.expectOne('/api/v1/ai/admin/evaluations/pending').flush({
       items: [
         {
@@ -86,7 +86,7 @@ describe('AiAdminModelsComponent', () => {
     expect(component.pendingEvaluations().length).toBe(1);
 
     component.runPlatformCalibration();
-    const calReq = httpMock.expectOne('/api/v1/ai/platform/calibrate');
+    const calReq = httpMock.expectOne('/api/v1/ai/admin/calibrations/platform');
     expect(calReq.request.method).toBe('POST');
     calReq.flush({
       id: 'cal-1',

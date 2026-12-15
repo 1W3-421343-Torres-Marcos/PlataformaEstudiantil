@@ -127,4 +127,61 @@ describe('TutorPanelComponent', () => {
 
     expect(component.appealSuccess()).toBeTrue();
   });
+
+  it('hace fallback a listMyEvaluations cuando la última entrega es de práctica (404 AI_EVALUATION_NOT_FOUND)', () => {
+    const fixture = TestBed.createComponent(TutorPanelComponent);
+    fixture.componentRef.setInput('courseId', 'c-1');
+    fixture.componentRef.setInput('challengeId', 'ch-1');
+    fixture.componentRef.setInput('latestSubmissionId', 'sub-practice-2');
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component.selectTab('EVALUATION');
+
+    const subReq = httpMock.expectOne(
+      '/api/v1/ai/courses/c-1/evaluations/submission/sub-practice-2'
+    );
+    subReq.flush(
+      { error: 'AI_EVALUATION_NOT_FOUND', message: 'No existe evaluación para esta entrega.' },
+      { status: 404, statusText: 'Not Found' }
+    );
+
+    const mineReq = httpMock.expectOne('/api/v1/ai/courses/c-1/evaluations/mine');
+    mineReq.flush({
+      items: [
+        {
+          id: 'eval-official-1',
+          submissionId: 'sub-official-1',
+          courseId: 'c-1',
+          challengeId: 'ch-1',
+          studentUserId: 'u-1',
+          status: 'NEUTRAL_TUTOR_DOWN',
+          finalScore: 50,
+          modifierPct: 0,
+          dimensions: {
+            autonomy: { score: 50, weight: 0.3 },
+            clarity: { score: 50, weight: 0.25 },
+            progression: { score: 50, weight: 0.2 },
+            limits: { score: 50, weight: 0.15 },
+            efficiency: { score: 50, weight: 0.1 }
+          },
+          confidence: 1,
+          feedback: { summary: 'Score neutro asignado.' },
+          modelId: 'mock/codepath-evaluator-v1',
+          modelVersion: '2026.1',
+          rubricVersion: 'v1.0.0',
+          promptInjectionDetected: false,
+          attemptCount: 1,
+          lastError: null,
+          createdAt: '2026-12-14T22:48:00Z',
+          updatedAt: '2026-12-14T22:48:00Z'
+        }
+      ]
+    });
+
+    expect(component.apiError()).toBeNull();
+    expect(component.evaluation()?.id).toBe('eval-official-1');
+    expect(component.evaluation()?.status).toBe('NEUTRAL_TUTOR_DOWN');
+    expect(component.canAppeal()).toBeTrue();
+  });
 });
