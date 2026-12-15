@@ -174,15 +174,24 @@ export class TutorPanelComponent {
           this.loadingEvaluation.set(false);
         },
         error: (err) => {
+          const parsed = parseApiError(err, 'ai.evaluation.errors.loadFailed');
+          if (parsed.code === 'AI_EVALUATION_NOT_FOUND') {
+            this.loadLatestEvaluationForChallenge(cId);
+            return;
+          }
           this.evaluation.set(null);
-          this.apiError.set(parseApiError(err, 'ai.evaluation.errors.loadFailed'));
+          this.apiError.set(parsed);
           this.loadingEvaluation.set(false);
         }
       });
       return;
     }
 
-    this.aiService.listMyEvaluations(cId).subscribe({
+    this.loadLatestEvaluationForChallenge(cId);
+  }
+
+  private loadLatestEvaluationForChallenge(courseId: string): void {
+    this.aiService.listMyEvaluations(courseId).subscribe({
       next: ({ items }) => {
         const chId = this.challengeId();
         const matching = chId ? items.find((item) => item.challengeId === chId) : items[0];
@@ -190,6 +199,7 @@ export class TutorPanelComponent {
         this.loadingEvaluation.set(false);
       },
       error: (err) => {
+        this.evaluation.set(null);
         this.apiError.set(parseApiError(err, 'ai.evaluation.errors.loadFailed'));
         this.loadingEvaluation.set(false);
       }
