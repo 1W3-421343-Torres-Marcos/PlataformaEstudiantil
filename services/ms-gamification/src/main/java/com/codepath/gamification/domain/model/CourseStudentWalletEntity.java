@@ -69,6 +69,9 @@ public class CourseStudentWalletEntity {
     @Column(name = "final_status_confirmed_at")
     private Instant finalStatusConfirmedAt;
 
+    @Column(name = "survey_gate_satisfied", nullable = false)
+    private boolean surveyGateSatisfied;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,6 +107,7 @@ public class CourseStudentWalletEntity {
         w.recoveryRequired = false;
         w.lastRankingZone = "NEUTRAL";
         w.walletVersion = 0L;
+        w.surveyGateSatisfied = false;
         w.createdAt = now;
         w.updatedAt = now;
         return w;
@@ -246,6 +250,15 @@ public class CourseStudentWalletEntity {
 
     public Instant getFinalStatusConfirmedAt() {
         return finalStatusConfirmedAt;
+    }
+
+    public boolean isSurveyGateSatisfied() {
+        return surveyGateSatisfied;
+    }
+
+    public void markSurveyGateSatisfied(Instant now) {
+        this.surveyGateSatisfied = true;
+        this.updatedAt = now;
     }
 
     public Instant getUpdatedAt() {

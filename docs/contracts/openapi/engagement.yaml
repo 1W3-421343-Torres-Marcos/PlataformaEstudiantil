@@ -1,11 +1,10 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-engagement API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Contrato base de encuestas CSAT estructuralmente anónimas (db_engagement + db_surveys_anon),
+    Contrato de encuestas CSAT 5 estrellas estructuralmente anonimas (db_engagement + db_surveys_anon),
     KPIs 01-07, notificaciones SSE/email y chat interno WebSocket (chat_social / chat_academic).
-    Endpoints funcionales se incorporan en F4-F5.
   license:
     name: MIT
     identifier: MIT
@@ -20,11 +19,13 @@ info:
 
 servers:
   - url: /api/v1/engagement
-    description: Vía API Gateway
+    description: Via API Gateway
 
 tags:
   - name: Health
     description: Salud del microservicio ms-engagement
+  - name: Surveys
+    description: Encuestas CSAT 5 estrellas con anonimato estructural y gate academico
 
 paths:
   /health:
@@ -33,8 +34,7 @@ paths:
       summary: Estado de salud de ms-engagement
       description: Verifica disponibilidad del servicio y conectividad a db_engagement/db_surveys_anon.
       tags: [Health]
-      security:
-        - BearerAuth: []
+      security: []
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -48,8 +48,170 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "400":
+          description: Solicitud invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /surveys/pending:
+    get:
+      operationId: listPendingSurveys
+      summary: Listar encuestas CSAT pendientes del usuario autenticado
+      description: Incluye COURSE_CLOSING de cursos cerrados, PLATFORM_30D (>= 30 dias) y PLATFORM_PERIOD vigentes.
+      tags: [Surveys]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Encuestas pendientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingSurveyView"
         "401":
           description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/survey-status:
+    get:
+      operationId: getCourseSurveyStatus
+      summary: Consultar estado del gate CSAT de cierre para un curso
+      description: Informa si la encuesta de cierre del curso es requerida y si el alumno ya completo o declino.
+      tags: [Surveys]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Estado del gate CSAT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseSurveyStatusView"
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /surveys/{surveyPeriodId}/submit:
+    post:
+      operationId: submitCsatSurvey
+      summary: Enviar respuesta CSAT 5 estrellas (3 dimensiones)
+      description: >
+        Registra cumplimiento en db_engagement sin puntajes y encola la respuesta desacoplada por lote
+        sin user_id ni timestamp exacto hacia db_surveys_anon (RF-ENC-12). 1 o 5 estrellas exigen comentario.
+      tags: [Surveys]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SurveyPeriodIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitSurveyRequest"
+      responses:
+        "200":
+          description: Encuesta registrada y gate satisfecho
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurveyCompletionView"
+        "400":
+          description: Puntaje invalido o comentario obligatorio faltante en extremo 1/5 estrellas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: No habilitado para responder la encuesta del curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Encuesta ya respondida o periodo cerrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /surveys/{surveyPeriodId}/decline:
+    post:
+      operationId: declineCsatSurvey
+      summary: Registrar abstencion explicita ("prefiero no responder")
+      description: Satisface el gate academico registrando DECLINED sin insertar filas en db_surveys_anon.
+      tags: [Surveys]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SurveyPeriodIdParam"
+      responses:
+        "200":
+          description: Abstencion registrada y gate satisfecho
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurveyCompletionView"
+        "403":
+          description: No habilitado para el periodo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Encuesta ya respondida o periodo cerrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/survey-periods:
+    post:
+      operationId: createPlatformSurveyPeriod
+      summary: Abrir periodo lectivo de encuesta CSAT de plataforma (ADMIN)
+      description: Crea un periodo PLATFORM_PERIOD habilitado para recoleccion anonima.
+      tags: [Surveys]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSurveyPeriodRequest"
+      responses:
+        "201":
+          description: Periodo creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingSurveyView"
+        "400":
+          description: Datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Ya existe un periodo con ese identificador
           content:
             application/json:
               schema:
@@ -62,6 +224,23 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  parameters:
+    CourseIdParam:
+      name: courseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    SurveyPeriodIdParam:
+      name: surveyPeriodId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   schemas:
     HealthStatus:
       type: object
@@ -73,6 +252,99 @@ components:
         service:
           type: string
           example: ms-engagement
+
+    PendingSurveyView:
+      type: object
+      required: [surveyPeriodId, surveyKind, targetScopeId, title, opensAt]
+      properties:
+        surveyPeriodId:
+          type: string
+          format: uuid
+        surveyKind:
+          type: string
+          enum: [COURSE_CLOSING, PLATFORM_30D, PLATFORM_PERIOD]
+        targetScopeId:
+          type: string
+        title:
+          type: string
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: [string, "null"]
+          format: date-time
+
+    CourseSurveyStatusView:
+      type: object
+      required: [courseId, surveyRequired, gateSatisfied]
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        surveyPeriodId:
+          type: [string, "null"]
+          format: uuid
+        surveyRequired:
+          type: boolean
+        gateSatisfied:
+          type: boolean
+        completionStatus:
+          type: [string, "null"]
+          enum: [COMPLETED, DECLINED, null]
+
+    SubmitSurveyRequest:
+      type: object
+      required: [dim1Score, dim2Score, dim3Score]
+      properties:
+        dim1Score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        dim2Score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        dim3Score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        commentText:
+          type: [string, "null"]
+
+    CreateSurveyPeriodRequest:
+      type: object
+      required: [targetScopeId, title]
+      properties:
+        targetScopeId:
+          type: string
+          example: 2026-Q2
+        title:
+          type: string
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
+
+    SurveyCompletionView:
+      type: object
+      required: [surveyPeriodId, surveyKind, status, gateSatisfied, recordedAt]
+      properties:
+        surveyPeriodId:
+          type: string
+          format: uuid
+        surveyKind:
+          type: string
+          enum: [COURSE_CLOSING, PLATFORM_30D, PLATFORM_PERIOD]
+        status:
+          type: string
+          enum: [COMPLETED, DECLINED]
+        gateSatisfied:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
 
     ErrorResponse:
       type: object

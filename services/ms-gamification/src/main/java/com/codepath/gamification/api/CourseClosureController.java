@@ -2,6 +2,7 @@ package com.codepath.gamification.api;
 
 import com.codepath.gamification.domain.service.CourseClosureService;
 import com.codepath.gamification.domain.service.CourseClosureService.CourseClosureOverviewView;
+import com.codepath.gamification.domain.service.CourseClosureService.StudentFinalResultView;
 import com.codepath.gamification.domain.service.CourseClosureService.StudentGradeInput;
 import com.codepath.gamification.domain.service.DomainException;
 import com.codepath.gamification.security.AuthenticatedUser;
@@ -39,6 +40,14 @@ public class CourseClosureController {
             @PathVariable UUID courseId
     ) {
         return courseClosureService.getClosureOverview(courseId, actor);
+    }
+
+    @GetMapping("/courses/{courseId}/my-closure")
+    public StudentFinalResultView getMyFinalResult(
+            @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
+            @PathVariable UUID courseId
+    ) {
+        return courseClosureService.getMyFinalResult(courseId, actor);
     }
 
     @PutMapping("/courses/{courseId}/closure")

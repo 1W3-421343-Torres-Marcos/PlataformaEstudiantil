@@ -112,19 +112,31 @@ class GatewaySecurityAndHeadersTest {
     }
 
     @Test
-    void configuresGamificationAcademicAndAiRoutes() {
+    void configuresGamificationAcademicAiAndEngagementRoutes() {
         List<Route> routes = routeLocator.getRoutes()
                 .collectList()
                 .block();
         assertThat(routes).isNotNull();
         List<String> routeIds = routes.stream().map(Route::getId).toList();
-        assertThat(routeIds).contains("ms-academic", "ms-gamification", "ms-ai");
+        assertThat(routeIds).contains("ms-academic", "ms-gamification", "ms-ai", "ms-engagement", "ms-engagement-sse");
 
         Route aiRoute = routes.stream()
                 .filter(r -> "ms-ai".equals(r.getId()))
                 .findFirst()
                 .orElseThrow();
         assertThat(aiRoute.getUri().toString()).contains("8084");
+
+        Route engagementRoute = routes.stream()
+                .filter(r -> "ms-engagement".equals(r.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(engagementRoute.getUri().toString()).contains("8085");
+
+        Route engagementSseRoute = routes.stream()
+                .filter(r -> "ms-engagement-sse".equals(r.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(engagementSseRoute.getUri().toString()).contains("8085");
     }
 
     @Test
@@ -150,6 +162,15 @@ class GatewaySecurityAndHeadersTest {
 
         client().get()
                 .uri("/api/v1/ai/internal/courses/11111111-1111-1111-1111-111111111111/deferred-scores/pending")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403)
+                .jsonPath("$.error").isEqualTo("FORBIDDEN");
+
+        client().get()
+                .uri("/api/v1/engagement/internal/ping")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .exchange()
                 .expectStatus().isForbidden()

@@ -329,6 +329,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /courses/{courseId}/my-closure:
+    get:
+      operationId: getMyCourseClosureResult
+      summary: Consultar resultado academico final del alumno autenticado (con gate CSAT)
+      description: Devuelve 403 SURVEY_GATE_REQUIRED cuando las notas estan confirmadas y falta completar/declinar la encuesta COURSE_CLOSING.
+      tags: [Closure]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Estado academico final del alumno o cierre aun no confirmado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentFinalResultView"
+        "403":
+          description: Bloqueado por gate de encuesta CSAT (SURVEY_GATE_REQUIRED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Curso o inscripcion no encontrados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /courses/{courseId}/closure/export:
     get:
       operationId: exportCourseClosure
@@ -505,6 +535,26 @@ components:
           type: object
         createdAt:
           type: string
+          format: date-time
+
+    StudentFinalResultView:
+      type: object
+      required: [courseId, gradesConfirmed, surveyGateRequired, surveyGateSatisfied]
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        gradesConfirmed:
+          type: boolean
+        surveyGateRequired:
+          type: boolean
+        surveyGateSatisfied:
+          type: boolean
+        finalAcademicStatus:
+          type: [string, "null"]
+          enum: [PROMOCIONADO, REGULAR, NO_REGULAR, ABANDONO, null]
+        confirmedAt:
+          type: [string, "null"]
           format: date-time
 
     ErrorResponse:

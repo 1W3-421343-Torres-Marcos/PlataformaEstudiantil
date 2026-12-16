@@ -234,6 +234,97 @@ class CourseClosureIntegrationTest extends AbstractGamificationIntegrationTest {
         assertThat(archivedPut.getBody()).containsEntry("error", "COURSE_ARCHIVED_READ_ONLY");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void enforcesCourseClosingSurveyGateOnStudentFinalResult() {
+        UUID profId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+
+        walletLedgerService.handleEvent(envelope("course.created", Map.of(
+                "course_id", courseId.toString(),
+                "professor_id", profId.toString(),
+                "title", "Gate CSAT F4.1",
+                "status", "ACTIVE"
+        )));
+        walletLedgerService.handleEvent(envelope("course.enrollment.validated", Map.of(
+                "course_id", courseId.toString(),
+                "user_id", studentId.toString(),
+                "legajo", "44100",
+                "email", "gate@codepath.edu.ar"
+        )));
+
+        HttpHeaders studentHeaders = headers(studentId, "ALUMNO");
+
+        // Antes de confirmar notas -> gradesConfirmed=false, sin bloqueo 403
+        ResponseEntity<Map> preClosure = restTemplate.exchange(
+                "/api/v1/gamification/courses/" + courseId + "/my-closure",
+                HttpMethod.GET,
+                new HttpEntity<>(studentHeaders),
+                Map.class
+        );
+        assertThat(preClosure.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(preClosure.getBody()).containsEntry("gradesConfirmed", false);
+
+        // Confirmar cierre -> alumno queda bloqueado con 403 SURVEY_GATE_REQUIRED
+        ResponseEntity<Map> confirmedPut = restTemplate.exchange(
+                "/api/v1/gamification/courses/" + courseId + "/closure",
+                HttpMethod.PUT,
+                new HttpEntity<>(Map.of("grades", List.of(
+                        Map.of("studentUserId", studentId.toString(), "finalAcademicStatus", "PROMOCIONADO")
+                )), headers(profId, "PROFESOR")),
+                Map.class
+        );
+        assertThat(confirmedPut.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<Map> blockedClosure = restTemplate.exchange(
+                "/api/v1/gamification/courses/" + courseId + "/my-closure",
+                HttpMethod.GET,
+                new HttpEntity<>(studentHeaders),
+                Map.class
+        );
+        assertThat(blockedClosure.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(blockedClosure.getBody()).containsEntry("error", "SURVEY_GATE_REQUIRED");
+
+        // Encuesta PLATFORM_30D NO debe desbloquear el gate del curso
+        walletLedgerService.handleEvent(envelope("survey.completed", Map.of(
+                "survey_period_id", UUID.randomUUID().toString(),
+                "survey_kind", "PLATFORM_30D",
+                "target_scope_id", "PLATFORM_30D",
+                "user_id", studentId.toString(),
+                "gate_satisfied", true
+        )));
+        ResponseEntity<Map> stillBlocked = restTemplate.exchange(
+                "/api/v1/gamification/courses/" + courseId + "/my-closure",
+                HttpMethod.GET,
+                new HttpEntity<>(studentHeaders),
+                Map.class
+        );
+        assertThat(stillBlocked.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(stillBlocked.getBody()).containsEntry("error", "SURVEY_GATE_REQUIRED");
+
+        // Encuesta COURSE_CLOSING con course_id si desbloquea -> 200 OK con nota final
+        walletLedgerService.handleEvent(envelope("survey.completed", Map.of(
+                "survey_period_id", UUID.randomUUID().toString(),
+                "survey_kind", "COURSE_CLOSING",
+                "target_scope_id", courseId.toString(),
+                "course_id", courseId.toString(),
+                "user_id", studentId.toString(),
+                "gate_satisfied", true
+        )));
+        ResponseEntity<Map> unlocked = restTemplate.exchange(
+                "/api/v1/gamification/courses/" + courseId + "/my-closure",
+                HttpMethod.GET,
+                new HttpEntity<>(studentHeaders),
+                Map.class
+        );
+        assertThat(unlocked.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(unlocked.getBody())
+                .containsEntry("gradesConfirmed", true)
+                .containsEntry("surveyGateSatisfied", true)
+                .containsEntry("finalAcademicStatus", "PROMOCIONADO");
+    }
+
     private EventEnvelope envelope(String type, Map<String, Object> payload) {
         return new EventEnvelope(
                 UUID.randomUUID(),
