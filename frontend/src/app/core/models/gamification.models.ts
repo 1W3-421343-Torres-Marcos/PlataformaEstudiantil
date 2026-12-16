@@ -110,3 +110,12 @@ export interface CourseClosureOverviewView {
   pendingCount: number;
   students: ClosureRowView[];
 }
+
+export interface StudentFinalResultView {
+  courseId: string;
+  gradesConfirmed: boolean;
+  surveyGateRequired: boolean;
+  surveyGateSatisfied: boolean;
+  finalAcademicStatus: FinalAcademicStatus | null;
+  confirmedAt: string | null;
+}

@@ -52,7 +52,7 @@ description: "Especificaciones de API Gateway, Docker Compose, mensajería Rabbi
 - [x] **F0.5** (`RF-NFR-02`, `RF-NFR-04`): Smoke test Walking Skeleton (`Frontend → Gateway → /actuator/health` con conectividad Redis) en verde sin microservicios vacíos, con trazabilidad `X-Correlation-Id` en logs JSON y headers de respuesta, y `CHANGELOG.md` creado.
 
 ### Fase F4 (DoD y Carga)
-- [ ] **F4.5** (`RF-NFR-03`, `RF-NFR-04`, `KPI-01..07`): Script idempotente `/infra/seed/` (perfil `demo` con usuarios, cursos `activo`/`draft`, `≥12` alumnos, Golden Set y datos DoD), auditoría de los 15 puntos del Definition of Done en verde y prueba `k6` a 120 sesiones concurrentes con picos de IA aprobada sin pérdida de mensajes ni saturación de DLQ.
+- [x] **F4.5** (`RF-NFR-03`, `RF-NFR-04`, `KPI-01..07`): Script idempotente `/infra/seed/` (perfil `demo` con usuarios, cursos `activo`/`draft`, `≥12` alumnos, Golden Set y datos DoD), auditoría de los 15 puntos del Definition of Done en verde y prueba `k6` a 120 sesiones concurrentes con picos de IA aprobada sin pérdida de mensajes ni saturación de DLQ.
 
 ### Fase F6 (Cierre Portfolio)
 - [ ] **F6.6** (`RF-NFR-01..10`): Contratos OpenAPI/AsyncAPI congelados, ADRs finales redactados y suite integral + `k6` en verde.

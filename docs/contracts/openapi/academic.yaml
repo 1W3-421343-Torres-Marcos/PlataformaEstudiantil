@@ -795,6 +795,21 @@ paths:
           application/json:
             schema:
               type: object
+              required: [title, orderIndex, mandatory]
+              properties:
+                challengeId:
+                  type: [string, "null"]
+                  format: uuid
+                title:
+                  type: string
+                orderIndex:
+                  type: integer
+                mandatory:
+                  type: boolean
+                notificationMessage:
+                  type: [string, "null"]
+                  maxLength: 280
+                  description: Mensaje opcional incluido en challenge.published para notificar a alumnos inscriptos.
       responses:
         "201":
           description: Nodo agregado

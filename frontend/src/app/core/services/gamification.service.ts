@@ -6,6 +6,7 @@ import {
   CourseLevelsView,
   CourseRankingView,
   LedgerEntryView,
+  StudentFinalResultView,
   StudentGradeInput,
   WalletView
 } from '../models/gamification.models';
@@ -67,6 +68,10 @@ export class GamificationService {
 
   getClosureOverview(courseId: string): Observable<CourseClosureOverviewView> {
     return this.http.get<CourseClosureOverviewView>(`${this.baseUrl}/courses/${courseId}/closure`);
+  }
+
+  getMyClosure(courseId: string): Observable<StudentFinalResultView> {
+    return this.http.get<StudentFinalResultView>(`${this.baseUrl}/courses/${courseId}/my-closure`);
   }
 
   confirmClosure(courseId: string, grades: StudentGradeInput[]): Observable<CourseClosureOverviewView> {

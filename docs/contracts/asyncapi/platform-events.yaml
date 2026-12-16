@@ -36,6 +36,8 @@ tags:
     description: Eventos de evaluación e incidentes IA
   - name: gamification
     description: Eventos autoritativos de billetera, XP, vidas, ranking y cierre academico
+  - name: engagement
+    description: Eventos de encuestas CSAT anonimas, gate academico y notificaciones
 
 servers:
   rabbitmq-local:
@@ -180,6 +182,26 @@ channels:
         - name: iam
       message:
         $ref: "#/components/messages/AdminSecurityAlertMessage"
+
+  challenge.published:
+    description: Notifica a alumnos inscriptos cuando un profesor publica un desafio en el roadmap del curso.
+    x-rf-ids: [RF-NOT-01, RF-CUR-04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChallengePublished
+      summary: Emitido por ms-academic al agregar un nodo de desafio al roadmap
+      description: Dispara notificacion in-app/SSE por plantilla configurable en ms-engagement (cero email SMTP).
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/ChallengePublishedMessage"
 
   challenge.completed:
     description: Dispara acreditación Ledger de XP, monedas y progreso en ms-gamification.
@@ -641,6 +663,46 @@ channels:
       message:
         $ref: "#/components/messages/CourseScheduleUpdatedMessage"
 
+  survey.completed:
+    description: Cumplimiento del gate CSAT (sin revelar si respondio o declino ni puntajes) para habilitar resultado academico final.
+    x-rf-ids: [RF-ENC-04, RF-ENC-08, RF-ENC-12]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishSurveyCompleted
+      summary: Emitido por ms-engagement al completar o declinar una encuesta CSAT
+      description: Habilita survey_gate_satisfied en ms-gamification cuando survey_kind == COURSE_CLOSING y course_id != null.
+      tags:
+        - name: engagement
+      message:
+        $ref: "#/components/messages/SurveyCompletedMessage"
+
+  survey.anon.ingest:
+    description: Cola interna desacoplada por lote hacia db_surveys_anon (sin user_id ni timestamp exacto).
+    x-rf-ids: [RF-ENC-04, RF-ENC-12]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAnonymousSurveyIngest
+      summary: Emitido por ms-engagement para persistencia desordenada en db_surveys_anon
+      description: Transporta unicamente puntajes CSAT 1..5, comentario opcional y batch_window diario YYYY-MM-DD.
+      tags:
+        - name: engagement
+      message:
+        $ref: "#/components/messages/SurveyAnonIngestMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -907,6 +969,18 @@ components:
               payload:
                 $ref: "#/components/schemas/CourseCreatedPayload"
 
+    ChallengePublishedMessage:
+      name: ChallengePublishedMessage
+      title: ChallengePublishedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChallengePublishedPayload"
+
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
       title: RoadmapMandatoryUpdatedEvent
@@ -979,6 +1053,30 @@ components:
               payload:
                 $ref: "#/components/schemas/CourseGradesConfirmedPayload"
 
+    SurveyCompletedMessage:
+      name: SurveyCompletedMessage
+      title: SurveyCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/SurveyCompletedPayload"
+
+    SurveyAnonIngestMessage:
+      name: SurveyAnonIngestMessage
+      title: SurveyAnonIngestEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/SurveyAnonIngestPayload"
+
   schemas:
     EventEnvelope:
       type: object
@@ -1045,6 +1143,8 @@ components:
         email:
           type: string
           format: email
+        first_name:
+          type: string
         role:
           type: string
         activation_url:
@@ -1066,6 +1166,9 @@ components:
           type: string
         legajo:
           type: string
+        registered_at:
+          type: string
+          format: date-time
 
     AdminSecurityAlertPayload:
       type: object
@@ -1128,6 +1231,26 @@ components:
         planned_start_date:
           type: string
           format: date-time
+
+    ChallengePublishedPayload:
+      type: object
+      required: [course_id, challenge_id, title, mandatory]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        roadmap_node_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        mandatory:
+          type: boolean
+        custom_message:
+          type: string
 
     ChallengeCompletedPayload:
       type: object
@@ -1505,4 +1628,52 @@ components:
           type: string
           format: uuid
         resolution_note:
+          type: string
+
+    SurveyCompletedPayload:
+      type: object
+      required: [survey_period_id, survey_kind, target_scope_id, user_id, gate_satisfied]
+      properties:
+        survey_period_id:
+          type: string
+          format: uuid
+        survey_kind:
+          type: string
+          enum: [COURSE_CLOSING, PLATFORM_30D, PLATFORM_PERIOD]
+        target_scope_id:
+          type: string
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        gate_satisfied:
+          type: boolean
+
+    SurveyAnonIngestPayload:
+      type: object
+      required: [survey_kind, target_scope_id, batch_window, dim_1_score, dim_2_score, dim_3_score]
+      properties:
+        survey_kind:
+          type: string
+          enum: [COURSE_CLOSING, PLATFORM_30D, PLATFORM_PERIOD]
+        target_scope_id:
+          type: string
+        batch_window:
+          type: string
+          example: "2026-12-16"
+        dim_1_score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        dim_2_score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        dim_3_score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment_text:
           type: string

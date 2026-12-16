@@ -1,0 +1,69 @@
+<section class="mx-auto max-w-3xl space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold text-ink-primary">{{ 'finalResult.title' | translate }}</h1>
+      <p class="text-sm text-ink-secondary">{{ 'finalResult.subtitle' | translate }}</p>
+    </div>
+    <a
+      routerLink="/courses"
+      class="rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+    >
+      {{ 'finalResult.backToCourses' | translate }}
+    </a>
+  </header>
+
+  @if (loading()) {
+    <div class="rounded-xl border border-border bg-panel p-6 text-sm text-ink-secondary">
+      {{ 'finalResult.loading' | translate }}
+    </div>
+  } @else if (gateBlocked()) {
+    <div class="rounded-xl border border-gamif-coins/40 bg-gamif-coins/10 p-6 space-y-4">
+      <div class="flex items-center gap-2 text-gamif-coins">
+        <lucide-icon [img]="LockIcon" [size]="20" [strokeWidth]="1.75" />
+        <p class="text-sm font-semibold">{{ 'finalResult.gateBlockedTitle' | translate }}</p>
+      </div>
+      <p class="text-xs text-ink-secondary">{{ 'finalResult.gateBlockedSubtitle' | translate }}</p>
+      <a
+        [routerLink]="['/courses', courseId(), 'survey']"
+        class="inline-flex rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover"
+      >
+        {{ 'finalResult.goToSurveyAction' | translate }}
+      </a>
+    </div>
+  } @else {
+    @if (apiError(); as err) {
+      <div class="rounded-xl border border-semantic-error/40 bg-semantic-error/10 p-4 text-xs text-semantic-error">
+        {{ err.i18nKey | translate }}
+      </div>
+    } @else {
+      @if (result(); as res) {
+        <div class="rounded-xl border border-border bg-panel p-6 space-y-5">
+          @if (!res.gradesConfirmed || !res.finalAcademicStatus) {
+            <p class="text-sm text-ink-secondary">{{ 'finalResult.pendingConfirmation' | translate }}</p>
+          } @else {
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div class="rounded-xl border border-brand-primary/40 bg-brand-primary/10 p-3 text-brand-secondary">
+                  <lucide-icon [img]="AwardIcon" [size]="24" [strokeWidth]="1.75" />
+                </div>
+                <div>
+                  <p class="text-xs text-ink-muted">{{ 'finalResult.statusLabel' | translate }}</p>
+                  <p class="text-xl font-bold text-ink-primary">
+                    {{ ('closure.status.' + res.finalAcademicStatus) | translate }}
+                  </p>
+                </div>
+              </div>
+
+              @if (res.confirmedAt) {
+                <div class="text-right">
+                  <p class="text-xs text-ink-muted">{{ 'finalResult.confirmedAtLabel' | translate }}</p>
+                  <p class="font-mono text-xs text-ink-primary">{{ res.confirmedAt | date:'medium' }}</p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</section>

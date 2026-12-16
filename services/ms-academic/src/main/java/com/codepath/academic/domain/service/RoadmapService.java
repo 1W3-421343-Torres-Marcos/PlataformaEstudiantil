@@ -200,6 +200,20 @@ public class RoadmapService {
             boolean mandatory,
             AuthenticatedUser actor
     ) {
+        return addNode(courseId, sectionId, challengeId, title, orderIndex, mandatory, null, actor);
+    }
+
+    @Transactional
+    public RoadmapNodeView addNode(
+            UUID courseId,
+            UUID sectionId,
+            UUID challengeId,
+            String title,
+            int orderIndex,
+            boolean mandatory,
+            String notificationMessage,
+            AuthenticatedUser actor
+    ) {
         CourseEntity course = rosterService.findCourseAndAuthorizeManager(courseId, actor);
         rosterService.ensureNotArchived(course);
 
@@ -212,6 +226,16 @@ public class RoadmapService {
         RoadmapNodeEntity saved = nodeRepository.save(RoadmapNodeEntity.create(
                 section.getId(), challengeId, title, orderIndex, mandatory, clock.instant()));
         publishMandatoryChallenges(courseId);
+        if (challengeId != null) {
+            eventPublisher.publishChallengePublished(
+                    courseId,
+                    challengeId,
+                    saved.getId(),
+                    title,
+                    mandatory,
+                    notificationMessage
+            );
+        }
         return RoadmapNodeView.from(saved);
     }
 

@@ -1,0 +1,136 @@
+<div class="rounded-xl border border-border bg-panel p-6 space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="space-y-1">
+      <div class="inline-flex items-center gap-1.5 rounded-full border border-brand-primary/40 bg-brand-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-brand-secondary">
+        <lucide-icon [img]="LockIcon" [size]="12" [strokeWidth]="1.75" />
+        <span>{{ 'surveys.anonymousBadge' | translate }}</span>
+      </div>
+      <h2 class="text-lg font-semibold text-ink-primary">{{ survey().title }}</h2>
+      <p class="text-xs text-ink-secondary">{{ ('surveys.kind.' + survey().surveyKind) | translate }}</p>
+    </div>
+
+    @if (allowClose()) {
+      <button
+        type="button"
+        (click)="closed.emit()"
+        class="rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary"
+      >
+        {{ 'surveys.actions.close' | translate }}
+      </button>
+    }
+  </div>
+
+  <div class="space-y-4">
+    <div class="rounded-lg border border-border bg-elevated p-4 space-y-2">
+      <p class="text-xs font-medium text-ink-primary">{{ 'surveys.dimensions.dim1' | translate }}</p>
+      <div class="flex items-center gap-2">
+        @for (star of stars; track star) {
+          <button
+            type="button"
+            [attr.data-testid]="'dim1-star-' + star"
+            (click)="setScore(1, star)"
+            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-mono transition"
+            [class]="(dim1Score() ?? 0) >= star
+              ? 'border-gamif-coins bg-gamif-coins/20 text-gamif-coins'
+              : 'border-border bg-panel text-ink-muted hover:text-ink-primary'"
+          >
+            <lucide-icon [img]="StarIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ star }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="rounded-lg border border-border bg-elevated p-4 space-y-2">
+      <p class="text-xs font-medium text-ink-primary">{{ 'surveys.dimensions.dim2' | translate }}</p>
+      <div class="flex items-center gap-2">
+        @for (star of stars; track star) {
+          <button
+            type="button"
+            [attr.data-testid]="'dim2-star-' + star"
+            (click)="setScore(2, star)"
+            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-mono transition"
+            [class]="(dim2Score() ?? 0) >= star
+              ? 'border-gamif-coins bg-gamif-coins/20 text-gamif-coins'
+              : 'border-border bg-panel text-ink-muted hover:text-ink-primary'"
+          >
+            <lucide-icon [img]="StarIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ star }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="rounded-lg border border-border bg-elevated p-4 space-y-2">
+      <p class="text-xs font-medium text-ink-primary">{{ 'surveys.dimensions.dim3' | translate }}</p>
+      <div class="flex items-center gap-2">
+        @for (star of stars; track star) {
+          <button
+            type="button"
+            [attr.data-testid]="'dim3-star-' + star"
+            (click)="setScore(3, star)"
+            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-mono transition"
+            [class]="(dim3Score() ?? 0) >= star
+              ? 'border-gamif-coins bg-gamif-coins/20 text-gamif-coins'
+              : 'border-border bg-panel text-ink-muted hover:text-ink-primary'"
+          >
+            <lucide-icon [img]="StarIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>{{ star }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <label class="flex items-center justify-between text-xs font-medium text-ink-secondary" for="csat-comment">
+        <span>{{ 'surveys.commentLabel' | translate }}</span>
+        @if (requiresComment()) {
+          <span class="text-gamif-coins">{{ 'surveys.extremeCommentRequiredHint' | translate }}</span>
+        }
+      </label>
+      <textarea
+        id="csat-comment"
+        rows="3"
+        name="commentText"
+        [ngModel]="commentText()"
+        (ngModelChange)="commentText.set($event)"
+        [placeholder]="'surveys.commentPlaceholder' | translate"
+        class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+      ></textarea>
+    </div>
+  </div>
+
+  @if (validationErrorKey(); as errKey) {
+    <div class="rounded-lg border border-semantic-error/40 bg-semantic-error/10 px-3 py-2 text-xs text-semantic-error">
+      {{ errKey | translate }}
+    </div>
+  }
+
+  @if (apiError(); as err) {
+    <div class="rounded-lg border border-semantic-error/40 bg-semantic-error/10 px-3 py-2 text-xs text-semantic-error">
+      {{ err.i18nKey | translate }}
+    </div>
+  }
+
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+    <button
+      type="button"
+      data-testid="decline-survey-btn"
+      [disabled]="submitting()"
+      (click)="decline()"
+      class="rounded-lg border border-border bg-elevated px-4 py-2 text-xs font-medium text-ink-secondary hover:text-ink-primary disabled:opacity-50"
+    >
+      {{ 'surveys.actions.decline' | translate }}
+    </button>
+
+    <button
+      type="button"
+      data-testid="submit-survey-btn"
+      [disabled]="!canSubmit()"
+      (click)="submit()"
+      class="rounded-lg bg-brand-primary px-5 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+    >
+      {{ (submitting() ? 'surveys.actions.submitting' : 'surveys.actions.submit') | translate }}
+    </button>
+  </div>
+</div>

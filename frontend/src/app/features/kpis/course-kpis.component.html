@@ -1,0 +1,257 @@
+<section class="mx-auto max-w-6xl space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-ink-primary">{{ 'kpis.course.title' | translate }}</h1>
+      <p class="text-sm text-ink-secondary">
+        {{ kpis()?.courseTitle || ('kpis.course.subtitle' | translate) }}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a
+        routerLink="/courses"
+        class="rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        {{ 'kpis.actions.backToCourses' | translate }}
+      </a>
+      <button
+        type="button"
+        (click)="loadAll(courseId())"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'kpis.actions.refresh' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (apiError(); as err) {
+    <div class="rounded-xl border border-semantic-error/40 bg-semantic-error/10 p-4 text-xs text-semantic-error">
+      {{ err.i18nKey | translate }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="rounded-xl border border-border bg-panel p-6 text-sm text-ink-secondary">
+      {{ 'kpis.loading' | translate }}
+    </div>
+  }
+  @if (!loading() && kpis(); as data) {
+    <div class="rounded-xl border border-border bg-panel p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <lucide-icon [img]="BarChartIcon" [size]="18" [strokeWidth]="1.75" class="text-brand-secondary" />
+          <h2 class="text-base font-semibold text-ink-primary">{{ 'kpis.cards.kpi01Title' | translate }}</h2>
+        </div>
+        <span class="rounded-lg bg-elevated px-3 py-1 font-mono text-xs text-ink-secondary">
+          {{ 'kpis.csat.abstentionsLabel' | translate }}: {{ data.kpi01CourseCsat.abstentionsCount }}
+        </span>
+      </div>
+
+      @if (!data.kpi01CourseCsat.csatVisible) {
+        <div
+          data-testid="kpi01-hidden-notice"
+          class="rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 p-4 flex items-start gap-3 text-xs text-gamif-coins"
+        >
+          <lucide-icon [img]="LockIcon" [size]="16" [strokeWidth]="1.75" class="mt-0.5 shrink-0" />
+          <div class="space-y-1">
+            <p class="font-semibold">
+              {{ ('kpis.hiddenReasons.' + (data.kpi01CourseCsat.hiddenReason || 'INSUFFICIENT_RESPONSES')) | translate }}
+            </p>
+            <p class="font-mono text-ink-secondary">
+              {{ 'kpis.csat.completedProgress' | translate }}:
+              {{ data.kpi01CourseCsat.completedCount }} / {{ data.kpi01CourseCsat.minRequiredResponses }}
+            </p>
+          </div>
+        </div>
+      } @else {
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-lg border border-border bg-elevated p-4">
+            <p class="text-xs text-ink-muted">{{ 'kpis.csat.globalAvg' | translate }}</p>
+            <p class="mt-1 font-mono text-2xl font-bold text-gamif-coins">
+              {{ data.kpi01CourseCsat.globalAverage | number:'1.2-2' }} / 5
+            </p>
+          </div>
+          <div class="rounded-lg border border-border bg-elevated p-4">
+            <p class="text-xs text-ink-muted">{{ 'kpis.csat.dim1Avg' | translate }}</p>
+            <p class="mt-1 font-mono text-lg font-semibold text-ink-primary">
+              {{ data.kpi01CourseCsat.dim1Average | number:'1.2-2' }}
+            </p>
+          </div>
+          <div class="rounded-lg border border-border bg-elevated p-4">
+            <p class="text-xs text-ink-muted">{{ 'kpis.csat.dim2Avg' | translate }}</p>
+            <p class="mt-1 font-mono text-lg font-semibold text-ink-primary">
+              {{ data.kpi01CourseCsat.dim2Average | number:'1.2-2' }}
+            </p>
+          </div>
+          <div class="rounded-lg border border-border bg-elevated p-4">
+            <p class="text-xs text-ink-muted">{{ 'kpis.csat.dim3Avg' | translate }}</p>
+            <p class="mt-1 font-mono text-lg font-semibold text-ink-primary">
+              {{ data.kpi01CourseCsat.dim3Average | number:'1.2-2' }}
+            </p>
+          </div>
+        </div>
+
+        @if (data.kpi01CourseCsat.comments.length > 0) {
+          <div class="space-y-2 pt-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              {{ 'kpis.csat.commentsTitle' | translate }}
+            </h3>
+            <div class="grid gap-2 md:grid-cols-2">
+              @for (comment of data.kpi01CourseCsat.comments; track $index) {
+                <p class="rounded-lg border border-border bg-elevated px-3 py-2 text-xs text-ink-secondary">
+                  “{{ comment }}”
+                </p>
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-2">
+        <h3 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi03Title' | translate }}</h3>
+        <p class="font-mono text-2xl font-bold text-brand-secondary">
+          {{ data.kpi03SurveyCompliance.responseRatePercent | number:'1.1-1' }}%
+        </p>
+        <p class="text-xs text-ink-secondary font-mono">
+          {{ data.kpi03SurveyCompliance.completedCount }} {{ 'kpis.common.completed' | translate }} ·
+          {{ data.kpi03SurveyCompliance.abstentionsCount }} {{ 'kpis.common.abstentions' | translate }}
+        </p>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-2">
+        <h3 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi04Title' | translate }}</h3>
+        <p class="font-mono text-2xl font-bold text-rank-p90">
+          {{ data.kpi04MandatoryCompletion.mandatoryCompletionPercent | number:'1.1-1' }}%
+        </p>
+        <p class="text-xs text-ink-secondary font-mono">
+          {{ 'kpis.common.passRate' | translate }}:
+          {{ data.kpi04MandatoryCompletion.submissionPassRatePercent | number:'1.1-1' }}%
+        </p>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-2">
+        <h3 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi05Title' | translate }}</h3>
+        <p class="font-mono text-2xl font-bold text-ink-primary">
+          {{ data.kpi05AcademicOutcomes.regularityOrBetterPercent | number:'1.1-1' }}%
+        </p>
+        <p class="text-xs text-ink-secondary font-mono">
+          {{ 'kpis.common.promotionRate' | translate }}:
+          {{ data.kpi05AcademicOutcomes.promotionRatePercent | number:'1.1-1' }}%
+        </p>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-2">
+        <h3 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi06Title' | translate }}</h3>
+        <p class="font-mono text-2xl font-bold text-ink-primary">
+          {{ data.kpi06RetentionRecovery.retentionRatePercent | number:'1.1-1' }}%
+        </p>
+        <p class="text-xs text-ink-secondary font-mono">
+          {{ 'kpis.common.recoveryRate' | translate }}:
+          {{ data.kpi06RetentionRecovery.recoverySuccessPercent | number:'1.1-1' }}%
+        </p>
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-2 md:col-span-2">
+        <h3 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi07Title' | translate }}</h3>
+        <div class="flex flex-wrap items-center gap-6">
+          <p class="font-mono text-2xl font-bold text-rank-p90">
+            {{ data.kpi07AiAutonomyIntegrity.cleanActivityPercent | number:'1.1-1' }}%
+          </p>
+          <p class="text-xs text-ink-secondary font-mono">
+            {{ 'kpis.common.aiModifierAvg' | translate }}:
+            {{ data.kpi07AiAutonomyIntegrity.averageAiModifierPercent | number:'1.1-1' }}% ·
+            {{ 'kpis.common.jailbreaks' | translate }}:
+            {{ data.kpi07AiAutonomyIntegrity.jailbreakIncidentsCount }}
+          </p>
+        </div>
+      </article>
+    </div>
+
+    @if (templates().length > 0) {
+      <div class="rounded-xl border border-border bg-panel p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-ink-primary">{{ 'kpis.templates.title' | translate }}</h2>
+            <p class="text-xs text-ink-secondary">{{ 'kpis.templates.subtitle' | translate }}</p>
+          </div>
+          @if (templateSavedKey(); as msgKey) {
+            <span class="rounded-lg border border-rank-p90/40 bg-rank-p90/10 px-3 py-1 text-xs text-rank-p90">
+              {{ msgKey | translate }}
+            </span>
+          }
+        </div>
+
+        <div class="space-y-3">
+          @for (tpl of templates(); track tpl.eventType) {
+            <div class="rounded-lg border border-border bg-elevated p-4 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-semibold text-brand-secondary">{{ tpl.eventType }}</span>
+                  @if (tpl.customized) {
+                    <span class="rounded bg-brand-primary/20 px-2 py-0.5 text-[10px] text-brand-secondary">
+                      {{ 'kpis.templates.customizedBadge' | translate }}
+                    </span>
+                  }
+                  <span class="rounded px-2 py-0.5 text-[10px]" [class]="tpl.enabled ? 'bg-rank-p90/20 text-rank-p90' : 'bg-panel text-ink-muted'">
+                    {{ (tpl.enabled ? 'kpis.templates.enabled' : 'kpis.templates.disabled') | translate }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  (click)="startEdit(tpl)"
+                  class="rounded-lg border border-border bg-panel px-2.5 py-1 text-xs text-ink-primary hover:border-brand-primary"
+                >
+                  {{ 'kpis.templates.editAction' | translate }}
+                </button>
+              </div>
+              <p class="text-xs font-medium text-ink-primary">{{ tpl.titleTemplate }}</p>
+              <p class="text-xs text-ink-secondary">{{ tpl.bodyTemplate }}</p>
+
+              @if (editingEventType() === tpl.eventType) {
+                <form (ngSubmit)="saveTemplate()" class="mt-3 space-y-3 rounded-lg border border-brand-primary/40 bg-panel p-4">
+                  <input
+                    type="text"
+                    name="titleTemplate"
+                    required
+                    [ngModel]="editTitleTemplate()"
+                    (ngModelChange)="editTitleTemplate.set($event)"
+                    class="w-full rounded-lg border border-border bg-app px-3 py-2 text-xs text-ink-primary"
+                  />
+                  <textarea
+                    rows="2"
+                    name="bodyTemplate"
+                    required
+                    [ngModel]="editBodyTemplate()"
+                    (ngModelChange)="editBodyTemplate.set($event)"
+                    class="w-full rounded-lg border border-border bg-app px-3 py-2 text-xs text-ink-primary"
+                  ></textarea>
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="flex items-center gap-2 text-xs text-ink-secondary">
+                      <input
+                        type="checkbox"
+                        name="tplEnabled"
+                        [ngModel]="editEnabled()"
+                        (ngModelChange)="editEnabled.set($event)"
+                      />
+                      <span>{{ 'kpis.templates.enabled' | translate }}</span>
+                    </label>
+                    <button
+                      type="submit"
+                      class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      <lucide-icon [img]="SaveIcon" [size]="13" [strokeWidth]="1.75" />
+                      <span>{{ 'kpis.templates.saveAction' | translate }}</span>
+                    </button>
+                  </div>
+                </form>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

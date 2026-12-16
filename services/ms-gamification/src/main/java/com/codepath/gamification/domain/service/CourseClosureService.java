@@ -66,6 +66,38 @@ public class CourseClosureService {
         return buildOverview(courseId, config, actor);
     }
 
+    @Transactional(readOnly = true)
+    public StudentFinalResultView getMyFinalResult(UUID courseId, AuthenticatedUser actor) {
+        CourseGamificationConfigEntity config = courseConfigRepository.findById(courseId)
+                .orElseThrow(() -> DomainException.notFound("COURSE_NOT_FOUND", "Curso no encontrado."));
+        CourseStudentWalletEntity wallet = walletRepository.findByCourseIdAndStudentUserId(courseId, actor.userId())
+                .orElseThrow(() -> DomainException.notFound("WALLET_NOT_FOUND",
+                        "No existe registro del alumno en este curso."));
+        boolean confirmed = config.isGradesConfirmed() && wallet.getFinalAcademicStatus() != null;
+        if (!confirmed) {
+            return new StudentFinalResultView(
+                    courseId,
+                    false,
+                    false,
+                    wallet.isSurveyGateSatisfied(),
+                    null,
+                    null
+            );
+        }
+        if (!wallet.isSurveyGateSatisfied()) {
+            throw DomainException.forbidden("SURVEY_GATE_REQUIRED",
+                    "Debes completar o declinar la encuesta CSAT de cierre del curso antes de visualizar tu resultado academico final.");
+        }
+        return new StudentFinalResultView(
+                courseId,
+                true,
+                true,
+                true,
+                wallet.getFinalAcademicStatus(),
+                wallet.getFinalStatusConfirmedAt()
+        );
+    }
+
     @Transactional
     public CourseClosureOverviewView confirmClosure(
             UUID courseId,
@@ -315,6 +347,16 @@ public class CourseClosureService {
             int totalStudents,
             int pendingCount,
             List<ClosureRowView> students
+    ) {
+    }
+
+    public record StudentFinalResultView(
+            UUID courseId,
+            boolean gradesConfirmed,
+            boolean surveyGateRequired,
+            boolean surveyGateSatisfied,
+            String finalAcademicStatus,
+            Instant confirmedAt
     ) {
     }
 }
