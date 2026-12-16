@@ -11,5 +11,7 @@ public interface CourseEnrollmentProjectionRepository
 
     List<CourseEnrollmentProjectionEntity> findByIdStudentUserId(UUID studentUserId);
 
+    List<CourseEnrollmentProjectionEntity> findByIdCourseId(UUID courseId);
+
     long countByIdCourseId(UUID courseId);
 }

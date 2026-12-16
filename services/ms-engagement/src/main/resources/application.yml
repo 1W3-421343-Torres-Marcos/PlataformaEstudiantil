@@ -25,6 +25,15 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_DEFAULT_USER:codepath_mq}
     password: ${RABBITMQ_DEFAULT_PASS:}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAILPIT_SMTP_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
 
 management:
   endpoints:
@@ -54,3 +63,8 @@ app:
   surveys:
     anon-batch-size: ${SURVEY_ANON_BATCH_SIZE:5}
     anon-receive-timeout-ms: ${SURVEY_ANON_RECEIVE_TIMEOUT_MS:2000}
+  mail:
+    from: ${MAIL_FROM:no-reply@codepath.local}
+  sse:
+    ticket-ttl-seconds: ${SSE_TICKET_TTL_SECONDS:45}
+    heartbeat-interval-ms: ${SSE_HEARTBEAT_INTERVAL_MS:20000}

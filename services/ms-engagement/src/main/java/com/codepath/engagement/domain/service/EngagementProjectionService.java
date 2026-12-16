@@ -41,6 +41,7 @@ public class EngagementProjectionService {
     private final CourseEnrollmentProjectionRepository enrollmentRepository;
     private final SurveyPeriodRepository surveyPeriodRepository;
     private final ParameterCacheReader parameterCacheReader;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
@@ -51,6 +52,7 @@ public class EngagementProjectionService {
             CourseEnrollmentProjectionRepository enrollmentRepository,
             SurveyPeriodRepository surveyPeriodRepository,
             ParameterCacheReader parameterCacheReader,
+            NotificationService notificationService,
             ObjectMapper objectMapper,
             Clock clock
     ) {
@@ -60,6 +62,7 @@ public class EngagementProjectionService {
         this.enrollmentRepository = enrollmentRepository;
         this.surveyPeriodRepository = surveyPeriodRepository;
         this.parameterCacheReader = parameterCacheReader;
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
@@ -103,6 +106,7 @@ public class EngagementProjectionService {
             case "ai.jailbreak.detected" -> incrementCourseCounter(payload, "jailbreakIncidentsCount", 1, now);
             default -> log.debug("Evento sin proyeccion KPI type={}", envelope.event_type());
         }
+        notificationService.dispatchDomainEvent(envelope);
         return true;
     }
 

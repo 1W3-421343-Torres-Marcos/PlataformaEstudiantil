@@ -1,5 +1,6 @@
 package com.codepath.gateway.filter;
 
+import com.codepath.gateway.security.SseTicketAuthenticationToken;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -32,26 +33,48 @@ public class InternalHeadersGatewayFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         return ReactiveSecurityContextHolder.getContext()
                 .map(ctx -> ctx.getAuthentication())
-                .filter(JwtAuthenticationToken.class::isInstance)
-                .cast(JwtAuthenticationToken.class)
-                .map(auth -> {
-                    String userId = auth.getToken().getSubject();
-                    String role = auth.getToken().getClaimAsString("role");
-                    String email = auth.getToken().getClaimAsString("email");
-                    String legajo = auth.getToken().getClaimAsString("legajo");
-                    ServerHttpRequest.Builder reqBuilder = exchange.getRequest().mutate()
-                            .header(AntiSpoofingHeadersFilter.HEADER_USER_ID, userId != null ? userId : "")
-                            .header(AntiSpoofingHeadersFilter.HEADER_USER_ROLE, role != null ? role : "")
-                            .header(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET, internalSecret);
-                    if (email != null) {
-                        reqBuilder.header(AntiSpoofingHeadersFilter.HEADER_USER_EMAIL, email);
+                .flatMap(auth -> {
+                    if (auth instanceof JwtAuthenticationToken jwtAuth) {
+                        return Mono.just(enrichExchange(
+                                exchange,
+                                jwtAuth.getToken().getSubject(),
+                                jwtAuth.getToken().getClaimAsString("role"),
+                                jwtAuth.getToken().getClaimAsString("email"),
+                                jwtAuth.getToken().getClaimAsString("legajo")
+                        ));
                     }
-                    if (legajo != null) {
-                        reqBuilder.header(AntiSpoofingHeadersFilter.HEADER_USER_LEGAJO, legajo);
+                    if (auth instanceof SseTicketAuthenticationToken sseAuth) {
+                        return Mono.just(enrichExchange(
+                                exchange,
+                                sseAuth.getUserId(),
+                                sseAuth.getRole(),
+                                sseAuth.getEmail(),
+                                sseAuth.getLegajo()
+                        ));
                     }
-                    return exchange.mutate().request(reqBuilder.build()).build();
+                    return Mono.empty();
                 })
                 .defaultIfEmpty(exchange)
                 .flatMap(chain::filter);
+    }
+
+    private ServerWebExchange enrichExchange(
+            ServerWebExchange exchange,
+            String userId,
+            String role,
+            String email,
+            String legajo
+    ) {
+        ServerHttpRequest.Builder reqBuilder = exchange.getRequest().mutate()
+                .header(AntiSpoofingHeadersFilter.HEADER_USER_ID, userId != null ? userId : "")
+                .header(AntiSpoofingHeadersFilter.HEADER_USER_ROLE, role != null ? role : "")
+                .header(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET, internalSecret);
+        if (email != null) {
+            reqBuilder.header(AntiSpoofingHeadersFilter.HEADER_USER_EMAIL, email);
+        }
+        if (legajo != null) {
+            reqBuilder.header(AntiSpoofingHeadersFilter.HEADER_USER_LEGAJO, legajo);
+        }
+        return exchange.mutate().request(reqBuilder.build()).build();
     }
 }

@@ -2,6 +2,7 @@ package com.codepath.gateway;
 
 import com.codepath.gateway.filter.AntiSpoofingHeadersFilter;
 import com.codepath.gateway.filter.InternalHeadersGatewayFilter;
+import com.codepath.gateway.security.SseTicketAuthenticationToken;
 import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -48,6 +49,35 @@ class InternalHeadersGatewayFilterTest {
         assertEquals("PROFESOR", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ROLE));
         assertEquals("prof7@codepath.edu.ar", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_EMAIL));
         assertEquals("PROF-007", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_LEGAJO));
+        assertEquals("secret-xyz", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET));
+    }
+
+    @Test
+    void injectsHeadersForSseTicketAuthenticationToken() {
+        SseTicketAuthenticationToken sseAuth = new SseTicketAuthenticationToken(
+                "student-99",
+                "ALUMNO",
+                "alu99@codepath.edu.ar",
+                "12345"
+        );
+        InternalHeadersGatewayFilter filter = new InternalHeadersGatewayFilter("secret-xyz");
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/engagement/notifications/stream?ticket=abc").build()
+        );
+        AtomicReference<ServerHttpRequest> captured = new AtomicReference<>();
+        GatewayFilterChain chain = ex -> {
+            captured.set(ex.getRequest());
+            return Mono.empty();
+        };
+
+        StepVerifier.create(filter.filter(exchange, chain)
+                        .contextWrite(ReactiveSecurityContextHolder.withAuthentication(sseAuth)))
+                .verifyComplete();
+
+        assertEquals("student-99", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ID));
+        assertEquals("ALUMNO", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_ROLE));
+        assertEquals("alu99@codepath.edu.ar", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_EMAIL));
+        assertEquals("12345", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_USER_LEGAJO));
         assertEquals("secret-xyz", captured.get().getHeaders().getFirst(AntiSpoofingHeadersFilter.HEADER_GATEWAY_SECRET));
     }
 }

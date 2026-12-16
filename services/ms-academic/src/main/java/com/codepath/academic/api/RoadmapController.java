@@ -100,6 +100,7 @@ public class RoadmapController {
                 request.title(),
                 request.orderIndex(),
                 request.mandatory(),
+                request.notificationMessage(),
                 actor
         ));
     }
@@ -134,7 +135,11 @@ public class RoadmapController {
             UUID challengeId,
             @NotBlank @Size(max = 200) String title,
             @Min(0) int orderIndex,
-            boolean mandatory
+            boolean mandatory,
+            @Size(max = 280) String notificationMessage
     ) {
+        public CreateNodeRequest(UUID challengeId, String title, int orderIndex, boolean mandatory) {
+            this(challengeId, title, orderIndex, mandatory, null);
+        }
     }
 }
