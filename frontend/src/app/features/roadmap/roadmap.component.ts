@@ -81,6 +81,7 @@ export class RoadmapComponent implements OnInit {
   readonly nodeChallengeId = signal('');
   readonly nodeOrder = signal(0);
   readonly nodeMandatory = signal(true);
+  readonly nodeNotificationMessage = signal('');
 
   readonly challengeTitle = signal('');
   readonly challengeStatement = signal('');
@@ -188,12 +189,14 @@ export class RoadmapComponent implements OnInit {
         challengeId: this.nodeChallengeId() || null,
         title: this.nodeTitle().trim(),
         orderIndex: Number(this.nodeOrder()),
-        mandatory: this.nodeMandatory()
+        mandatory: this.nodeMandatory(),
+        notificationMessage: this.nodeNotificationMessage().trim() || null
       })
       .subscribe({
         next: () => {
           this.nodeTitle.set('');
           this.nodeChallengeId.set('');
+          this.nodeNotificationMessage.set('');
           this.loadRoadmap();
         },
         error: (err: unknown) =>

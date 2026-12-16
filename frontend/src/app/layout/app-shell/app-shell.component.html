@@ -74,9 +74,44 @@
             </span>
           }
         </a>
+
+        <a
+          routerLink="/admin/kpis"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="BarChartIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.adminKpis' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
       }
 
       @if (isAuthenticated()) {
+        <a
+          routerLink="/notifications"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.notifications' | translate }}</span>
+            }
+          </span>
+          @if (unreadNotificationsCount() > 0 && !sidebarCollapsed()) {
+            <span class="rounded-full bg-brand-primary px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+              {{ unreadNotificationsCount() }}
+            </span>
+          }
+        </a>
         <a
           [routerLink]="activeCourse() ? ['/courses', activeCourse()!.id, 'ranking'] : ['/ranking']"
           routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
@@ -118,6 +153,24 @@
             </span>
           }
         </a>
+
+        <a
+          [routerLink]="['/courses', activeCourse()!.id, 'my-result']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="AwardIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.myResult' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
       }
 
       @if (isAuthenticated() && activeCourse() && isManager()) {
@@ -148,6 +201,24 @@
             <lucide-icon [img]="ClosureIcon" [size]="18" [strokeWidth]="1.75" />
             @if (!sidebarCollapsed()) {
               <span>{{ 'nav.closure' | translate }}</span>
+            }
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+              {{ 'nav.desktopOnlyBadge' | translate }}
+            </span>
+          }
+        </a>
+
+        <a
+          [routerLink]="['/courses', activeCourse()!.id, 'kpis']"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="BarChartIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'nav.courseKpis' | translate }}</span>
             }
           </span>
           @if (!sidebarCollapsed()) {
@@ -269,13 +340,21 @@
           </span>
         }
 
-        <button
-          type="button"
+        <a
+          routerLink="/notifications"
           [attr.aria-label]="'topbar.notificationsAria' | translate"
-          class="rounded-lg border border-border bg-elevated p-2 text-ink-secondary hover:text-ink-primary"
+          class="relative rounded-lg border border-border bg-elevated p-2 text-ink-secondary hover:border-brand-primary hover:text-ink-primary"
         >
           <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.75" />
-        </button>
+          @if (unreadNotificationsCount() > 0) {
+            <span
+              data-testid="topbar-bell-badge"
+              class="absolute -right-1.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-brand-primary px-1 font-mono text-[10px] font-bold text-white"
+            >
+              {{ unreadNotificationsCount() }}
+            </span>
+          }
+        </a>
       </div>
     </header>
 

@@ -26,6 +26,16 @@
       "APPEAL_ALREADY_RESOLVED": "Esta apelación ya fue resuelta.",
       "EVALUATION_NOT_APPEALABLE": "La evaluación debe estar completada o en estado neutro antes de apelar.",
       "AI_EVALUATION_NOT_FOUND": "No se encontró una evaluación IA registrada para esta entrega."
+    },
+    "engagement": {
+      "SURVEY_GATE_REQUIRED": "Debes completar o declinar la encuesta de cierre del curso antes de ver tu nota final.",
+      "SURVEY_COMMENT_REQUIRED": "Las puntuaciones extremas (1 o 5 estrellas) requieren un comentario obligatorio.",
+      "SURVEY_ALREADY_RECORDED": "Ya registraste tu respuesta para este periodo de encuesta.",
+      "SURVEY_ENROLLMENT_REQUIRED": "Solo alumnos inscriptos pueden responder la encuesta de este curso.",
+      "SURVEY_PERIOD_CLOSED": "El periodo de encuesta se encuentra cerrado.",
+      "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
+      "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
+      "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
     }
   },
   "nav": {
@@ -34,10 +44,14 @@
     "courses": "Cursos",
     "parameters": "Parámetros PAR-*",
     "aiModels": "Modelos y Golden Set IA",
+    "adminKpis": "KPIs Plataforma",
+    "notifications": "Notificaciones",
     "ranking": "Ranking",
     "wallet": "Billetera y vidas",
     "recovery": "Recuperar vida",
+    "myResult": "Nota final",
     "closure": "Cierre académico",
+    "courseKpis": "KPIs y Plantillas",
     "aiCalibration": "Calibración y Apelaciones IA",
     "workspace": "Espacio de trabajo (IDE)",
     "desktopOnlyBadge": "Solo escritorio",
@@ -195,8 +209,10 @@
       "openRoadmap": "Roadmap",
       "openRanking": "Ranking",
       "openClosure": "Cierre",
+      "openKpis": "KPIs",
       "openAiCalibration": "IA y Calibración",
       "openWallet": "Billetera",
+      "openMyResult": "Nota final",
       "activate": "Activar curso",
       "archive": "Archivar curso"
     },
@@ -287,6 +303,7 @@
       "addNodeTitle": "Vincular nodo a sección",
       "noChallengeOption": "Hito sin desafío asociado",
       "nodeTitlePlaceholder": "Título visible del nodo",
+      "notificationMessagePlaceholder": "Mensaje opcional para notificar publicación del desafío (máx. 280)",
       "addNodeAction": "Agregar nodo",
       "createChallengeTitle": "Crear desafío en banco",
       "challengeTitlePlaceholder": "Título del desafío",
@@ -682,6 +699,145 @@
       "errors": {
         "ackFailed": "No se pudo marcar el incidente como revisado."
       }
+    }
+  },
+  "notifications": {
+    "title": "Centro de notificaciones",
+    "subtitle": "Alertas académicas, de ranking e integridad IA actualizadas en tiempo real vía SSE.",
+    "empty": "No tienes notificaciones registradas todavía.",
+    "unreadBadge": "Nueva",
+    "stream": {
+      "connected": "En vivo (SSE)",
+      "reconnecting": "Reconectando stream...",
+      "offline": "Desconectado"
+    },
+    "severity": {
+      "INFO": "INFO",
+      "WARNING": "AVISO",
+      "ALERT": "ALERTA"
+    },
+    "actions": {
+      "refresh": "Actualizar",
+      "markRead": "Marcar leída",
+      "markAllRead": "Marcar todas"
+    }
+  },
+  "surveys": {
+    "loading": "Verificando estado de encuesta de cierre...",
+    "anonymousBadge": "Anonimato estructural garantizado (sin FK ni timestamp exacto)",
+    "kind": {
+      "COURSE_CLOSING": "Encuesta de cierre de cursada",
+      "PLATFORM_30D": "Encuesta de plataforma (30 días)",
+      "PLATFORM_PERIOD": "Encuesta periódica de plataforma"
+    },
+    "dimensions": {
+      "dim1": "1. Claridad pedagógica y consignas del curso",
+      "dim2": "2. Utilidad del Tutor IA y evaluación transparente",
+      "dim3": "3. Experiencia integral en el entorno CodePath"
+    },
+    "commentLabel": "Comentario cualitativo anónimo",
+    "extremeCommentRequiredHint": "Obligatorio al calificar con 1 o 5 estrellas",
+    "commentPlaceholder": "Comparte qué funcionó bien o qué mejorar...",
+    "validation": {
+      "scoresRequired": "Selecciona una puntuación de 1 a 5 estrellas en las 3 dimensiones.",
+      "extremeCommentRequired": "Las puntuaciones extremas (1★ o 5★) requieren escribir un comentario."
+    },
+    "actions": {
+      "submit": "Enviar encuesta anónima",
+      "submitting": "Enviando...",
+      "decline": "Prefiero no responder",
+      "close": "Cerrar"
+    },
+    "gate": {
+      "title": "Encuesta de cierre requerida",
+      "subtitle": "Completa o declina esta encuesta anónima para habilitar tu resultado académico final.",
+      "alreadySatisfied": "Encuesta de cierre ya registrada para este curso.",
+      "viewFinalResultAction": "Ver mi resultado académico final"
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar la encuesta del curso.",
+      "submitFailed": "No se pudo registrar tu encuesta.",
+      "declineFailed": "No se pudo registrar la abstención."
+    }
+  },
+  "finalResult": {
+    "title": "Mi resultado académico final",
+    "subtitle": "Estado de aprobación confirmado por el docente del curso.",
+    "backToCourses": "Volver a cursos",
+    "loading": "Consultando resultado final...",
+    "pendingConfirmation": "El docente todavía no confirmó las notas finales de este curso.",
+    "statusLabel": "Condición académica final",
+    "confirmedAtLabel": "Fecha de confirmación",
+    "gateBlockedTitle": "Encuesta de cierre pendiente",
+    "gateBlockedSubtitle": "Completa o declina la encuesta anónima de cierre para desbloquear tu nota final.",
+    "goToSurveyAction": "Ir a encuesta de cierre",
+    "errors": {
+      "loadFailed": "No se pudo consultar tu resultado académico final."
+    }
+  },
+  "kpis": {
+    "loading": "Cargando métricas KPI-01..07...",
+    "actions": {
+      "backToCourses": "Volver a cursos",
+      "refresh": "Actualizar métricas"
+    },
+    "cards": {
+      "kpi01Title": "KPI-01 · Satisfacción CSAT del curso",
+      "kpi01GlobalTitle": "KPI-01 · Satisfacción CSAT consolidada de cursos",
+      "kpi02Title": "KPI-02 · Satisfacción CSAT de plataforma",
+      "kpi03Title": "KPI-03 · Participación en encuestas",
+      "kpi04Title": "KPI-04 · Avance obligatorio y tasa de aprobación",
+      "kpi05Title": "KPI-05 · Resultados académicos finales",
+      "kpi06Title": "KPI-06 · Retención y recuperación de vidas",
+      "kpi07Title": "KPI-07 · Autonomía IA e integridad"
+    },
+    "hiddenReasons": {
+      "COURSE_NOT_CLOSED": "Resultados CSAT ocultos hasta cerrar el curso con notas finales confirmadas.",
+      "INSUFFICIENT_RESPONSES": "Resultados CSAT ocultos por privacidad: aún no se alcanza el umbral mínimo PAR-18."
+    },
+    "csat": {
+      "abstentionsLabel": "Abstenciones (fuera de denominador)",
+      "completedProgress": "Respuestas puntuadas recibidas",
+      "globalAvg": "Promedio global CSAT",
+      "dim1Avg": "Dimensión 1 (Consignas)",
+      "dim2Avg": "Dimensión 2 (Tutor/IA)",
+      "dim3Avg": "Dimensión 3 (Plataforma)",
+      "commentsTitle": "Comentarios cualitativos anonimizados y desordenados"
+    },
+    "common": {
+      "completed": "completadas",
+      "abstentions": "abstenciones",
+      "passRate": "Aprobación entregas",
+      "promotionRate": "Promoción",
+      "recoveryRate": "Recuperación",
+      "aiModifierAvg": "Modificador IA prom.",
+      "jailbreaks": "Incidentes jailbreak"
+    },
+    "templates": {
+      "title": "Plantillas de notificación del curso",
+      "subtitle": "Personaliza títulos, mensajes o desactiva avisos por evento dentro de este curso.",
+      "customizedBadge": "Personalizada",
+      "enabled": "Habilitada",
+      "disabled": "Deshabilitada",
+      "editAction": "Editar plantilla",
+      "saveAction": "Guardar plantilla",
+      "savedBanner": "Plantilla del curso actualizada correctamente.",
+      "saveFailed": "No se pudo guardar la plantilla del curso."
+    },
+    "admin": {
+      "title": "Tablero global KPIs 01-07 (ADMIN)",
+      "subtitle": "Visibilidad condicionada a PAR-18, CSAT de plataforma y resumen académico multi-curso.",
+      "periodFilterPlaceholder": "Filtrar periodCode (ej: 2026-Q2)",
+      "closedCoursesLabel": "cursos cerrados",
+      "createPeriodTitle": "Abrir nuevo periodo de encuesta de plataforma",
+      "newPeriodCodePlaceholder": "Código periodo (ej: 2026-Q4)",
+      "newPeriodTitlePlaceholder": "Título visible de la encuesta periódica",
+      "createPeriodAction": "Crear periodo PLATFORM_PERIOD",
+      "periodCreatedBanner": "Periodo de encuesta de plataforma habilitado correctamente.",
+      "createPeriodFailed": "No se pudo crear el periodo de encuesta."
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar los KPIs de engagement."
     }
   }
 }

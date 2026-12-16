@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   Archive,
+  Award,
+  BarChart3,
   BookOpen,
   ClipboardCheck,
   Coins,
@@ -50,6 +52,8 @@ export class CoursesComponent implements OnInit {
   readonly ClosureIcon = ClipboardCheck;
   readonly AiIcon = ShieldCheck;
   readonly CoinsIcon = Coins;
+  readonly BarChartIcon = BarChart3;
+  readonly AwardIcon = Award;
 
   readonly isManager = computed(() => {
     const role = this.authService.userRole();
