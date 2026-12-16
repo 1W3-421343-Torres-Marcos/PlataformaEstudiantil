@@ -183,6 +183,26 @@ channels:
       message:
         $ref: "#/components/messages/AdminSecurityAlertMessage"
 
+  challenge.published:
+    description: Notifica a alumnos inscriptos cuando un profesor publica un desafio en el roadmap del curso.
+    x-rf-ids: [RF-NOT-01, RF-CUR-04]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChallengePublished
+      summary: Emitido por ms-academic al agregar un nodo de desafio al roadmap
+      description: Dispara notificacion in-app/SSE por plantilla configurable en ms-engagement (cero email SMTP).
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/ChallengePublishedMessage"
+
   challenge.completed:
     description: Dispara acreditación Ledger de XP, monedas y progreso en ms-gamification.
     x-rf-ids: [RF-DES-01..08, RF-REC-01..04]
@@ -949,6 +969,18 @@ components:
               payload:
                 $ref: "#/components/schemas/CourseCreatedPayload"
 
+    ChallengePublishedMessage:
+      name: ChallengePublishedMessage
+      title: ChallengePublishedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChallengePublishedPayload"
+
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
       title: RoadmapMandatoryUpdatedEvent
@@ -1111,6 +1143,8 @@ components:
         email:
           type: string
           format: email
+        first_name:
+          type: string
         role:
           type: string
         activation_url:
@@ -1197,6 +1231,26 @@ components:
         planned_start_date:
           type: string
           format: date-time
+
+    ChallengePublishedPayload:
+      type: object
+      required: [course_id, challenge_id, title, mandatory]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        roadmap_node_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        mandatory:
+          type: boolean
+        custom_message:
+          type: string
 
     ChallengeCompletedPayload:
       type: object

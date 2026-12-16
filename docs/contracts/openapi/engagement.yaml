@@ -28,6 +28,8 @@ tags:
     description: Encuestas CSAT 5 estrellas con anonimato estructural y gate academico
   - name: KPIs
     description: Agregacion automatica de KPI-01..07 con visibilidad condicionada a cierre y PAR-18
+  - name: Notifications
+    description: Motor de notificaciones in-app SSE con ticket efimero Redis y plantillas por curso (RF-NOT-01..07)
 
 paths:
   /health:
@@ -276,6 +278,226 @@ paths:
                 type: object
         "403":
           description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications/stream-ticket:
+    post:
+      operationId: issueNotificationStreamTicket
+      summary: Emitir ticket efimero de un solo uso para suscripcion SSE EventSource
+      description: >
+        Almacena un token efimero en Redis (sse:ticket:{ticket}, TTL 45s) consumido por API Gateway mediante GETDEL
+        para autenticar GET /notifications/stream sin exponer el JWT Bearer en la URL.
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Ticket emitido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, expiresInSeconds, streamPath]
+                properties:
+                  ticket:
+                    type: string
+                  expiresInSeconds:
+                    type: integer
+                    format: int64
+                  streamPath:
+                    type: string
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications/stream:
+    get:
+      operationId: streamNotificationsSse
+      summary: Abrir canal SSE reactivo de notificaciones y contador de no leidas
+      description: >
+        Autenticado por Gateway con Bearer JWT o query ticket de un solo uso (GETDEL).
+        Emite eventos unread-count, notification y heartbeat (cada 20s) con Cache-Control no-cache, no-transform y X-Accel-Buffering no.
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: ticket
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Stream Server-Sent Events (text/event-stream)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "401":
+          description: Token JWT o ticket SSE ausente/expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications:
+    get:
+      operationId: listMyNotifications
+      summary: Listar notificaciones in-app del usuario autenticado
+      description: Retorna bandeja ordenada descendente junto con unreadCount.
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 30
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Bandeja de notificaciones
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      summary: Marcar una notificacion como leida
+      description: Actualiza is_read y notifica unread-count actualizado por SSE.
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notificacion marcada como leida
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Notificacion no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Marcar todas las notificaciones pendientes como leidas
+      description: Marca todas las notificaciones activas no leidas del usuario autenticado.
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Conteo actualizado a cero
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/notification-templates:
+    get:
+      operationId: listCourseNotificationTemplates
+      summary: Listar plantillas de notificaciones efectivas del curso
+      description: Combina plantillas globales por defecto con overrides del curso (PROFESOR titular o ADMIN).
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Lista de plantillas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Solo profesor titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/notification-templates/{eventType}:
+    put:
+      operationId: upsertCourseNotificationTemplate
+      summary: Personalizar o habilitar/deshabilitar plantilla por evento en un curso
+      description: Guarda override por curso para titleTemplate, bodyTemplate y enabled (PROFESOR titular o ADMIN).
+      tags: [Notifications]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: eventType
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titleTemplate, bodyTemplate]
+              properties:
+                titleTemplate:
+                  type: string
+                bodyTemplate:
+                  type: string
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Plantilla actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Tipo de evento sin plantilla configurable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Solo profesor titular o ADMIN
           content:
             application/json:
               schema:

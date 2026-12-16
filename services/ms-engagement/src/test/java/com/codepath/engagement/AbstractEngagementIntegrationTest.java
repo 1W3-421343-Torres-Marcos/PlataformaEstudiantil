@@ -1,8 +1,10 @@
 package com.codepath.engagement;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
@@ -15,6 +17,9 @@ import java.sql.Statement;
 abstract class AbstractEngagementIntegrationTest {
 
     protected static final String GATEWAY_SECRET = "test_gateway_secret_value";
+
+    @MockitoBean
+    protected JavaMailSender javaMailSender;
 
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
             .withDatabaseName("postgres")
@@ -75,5 +80,6 @@ abstract class AbstractEngagementIntegrationTest {
         registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
         registry.add("app.surveys.anon-batch-size", () -> "2");
         registry.add("app.surveys.anon-receive-timeout-ms", () -> "400");
+        registry.add("management.health.mail.enabled", () -> "false");
     }
 }

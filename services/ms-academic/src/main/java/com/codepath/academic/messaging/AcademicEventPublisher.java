@@ -29,6 +29,7 @@ public class AcademicEventPublisher {
     public static final String ROUTING_COURSE_ARCHIVED = "course.archived";
     public static final String ROUTING_COURSE_SCHEDULE_UPDATED = "course.schedule.updated";
     public static final String ROUTING_ROADMAP_MANDATORY_UPDATED = "course.roadmap.mandatory_updated";
+    public static final String ROUTING_CHALLENGE_PUBLISHED = "challenge.published";
     public static final String ROUTING_CHALLENGE_SUBMITTED = "challenge.submitted";
     public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
     public static final String ROUTING_CHALLENGE_FAILED = "challenge.failed";
@@ -251,6 +252,28 @@ public class AcademicEventPublisher {
                 "challenge_id", challengeId.toString(),
                 "attempt_number", attemptNumber
         ));
+    }
+
+    public void publishChallengePublished(
+            UUID courseId,
+            UUID challengeId,
+            UUID roadmapNodeId,
+            String title,
+            boolean mandatory,
+            String customMessage
+    ) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("course_id", courseId.toString());
+        payload.put("challenge_id", challengeId.toString());
+        if (roadmapNodeId != null) {
+            payload.put("roadmap_node_id", roadmapNodeId.toString());
+        }
+        payload.put("title", title != null ? title : "");
+        payload.put("mandatory", mandatory);
+        if (customMessage != null && !customMessage.isBlank()) {
+            payload.put("custom_message", customMessage.trim());
+        }
+        publish(ROUTING_CHALLENGE_PUBLISHED, payload);
     }
 
     private void publish(String routingKey, Map<String, Object> payload) {

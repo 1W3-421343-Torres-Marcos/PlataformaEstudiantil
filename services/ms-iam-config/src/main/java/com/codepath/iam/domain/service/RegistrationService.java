@@ -116,7 +116,13 @@ public class RegistrationService {
                 Map.of("role", user.getRole().name(), "legajo", user.getLegajo())
         );
 
-        eventPublisher.publishUserActivationRequested(user.getId(), user.getEmail(), user.getRole().name(), activationUrl);
+        eventPublisher.publishUserActivationRequested(
+                user.getId(),
+                user.getEmail(),
+                user.getFirstName(),
+                user.getRole().name(),
+                activationUrl
+        );
         mailSender.sendActivationEmail(user.getEmail(), user.getFirstName(), activationUrl);
 
         return new RegistrationResult(user.getId(), user.getStatus(), user.getEmail());

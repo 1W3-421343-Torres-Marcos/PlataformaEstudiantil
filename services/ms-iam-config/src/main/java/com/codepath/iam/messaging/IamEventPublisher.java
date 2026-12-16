@@ -55,12 +55,25 @@ public class IamEventPublisher {
     }
 
     public void publishUserActivationRequested(UUID userId, String email, String role, String activationUrl) {
-        publishUserEvent(ROUTING_USER_ACTIVATION_REQUESTED, Map.of(
-                "user_id", userId.toString(),
-                "email", email,
-                "role", role,
-                "activation_url", activationUrl
-        ));
+        publishUserActivationRequested(userId, email, null, role, activationUrl);
+    }
+
+    public void publishUserActivationRequested(
+            UUID userId,
+            String email,
+            String firstName,
+            String role,
+            String activationUrl
+    ) {
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("user_id", userId.toString());
+        payload.put("email", email);
+        if (firstName != null && !firstName.isBlank()) {
+            payload.put("first_name", firstName);
+        }
+        payload.put("role", role);
+        payload.put("activation_url", activationUrl);
+        publishUserEvent(ROUTING_USER_ACTIVATION_REQUESTED, payload);
     }
 
     public void publishUserActivated(UUID userId, String username, String email, String role, String legajo) {

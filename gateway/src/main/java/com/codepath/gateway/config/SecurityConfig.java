@@ -1,17 +1,21 @@
 package com.codepath.gateway.config;
 
+import com.codepath.gateway.security.SseTicketAuthenticationWebFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -36,12 +40,15 @@ public class SecurityConfig {
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
     private final ObjectMapper objectMapper;
     private final String allowedOriginsCsv;
+    private final ReactiveStringRedisTemplate reactiveStringRedisTemplate;
 
     public SecurityConfig(
             ObjectMapper objectMapper,
-            @Value("${app.security.cors-allowed-origins:http://localhost:4200}") String allowedOriginsCsv) {
+            @Value("${app.security.cors-allowed-origins:http://localhost:4200}") String allowedOriginsCsv,
+            ObjectProvider<ReactiveStringRedisTemplate> reactiveStringRedisTemplateProvider) {
         this.objectMapper = objectMapper;
         this.allowedOriginsCsv = allowedOriginsCsv;
+        this.reactiveStringRedisTemplate = reactiveStringRedisTemplateProvider.getIfAvailable();
     }
 
     @Bean
@@ -51,6 +58,10 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
+                .addFilterBefore(
+                        new SseTicketAuthenticationWebFilter(reactiveStringRedisTemplate, objectMapper),
+                        SecurityWebFiltersOrder.AUTHENTICATION
+                )
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers("/api/v1/*/internal/**", "/internal/**").denyAll()
