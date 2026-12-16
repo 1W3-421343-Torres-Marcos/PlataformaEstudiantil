@@ -50,9 +50,9 @@ description: "Especificaciones de encuestas CSAT anónimas, KPIs 01-07, notifica
 ## Criterios de aceptación
 
 ### Fase F4
-- [ ] **F4.1** (`RF-ENC-01..06`, `RF-ENC-08..13`, `PAR-18`): CSAT 5★ (3 dimensiones), gate de nota final, `"prefiero no responder"` y desacoplamiento por cola/lotes hacia `db_surveys_anon` sin `user_id` ni timestamp exacto verificados en BD.
-- [ ] **F4.2** (`RF-ENC-10..11`, `KPI-01..07`, `PAR-18`): Agregación automática de `KPI-01..07`, ocultamiento si curso abierto o respuestas `< 5`, y reporte separado de abstenciones.
-- [ ] **F4.3** (`RF-NOT-01..05`, `RF-USR-05i`): Motor plantilla+trigger RabbitMQ, campana SSE en vivo y envío de emails restringido exclusivamente a alta/padrón.
+- [x] **F4.1** (`RF-ENC-01..06`, `RF-ENC-08..13`, `PAR-18`): CSAT 5★ (3 dimensiones), gate de nota final, `"prefiero no responder"` y desacoplamiento por cola/lotes hacia `db_surveys_anon` sin `user_id` ni timestamp exacto verificados en BD.
+- [x] **F4.2** (`RF-ENC-10..11`, `KPI-01..07`, `PAR-18`): Agregación automática de `KPI-01..07`, ocultamiento si curso abierto o respuestas `< 5`, y reporte separado de abstenciones.
+- [x] **F4.3** (`RF-NOT-01..05`, `RF-USR-05i`): Motor plantilla+trigger RabbitMQ, campana SSE en vivo y envío de emails restringido exclusivamente a alta/padrón.
 
 ### Fase F5 y F6
 - [ ] **F5.4** (`RF-ENC-07`): Validación síncrona en encuestas 1★/5★ exigiendo reescritura sin apelación.

@@ -241,7 +241,7 @@ services:
     build:
       context: ../services/ms-ai
     container_name: codepath-ms-ai
-    profiles: ["ai"]
+    profiles: ["ai", "demo"]
     restart: unless-stopped
     depends_on:
       postgres:
@@ -288,3 +288,270 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+
+  ms-iam-config:
+    build:
+      context: ../services/ms-iam-config
+    container_name: codepath-ms-iam-config
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=112m"
+      IAM_PORT: 8081
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      IAM_DB_NAME: ${IAM_DB_NAME}
+      IAM_DB_USER: ${IAM_DB_USER}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      MAIL_HOST: mailpit
+      MAILPIT_SMTP_PORT: 1025
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET}
+      IAM_TOTP_ENCRYPTION_KEY: ${IAM_TOTP_ENCRYPTION_KEY}
+      BREAK_GLASS_SECRET: ${BREAK_GLASS_SECRET}
+      IAM_JWT_PRIVATE_KEY_PATH: /app/keys/jwt-private.pem
+      IAM_JWT_PUBLIC_KEY_PATH: /app/keys/jwt-public.pem
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
+      IAM_DIRECT_ACTIVATION_MAIL_ENABLED: "false"
+      IAM_FRONTEND_BASE_URL: ${IAM_FRONTEND_BASE_URL}
+    volumes:
+      - ./data/dev-keys:/app/keys:ro
+    ports:
+      - "${IAM_PORT:-8081}:8081"
+    networks:
+      - codepath-internal-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8081/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  ms-academic:
+    build:
+      context: ../services/ms-academic
+    container_name: codepath-ms-academic
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=112m"
+      ACADEMIC_PORT: 8082
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      ACADEMIC_DB_NAME: ${ACADEMIC_DB_NAME}
+      ACADEMIC_DB_USER: ${ACADEMIC_DB_USER}
+      ACADEMIC_DB_PASSWORD: ${ACADEMIC_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET}
+      MS_AI_URI: http://ms-ai:8084
+      MS_GAMIFICATION_URI: http://ms-gamification:8083
+      JUDGE0_BASE_URL: http://judge0-server:2358
+    ports:
+      - "${ACADEMIC_PORT:-8082}:8082"
+    networks:
+      - codepath-internal-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8082/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  ms-gamification:
+    build:
+      context: ../services/ms-gamification
+    container_name: codepath-ms-gamification
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=112m"
+      GAMIFICATION_PORT: 8083
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      GAMIFICATION_DB_NAME: ${GAMIFICATION_DB_NAME}
+      GAMIFICATION_DB_USER: ${GAMIFICATION_DB_USER}
+      GAMIFICATION_DB_PASSWORD: ${GAMIFICATION_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET}
+    ports:
+      - "${GAMIFICATION_PORT:-8083}:8083"
+    networks:
+      - codepath-internal-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8083/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  ms-engagement:
+    build:
+      context: ../services/ms-engagement
+    container_name: codepath-ms-engagement
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=112m"
+      ENGAGEMENT_PORT: 8085
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      ENGAGEMENT_DB_NAME: ${ENGAGEMENT_DB_NAME}
+      ENGAGEMENT_DB_USER: ${ENGAGEMENT_DB_USER}
+      ENGAGEMENT_DB_PASSWORD: ${ENGAGEMENT_DB_PASSWORD}
+      SURVEYS_ANON_DB_NAME: ${SURVEYS_ANON_DB_NAME}
+      SURVEYS_ANON_DB_USER: ${SURVEYS_ANON_DB_USER}
+      SURVEYS_ANON_DB_PASSWORD: ${SURVEYS_ANON_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      MAIL_HOST: mailpit
+      MAILPIT_SMTP_PORT: 1025
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET}
+      SURVEY_ANON_BATCH_SIZE: ${SURVEY_ANON_BATCH_SIZE:-5}
+      SURVEY_ANON_RECEIVE_TIMEOUT_MS: ${SURVEY_ANON_RECEIVE_TIMEOUT_MS:-2000}
+    ports:
+      - "${ENGAGEMENT_PORT:-8085}:8085"
+    networks:
+      - codepath-internal-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8085/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  gateway:
+    build:
+      context: ../gateway
+    container_name: codepath-gateway
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      ms-iam-config:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=112m"
+      GATEWAY_PORT: 8080
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      JWKS_URI: http://ms-iam-config:8081/api/v1/iam/.well-known/jwks.json
+      GATEWAY_JWT_PUBLIC_KEY_PATH: /app/keys/jwt-public.pem
+      MS_IAM_URI: http://ms-iam-config:8081
+      MS_ACADEMIC_URI: http://ms-academic:8082
+      MS_GAMIFICATION_URI: http://ms-gamification:8083
+      MS_AI_URI: http://ms-ai:8084
+      MS_ENGAGEMENT_URI: http://ms-engagement:8085
+    volumes:
+      - ./data/dev-keys:/app/keys:ro
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    networks:
+      - codepath-internal-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  demo-seeder:
+    build:
+      context: ./seed
+    container_name: codepath-demo-seeder
+    profiles: ["demo"]
+    restart: "no"
+    depends_on:
+      ms-iam-config:
+        condition: service_healthy
+      ms-academic:
+        condition: service_healthy
+      ms-gamification:
+        condition: service_healthy
+      ms-ai:
+        condition: service_healthy
+      ms-engagement:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      IAM_DB_NAME: ${IAM_DB_NAME}
+      IAM_DB_USER: ${IAM_DB_USER}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      ACADEMIC_DB_NAME: ${ACADEMIC_DB_NAME}
+      ACADEMIC_DB_USER: ${ACADEMIC_DB_USER}
+      ACADEMIC_DB_PASSWORD: ${ACADEMIC_DB_PASSWORD}
+      GAMIFICATION_DB_NAME: ${GAMIFICATION_DB_NAME}
+      GAMIFICATION_DB_USER: ${GAMIFICATION_DB_USER}
+      GAMIFICATION_DB_PASSWORD: ${GAMIFICATION_DB_PASSWORD}
+      AI_DB_NAME: ${AI_DB_NAME}
+      AI_DB_USER: ${AI_DB_USER}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD}
+      ENGAGEMENT_DB_NAME: ${ENGAGEMENT_DB_NAME}
+      ENGAGEMENT_DB_USER: ${ENGAGEMENT_DB_USER}
+      ENGAGEMENT_DB_PASSWORD: ${ENGAGEMENT_DB_PASSWORD}
+      SURVEYS_ANON_DB_NAME: ${SURVEYS_ANON_DB_NAME}
+      SURVEYS_ANON_DB_USER: ${SURVEYS_ANON_DB_USER}
+      SURVEYS_ANON_DB_PASSWORD: ${SURVEYS_ANON_DB_PASSWORD}
+      IAM_TOTP_ENCRYPTION_KEY: ${IAM_TOTP_ENCRYPTION_KEY}
+      DEMO_STUDENT_COUNT: ${DEMO_STUDENT_COUNT:-120}
+    networks:
+      - codepath-internal-net

@@ -56,7 +56,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 - [x] **F3.6** (`RF-IA-01..36b`): UI integrada de Tutor IA en IDE, desglose de rúbrica 5 dimensiones + confianza, apelaciones y consola `ADMIN`/docente de modelos y calibración Golden Set.
 
 ### Fase F4
-- [ ] **F4.4** (`RF-NFR-05..07b`, `RF-ENC-01..13`, `RF-NOT-01..05`): Modal CSAT bloqueando nota final hasta responder/declinar, dashboard KPIs docente/admin y campana SSE operativa en móvil y escritorio.
+- [x] **F4.4** (`RF-NFR-05..07b`, `RF-ENC-01..13`, `RF-NOT-01..05`): Modal CSAT bloqueando nota final hasta responder/declinar, dashboard KPIs docente/admin y campana SSE operativa en móvil y escritorio.
 
 ### Fase F5
 - [ ] **F5.1**..**F5.6** (`RF-TUR-01..05`, `RF-CUR-04..07`, `RF-INT-01..03`, `RF-ENC-07`, `RF-IA-16..18`, `RF-CHT-01..14`): Guided Tour interactivo + canje, editor gráfico `@foblex/flow`, tienda directa/equipamiento, reescritura moderada en encuestas, bandeja auditoría 10% y chat WebSocket (sin adjuntos, operable en móvil).
