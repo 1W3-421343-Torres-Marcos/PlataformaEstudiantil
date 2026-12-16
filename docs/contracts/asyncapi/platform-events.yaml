@@ -1132,6 +1132,9 @@ components:
           type: string
         legajo:
           type: string
+        registered_at:
+          type: string
+          format: date-time
 
     AdminSecurityAlertPayload:
       type: object

@@ -11,9 +11,11 @@ import com.codepath.engagement.domain.repository.CourseEnrollmentProjectionRepos
 import com.codepath.engagement.domain.repository.ProcessedEventRepository;
 import com.codepath.engagement.domain.repository.SurveyPeriodRepository;
 import com.codepath.engagement.domain.repository.UserEngagementProjectionRepository;
+import com.codepath.engagement.infrastructure.cache.ParameterCacheReader;
 import com.codepath.engagement.messaging.EventEnvelope;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 
@@ -37,6 +40,7 @@ public class EngagementProjectionService {
     private final CourseEngagementProjectionRepository courseRepository;
     private final CourseEnrollmentProjectionRepository enrollmentRepository;
     private final SurveyPeriodRepository surveyPeriodRepository;
+    private final ParameterCacheReader parameterCacheReader;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
@@ -46,6 +50,7 @@ public class EngagementProjectionService {
             CourseEngagementProjectionRepository courseRepository,
             CourseEnrollmentProjectionRepository enrollmentRepository,
             SurveyPeriodRepository surveyPeriodRepository,
+            ParameterCacheReader parameterCacheReader,
             ObjectMapper objectMapper,
             Clock clock
     ) {
@@ -54,6 +59,7 @@ public class EngagementProjectionService {
         this.courseRepository = courseRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.surveyPeriodRepository = surveyPeriodRepository;
+        this.parameterCacheReader = parameterCacheReader;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
@@ -78,6 +84,7 @@ public class EngagementProjectionService {
         }
 
         switch (envelope.event_type()) {
+            case "config.parameter.updated" -> handleConfigUpdated(payload);
             case "user.registered", "user.activated" -> handleUserRegistered(envelope, payload, now);
             case "course.created" -> handleCourseCreated(payload, now);
             case "course.activated" -> handleCourseStatus(payload, "ACTIVE", now);
@@ -85,9 +92,134 @@ public class EngagementProjectionService {
             case "course.archived" -> handleCourseArchived(envelope, payload, now);
             case "course.enrollment.validated", "course.enrollment.exception_granted" ->
                     handleEnrollmentActive(envelope.event_type(), payload, now);
-            default -> log.debug("Evento sin proyeccion F4.1 type={}", envelope.event_type());
+            case "course.roadmap.mandatory_updated" -> handleRoadmapMandatoryUpdated(payload, now);
+            case "challenge.submitted" -> incrementCourseCounter(payload, "challengesSubmitted", 1, now);
+            case "challenge.completed" -> handleChallengeCompleted(payload, now);
+            case "challenge.failed" -> incrementCourseCounter(payload, "challengesFailed", 1, now);
+            case "wallet.lives.updated" -> handleWalletLivesUpdated(payload, now);
+            case "life_recovery.completed" -> incrementCourseCounter(payload, "lifeRecoveriesCompleted", 1, now);
+            case "ai.evaluation.completed" -> handleAiEvaluationCompleted(payload, now);
+            case "ai.appeal.overridden" -> handleAiAppealOverridden(payload, now);
+            case "ai.jailbreak.detected" -> incrementCourseCounter(payload, "jailbreakIncidentsCount", 1, now);
+            default -> log.debug("Evento sin proyeccion KPI type={}", envelope.event_type());
         }
         return true;
+    }
+
+    private void handleConfigUpdated(Map<String, Object> payload) {
+        String code = readString(payload.get("parameter_code"));
+        Object rawValue = payload.get("new_value");
+        if (code == null || rawValue == null) {
+            return;
+        }
+        parameterCacheReader.putParameterValue(code.toUpperCase(), String.valueOf(rawValue));
+    }
+
+    private void handleRoadmapMandatoryUpdated(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        int mandatoryCount = 0;
+        if (payload.get("mandatory_challenge_ids") instanceof Collection<?> col) {
+            mandatoryCount = col.size();
+        }
+        CourseEngagementProjectionEntity course = courseRepository.findById(courseId)
+                .orElseGet(() -> CourseEngagementProjectionEntity.createStub(courseId, now));
+        ObjectNode counters = editableCounters(course);
+        counters.put("mandatoryChallengesCount", mandatoryCount);
+        course.setKpiCountersJson(counters, now);
+        courseRepository.save(course);
+    }
+
+    private void handleChallengeCompleted(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        CourseEngagementProjectionEntity course = courseRepository.findById(courseId)
+                .orElseGet(() -> CourseEngagementProjectionEntity.createStub(courseId, now));
+        ObjectNode counters = editableCounters(course);
+        counters.put("challengesCompleted", counters.path("challengesCompleted").asInt(0) + 1);
+        if (Boolean.TRUE.equals(payload.get("mandatory"))) {
+            counters.put("mandatoryCompletions", counters.path("mandatoryCompletions").asInt(0) + 1);
+        }
+        course.setKpiCountersJson(counters, now);
+        courseRepository.save(course);
+    }
+
+    private void handleWalletLivesUpdated(Map<String, Object> payload, Instant now) {
+        boolean zeroLives = Boolean.TRUE.equals(payload.get("recovery_required"))
+                || readInt(payload.get("current_lives"), 1) == 0;
+        if (!zeroLives) {
+            return;
+        }
+        incrementCourseCounter(payload, "zeroLivesEpisodes", 1, now);
+    }
+
+    private void handleAiEvaluationCompleted(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        double modPct = readDouble(payload.get("modifier_pct"), 0.0);
+        CourseEngagementProjectionEntity course = courseRepository.findById(courseId)
+                .orElseGet(() -> CourseEngagementProjectionEntity.createStub(courseId, now));
+        ObjectNode counters = editableCounters(course);
+        counters.put("aiEvaluationsCount", counters.path("aiEvaluationsCount").asInt(0) + 1);
+        counters.put("aiModifierSum", counters.path("aiModifierSum").asDouble(0.0) + modPct);
+        course.setKpiCountersJson(counters, now);
+        courseRepository.save(course);
+    }
+
+    private void handleAiAppealOverridden(Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        double oldMod = readDouble(payload.get("old_modifier_pct"), 0.0);
+        double newMod = readDouble(payload.get("new_modifier_pct"), 0.0);
+        CourseEngagementProjectionEntity course = courseRepository.findById(courseId)
+                .orElseGet(() -> CourseEngagementProjectionEntity.createStub(courseId, now));
+        ObjectNode counters = editableCounters(course);
+        counters.put("aiModifierSum", counters.path("aiModifierSum").asDouble(0.0) + (newMod - oldMod));
+        course.setKpiCountersJson(counters, now);
+        courseRepository.save(course);
+    }
+
+    private void incrementCourseCounter(Map<String, Object> payload, String key, int delta, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        if (courseId == null) {
+            return;
+        }
+        CourseEngagementProjectionEntity course = courseRepository.findById(courseId)
+                .orElseGet(() -> CourseEngagementProjectionEntity.createStub(courseId, now));
+        ObjectNode counters = editableCounters(course);
+        counters.put(key, counters.path(key).asInt(0) + delta);
+        course.setKpiCountersJson(counters, now);
+        courseRepository.save(course);
+    }
+
+    private ObjectNode editableCounters(CourseEngagementProjectionEntity course) {
+        JsonNode existing = course.getKpiCountersJson();
+        if (existing instanceof ObjectNode obj) {
+            return obj.deepCopy();
+        }
+        return objectMapper.createObjectNode();
+    }
+
+    private double readDouble(Object raw, double fallback) {
+        if (raw instanceof Number n) {
+            return n.doubleValue();
+        }
+        if (raw != null) {
+            try {
+                return Double.parseDouble(String.valueOf(raw).trim());
+            } catch (NumberFormatException ignored) {
+                return fallback;
+            }
+        }
+        return fallback;
     }
 
     private void handleUserRegistered(EventEnvelope envelope, Map<String, Object> payload, Instant now) {

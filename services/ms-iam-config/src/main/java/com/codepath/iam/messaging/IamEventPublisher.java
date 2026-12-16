@@ -79,7 +79,8 @@ public class IamEventPublisher {
                 "username", username,
                 "email", email,
                 "role", role,
-                "legajo", legajo != null ? legajo : ""
+                "legajo", legajo != null ? legajo : "",
+                "registered_at", Instant.now().toString()
         ));
     }
 

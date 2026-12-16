@@ -69,15 +69,34 @@ public class SurveysAnonRepository {
                 WHERE survey_kind = :surveyKind AND target_scope_id = :targetScopeId
                 """,
                 Map.of("surveyKind", surveyKind, "targetScopeId", targetScopeId),
-                (rs, rowNum) -> new AnonymousSurveyRow(
-                        rs.getString("survey_kind"),
-                        rs.getString("target_scope_id"),
-                        rs.getString("batch_window"),
-                        rs.getInt("dim_1_score"),
-                        rs.getInt("dim_2_score"),
-                        rs.getInt("dim_3_score"),
-                        rs.getString("comment_text")
-                )
+                (rs, rowNum) -> mapRow(rs)
+        );
+    }
+
+    public List<AnonymousSurveyRow> findByKinds(List<String> surveyKinds) {
+        if (surveyKinds == null || surveyKinds.isEmpty()) {
+            return List.of();
+        }
+        return anonJdbcTemplate.query(
+                """
+                SELECT survey_kind, target_scope_id, batch_window, dim_1_score, dim_2_score, dim_3_score, comment_text
+                FROM anonymous_survey_responses
+                WHERE survey_kind IN (:surveyKinds)
+                """,
+                Map.of("surveyKinds", surveyKinds),
+                (rs, rowNum) -> mapRow(rs)
+        );
+    }
+
+    private AnonymousSurveyRow mapRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new AnonymousSurveyRow(
+                rs.getString("survey_kind"),
+                rs.getString("target_scope_id"),
+                rs.getString("batch_window"),
+                rs.getInt("dim_1_score"),
+                rs.getInt("dim_2_score"),
+                rs.getInt("dim_3_score"),
+                rs.getString("comment_text")
         );
     }
 
