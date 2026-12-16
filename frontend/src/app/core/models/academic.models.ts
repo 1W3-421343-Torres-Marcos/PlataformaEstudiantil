@@ -139,6 +139,7 @@ export interface CreateNodeRequest {
   title: string;
   orderIndex: number;
   mandatory: boolean;
+  notificationMessage?: string | null;
 }
 
 export type ChallengeCategory = 'THEORETICAL' | 'PRACTICAL';

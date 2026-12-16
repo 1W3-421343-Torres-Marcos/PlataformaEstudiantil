@@ -2,6 +2,8 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
+  Award,
+  BarChart3,
   Bell,
   BookOpen,
   ClipboardCheck,
@@ -22,6 +24,7 @@ import {
 } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
 import { GamificationService } from '../../core/services/gamification.service';
+import { NotificationSseService } from '../../core/services/notification-sse.service';
 
 @Component({
   selector: 'app-shell',
@@ -32,6 +35,7 @@ import { GamificationService } from '../../core/services/gamification.service';
 export class AppShellComponent {
   private readonly authService = inject(AuthService);
   private readonly gamificationService = inject(GamificationService);
+  private readonly notificationSseService = inject(NotificationSseService);
   private readonly router = inject(Router);
 
   readonly sidebarCollapsed = signal(false);
@@ -41,6 +45,7 @@ export class AppShellComponent {
   readonly userRole = this.authService.userRole;
   readonly activeCourse = this.authService.activeCourse;
   readonly activeWallet = this.gamificationService.activeWallet;
+  readonly unreadNotificationsCount = this.notificationSseService.unreadCount;
   readonly isAdmin = computed(() => this.userRole() === 'ADMIN');
   readonly isStudent = computed(() => this.userRole() === 'ALUMNO');
   readonly isManager = computed(() => {
@@ -56,6 +61,8 @@ export class AppShellComponent {
   readonly AiCalibrationIcon = ShieldCheck;
   readonly CodeIcon = Code2;
   readonly BellIcon = Bell;
+  readonly BarChartIcon = BarChart3;
+  readonly AwardIcon = Award;
   readonly XpIcon = Sparkles;
   readonly CoinsIcon = Coins;
   readonly HeartIcon = Heart;
@@ -76,6 +83,15 @@ export class AppShellComponent {
         untracked(() => this.gamificationService.clearActiveWallet());
       }
     });
+
+    effect(() => {
+      const authed = this.isAuthenticated();
+      if (authed) {
+        untracked(() => this.notificationSseService.connect());
+      } else {
+        untracked(() => this.notificationSseService.disconnect());
+      }
+    });
   }
 
   toggleSidebar(): void {
@@ -85,6 +101,7 @@ export class AppShellComponent {
   logout(): void {
     this.authService.logout();
     this.gamificationService.clearActiveWallet();
+    this.notificationSseService.disconnect();
     void this.router.navigate(['/auth/login']);
   }
 }

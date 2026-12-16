@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { desktopOnlyGuard } from './core/guards/desktop-only.guard';
 import { roleGuard } from './core/guards/role.guard';
+import { surveyGateGuard } from './core/guards/survey-gate.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
 
 export const routes: Routes = [
@@ -101,6 +102,42 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/ai-admin-models.component').then(
             (m) => m.AiAdminModelsComponent
+          )
+      },
+      {
+        path: 'admin/kpis',
+        canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/admin-kpis.component').then((m) => m.AdminKpisComponent)
+      },
+      {
+        path: 'courses/:courseId/kpis',
+        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/kpis/course-kpis.component').then((m) => m.CourseKpisComponent)
+      },
+      {
+        path: 'courses/:courseId/survey',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/surveys/course-survey-gate.component').then(
+            (m) => m.CourseSurveyGateComponent
+          )
+      },
+      {
+        path: 'courses/:courseId/my-result',
+        canActivate: [authGuard, surveyGateGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/surveys/student-final-result.component').then(
+            (m) => m.StudentFinalResultComponent
+          )
+      },
+      {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/notifications/notifications.component').then(
+            (m) => m.NotificationsComponent
           )
       },
       {

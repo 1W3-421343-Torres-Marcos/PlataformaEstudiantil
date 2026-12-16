@@ -1,0 +1,156 @@
+<section class="mx-auto max-w-6xl space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-ink-primary">{{ 'kpis.admin.title' | translate }}</h1>
+      <p class="text-sm text-ink-secondary">{{ 'kpis.admin.subtitle' | translate }}</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <input
+        type="text"
+        name="periodFilter"
+        [ngModel]="periodFilter()"
+        (ngModelChange)="periodFilter.set($event)"
+        [placeholder]="'kpis.admin.periodFilterPlaceholder' | translate"
+        class="rounded-lg border border-border bg-app px-3 py-1.5 font-mono text-xs text-ink-primary"
+      />
+      <button
+        type="button"
+        (click)="loadAdminKpis()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'kpis.actions.refresh' | translate }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (apiError(); as err) {
+    <div class="rounded-xl border border-semantic-error/40 bg-semantic-error/10 p-4 text-xs text-semantic-error">
+      {{ err.i18nKey | translate }}
+    </div>
+  }
+
+  @if (periodCreatedKey(); as createdKey) {
+    <div class="rounded-xl border border-rank-p90/40 bg-rank-p90/10 p-4 text-xs text-rank-p90">
+      {{ createdKey | translate }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="rounded-xl border border-border bg-panel p-6 text-sm text-ink-secondary">
+      {{ 'kpis.loading' | translate }}
+    </div>
+  }
+  @if (!loading() && kpis(); as data) {
+    <div class="grid gap-4 md:grid-cols-2">
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi02Title' | translate }}</h2>
+          <span class="font-mono text-xs text-ink-muted">
+            {{ 'kpis.csat.abstentionsLabel' | translate }}: {{ data.kpi02PlatformCsat.abstentionsCount }}
+          </span>
+        </div>
+        @if (!data.kpi02PlatformCsat.csatVisible) {
+          <div class="rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 p-3 flex items-center gap-2 text-xs text-gamif-coins">
+            <lucide-icon [img]="LockIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>
+              {{ ('kpis.hiddenReasons.' + (data.kpi02PlatformCsat.hiddenReason || 'INSUFFICIENT_RESPONSES')) | translate }}
+              ({{ data.kpi02PlatformCsat.completedCount }}/{{ data.kpi02PlatformCsat.minRequiredResponses }})
+            </span>
+          </div>
+        } @else {
+          <p class="font-mono text-2xl font-bold text-gamif-coins">
+            {{ data.kpi02PlatformCsat.globalAverage | number:'1.2-2' }} / 5
+          </p>
+        }
+      </article>
+
+      <article class="rounded-xl border border-border bg-panel p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-ink-primary">{{ 'kpis.cards.kpi01GlobalTitle' | translate }}</h2>
+          <span class="font-mono text-xs text-ink-muted">
+            {{ data.closedCourses }} / {{ data.totalCourses }} {{ 'kpis.admin.closedCoursesLabel' | translate }}
+          </span>
+        </div>
+        @if (!data.kpi01GlobalCourseCsat.csatVisible) {
+          <div class="rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 p-3 flex items-center gap-2 text-xs text-gamif-coins">
+            <lucide-icon [img]="LockIcon" [size]="14" [strokeWidth]="1.75" />
+            <span>
+              {{ ('kpis.hiddenReasons.' + (data.kpi01GlobalCourseCsat.hiddenReason || 'INSUFFICIENT_RESPONSES')) | translate }}
+              ({{ data.kpi01GlobalCourseCsat.completedCount }}/{{ data.kpi01GlobalCourseCsat.minRequiredResponses }})
+            </span>
+          </div>
+        } @else {
+          <p class="font-mono text-2xl font-bold text-brand-secondary">
+            {{ data.kpi01GlobalCourseCsat.globalAverage | number:'1.2-2' }} / 5
+          </p>
+        }
+      </article>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-muted">{{ 'kpis.cards.kpi03Title' | translate }}</p>
+        <p class="mt-1 font-mono text-xl font-bold text-brand-secondary">
+          {{ data.kpi03SurveyCompliance.responseRatePercent | number:'1.1-1' }}%
+        </p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-muted">{{ 'kpis.cards.kpi04Title' | translate }}</p>
+        <p class="mt-1 font-mono text-xl font-bold text-rank-p90">
+          {{ data.kpi04MandatoryCompletion.mandatoryCompletionPercent | number:'1.1-1' }}%
+        </p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-muted">{{ 'kpis.cards.kpi05Title' | translate }}</p>
+        <p class="mt-1 font-mono text-xl font-bold text-ink-primary">
+          {{ data.kpi05AcademicOutcomes.regularityOrBetterPercent | number:'1.1-1' }}%
+        </p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-muted">{{ 'kpis.cards.kpi06Title' | translate }}</p>
+        <p class="mt-1 font-mono text-xl font-bold text-ink-primary">
+          {{ data.kpi06RetentionRecovery.retentionRatePercent | number:'1.1-1' }}%
+        </p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-muted">{{ 'kpis.cards.kpi07Title' | translate }}</p>
+        <p class="mt-1 font-mono text-xl font-bold text-rank-p90">
+          {{ data.kpi07AiAutonomyIntegrity.cleanActivityPercent | number:'1.1-1' }}%
+        </p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="createPlatformPeriod()" class="rounded-xl border border-border bg-panel p-5 space-y-4">
+      <h2 class="text-base font-semibold text-ink-primary">{{ 'kpis.admin.createPeriodTitle' | translate }}</h2>
+      <div class="grid gap-3 md:grid-cols-3">
+        <input
+          type="text"
+          name="newPeriodCode"
+          required
+          [ngModel]="newPeriodCode()"
+          (ngModelChange)="newPeriodCode.set($event)"
+          [placeholder]="'kpis.admin.newPeriodCodePlaceholder' | translate"
+          class="rounded-lg border border-border bg-app px-3 py-2 font-mono text-xs text-ink-primary"
+        />
+        <input
+          type="text"
+          name="newPeriodTitle"
+          required
+          [ngModel]="newPeriodTitle()"
+          (ngModelChange)="newPeriodTitle.set($event)"
+          [placeholder]="'kpis.admin.newPeriodTitlePlaceholder' | translate"
+          class="rounded-lg border border-border bg-app px-3 py-2 text-xs text-ink-primary md:col-span-2"
+        />
+      </div>
+      <button
+        type="submit"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover"
+      >
+        <lucide-icon [img]="PlusIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'kpis.admin.createPeriodAction' | translate }}</span>
+      </button>
+    </form>
+  }
+</section>
