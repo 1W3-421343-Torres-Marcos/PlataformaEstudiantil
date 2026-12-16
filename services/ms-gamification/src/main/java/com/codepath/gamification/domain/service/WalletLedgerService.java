@@ -121,6 +121,7 @@ public class WalletLedgerService {
             case "life_recovery.completed" -> handleLifeRecoveryCompleted(envelope.event_id(), payload, now);
             case "ai.evaluation.completed" -> handleAiEvaluationCompleted(envelope.event_id(), payload, now);
             case "ai.appeal.overridden" -> handleAiAppealOverridden(envelope.event_id(), payload, now);
+            case "survey.completed" -> handleSurveyCompleted(payload, now);
             default -> log.debug("Evento ignorado por WalletLedgerService type={}", envelope.event_type());
         }
         return true;
@@ -628,6 +629,23 @@ public class WalletLedgerService {
         }
         recordLifeChangeAndPublish(eventId, courseId, studentUserId, challengeId, "LIFE_RECOVERED",
                 readInt(payload.get("attempt_number"), 1), walletRepository.save(wallet), now);
+    }
+
+    private void handleSurveyCompleted(Map<String, Object> payload, Instant now) {
+        String surveyKind = payload.get("survey_kind") != null ? String.valueOf(payload.get("survey_kind")).trim() : "";
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        boolean gateSatisfied = Boolean.TRUE.equals(payload.get("gate_satisfied"));
+        if (!"COURSE_CLOSING".equalsIgnoreCase(surveyKind) || courseId == null || studentUserId == null || !gateSatisfied) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        if (!wallet.isSurveyGateSatisfied()) {
+            wallet.markSurveyGateSatisfied(now);
+            walletRepository.save(wallet);
+            log.info("Survey gate desbloqueado para courseId={} userId={}", courseId, studentUserId);
+        }
     }
 
     private void recordLifeChangeAndPublish(
