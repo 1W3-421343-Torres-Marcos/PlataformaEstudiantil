@@ -26,6 +26,8 @@ tags:
     description: Salud del microservicio ms-engagement
   - name: Surveys
     description: Encuestas CSAT 5 estrellas con anonimato estructural y gate academico
+  - name: KPIs
+    description: Agregacion automatica de KPI-01..07 con visibilidad condicionada a cierre y PAR-18
 
 paths:
   /health:
@@ -212,6 +214,68 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Ya existe un periodo con ese identificador
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/kpis:
+    get:
+      operationId: getCourseKpis
+      summary: Consultar KPIs agregados del curso (KPI-01, KPI-03..07)
+      description: >
+        Restringido a PROFESOR titular o ADMIN. Oculta KPI-01 si el curso no esta cerrado o si tiene
+        menos de PAR-18 respuestas puntuadas; "prefiero no responder" se excluye del denominador y se reporta aparte.
+      tags: [KPIs]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Tablero de KPIs del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Acceso restringido al profesor titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Curso no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/kpis:
+    get:
+      operationId: getAdminGlobalKpis
+      summary: Consultar tablero global de KPIs 01-07 de plataforma (ADMIN)
+      description: >
+        Agrega KPI-02 (PLATFORM_30D y PLATFORM_PERIOD, filtrable por periodCode) aplicando ocultamiento < PAR-18,
+        y resume KPI-01, KPI-03..07 sobre todos los cursos.
+      tags: [KPIs]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: periodCode
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tablero global de KPIs
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
           content:
             application/json:
               schema:
