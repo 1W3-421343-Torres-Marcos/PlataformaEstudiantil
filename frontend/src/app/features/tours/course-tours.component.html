@@ -1,0 +1,161 @@
+<div class="mx-auto max-w-4xl space-y-6 p-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-[var(--text-primary)]">
+        {{ 'tour.courseTours.title' | translate }}
+      </h1>
+      <p class="text-sm text-[var(--text-secondary)]">
+        {{ 'tour.courseTours.subtitle' | translate }}
+      </p>
+    </div>
+    <a
+      routerLink="/courses"
+      class="rounded-lg border border-[var(--border-default)] px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+    >
+      {{ 'tour.courseTours.back' | translate }}
+    </a>
+  </div>
+
+  @if (error(); as err) {
+    <div class="rounded-lg border border-[var(--error)]/40 bg-[var(--error)]/10 p-3 text-sm text-[var(--text-primary)]">
+      {{ err.i18nKey | translate }}
+    </div>
+  }
+
+  @if (isManager()) {
+    <section class="rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5 space-y-3">
+      <h2 class="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+        <lucide-icon [img]="PlusIcon" class="h-4 w-4 text-[var(--brand-primary)]" [strokeWidth]="1.75" />
+        {{ 'tour.courseTours.addTitle' | translate }}
+      </h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <input
+          type="text"
+          class="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+          [ngModel]="title()"
+          (ngModelChange)="title.set($event)"
+          [placeholder]="'tour.courseTours.titlePlaceholder' | translate"
+          [attr.aria-label]="'tour.courseTours.titlePlaceholder' | translate"
+        />
+        <select
+          class="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+          [ngModel]="format()"
+          (ngModelChange)="format.set($event)"
+          [attr.aria-label]="'tour.courseTours.formatLabel' | translate"
+        >
+          <option value="TEXT">{{ 'tour.courseTours.formats.TEXT' | translate }}</option>
+          <option value="VIDEO">{{ 'tour.courseTours.formats.VIDEO' | translate }}</option>
+          <option value="PRESENTATION">{{ 'tour.courseTours.formats.PRESENTATION' | translate }}</option>
+        </select>
+        <input
+          type="text"
+          class="sm:col-span-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+          [placeholder]="'tour.courseTours.descPlaceholder' | translate"
+          [attr.aria-label]="'tour.courseTours.descPlaceholder' | translate"
+        />
+        @if (format() === 'TEXT') {
+          <textarea
+            rows="3"
+            class="sm:col-span-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            [ngModel]="contentBody()"
+            (ngModelChange)="contentBody.set($event)"
+            [placeholder]="'tour.courseTours.contentPlaceholder' | translate"
+            [attr.aria-label]="'tour.courseTours.contentPlaceholder' | translate"
+          ></textarea>
+        } @else {
+          <input
+            type="url"
+            class="sm:col-span-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            [ngModel]="mediaUrl()"
+            (ngModelChange)="mediaUrl.set($event)"
+            [placeholder]="'tour.courseTours.urlPlaceholder' | translate"
+            [attr.aria-label]="'tour.courseTours.urlPlaceholder' | translate"
+          />
+        }
+        <button
+          type="button"
+          class="sm:col-span-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          [disabled]="saving()"
+          (click)="createTour()"
+        >
+          {{ 'tour.courseTours.saveCta' | translate }}
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (loading()) {
+    <div class="rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5 text-sm text-[var(--text-secondary)]">
+      {{ 'tour.loading' | translate }}
+    </div>
+  } @else if (tours().length === 0) {
+    <div class="rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5 text-sm text-[var(--text-secondary)]">
+      {{ 'tour.courseTours.empty' | translate }}
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (t of tours(); track t.id) {
+        <article class="rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5 space-y-2">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2">
+              @if (t.format === 'TEXT') {
+                <lucide-icon [img]="TextIcon" class="h-5 w-5 text-[var(--brand-secondary)]" [strokeWidth]="1.75" />
+              } @else if (t.format === 'VIDEO') {
+                <lucide-icon [img]="VideoIcon" class="h-5 w-5 text-[var(--brand-primary)]" [strokeWidth]="1.75" />
+              } @else {
+                <lucide-icon [img]="SlidesIcon" class="h-5 w-5 text-[var(--gamif-badge)]" [strokeWidth]="1.75" />
+              }
+              <h3 class="text-base font-semibold text-[var(--text-primary)]">{{ t.title }}</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              @if (t.completed) {
+                <span class="inline-flex items-center gap-1 rounded-lg bg-[var(--rank-p90)]/15 px-2 py-1 text-xs text-[var(--rank-p90)]">
+                  <lucide-icon [img]="CheckIcon" class="h-3.5 w-3.5" [strokeWidth]="1.75" />
+                  {{ 'tour.completedBadge' | translate }}
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  class="rounded-lg border border-[var(--brand-primary)] px-3 py-1 text-xs text-[var(--brand-primary)]"
+                  (click)="markCompleted(t.id)"
+                >
+                  {{ 'tour.courseTours.markDone' | translate }}
+                </button>
+              }
+              @if (isManager()) {
+                <button
+                  type="button"
+                  class="rounded-lg p-1.5 text-[var(--error)] hover:bg-[var(--error)]/10"
+                  [attr.aria-label]="'tour.courseTours.deleteLabel' | translate"
+                  (click)="removeTour(t.id)"
+                >
+                  <lucide-icon [img]="TrashIcon" class="h-4 w-4" [strokeWidth]="1.75" />
+                </button>
+              }
+            </div>
+          </div>
+          @if (t.description) {
+            <p class="text-sm text-[var(--text-secondary)]">{{ t.description }}</p>
+          }
+          @if (t.contentBody) {
+            <div class="rounded-lg bg-[var(--bg-elevated)] p-3 text-sm text-[var(--text-primary)] whitespace-pre-line">
+              {{ t.contentBody }}
+            </div>
+          }
+          @if (t.mediaUrl) {
+            <a
+              [href]="t.mediaUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex text-sm text-[var(--brand-secondary)] underline"
+            >
+              {{ 'tour.courseTours.openResource' | translate }}
+            </a>
+          }
+        </article>
+      }
+    </div>
+  }
+</div>

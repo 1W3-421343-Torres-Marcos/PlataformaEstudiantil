@@ -37,6 +37,7 @@ public class EnrollmentService {
     private final RosterAuditLogRepository auditRepository;
     private final RosterService rosterService;
     private final AcademicEventPublisher eventPublisher;
+    private final GuidedTourService guidedTourService;
     private final Clock clock;
 
     public EnrollmentService(
@@ -46,6 +47,7 @@ public class EnrollmentService {
             RosterAuditLogRepository auditRepository,
             RosterService rosterService,
             AcademicEventPublisher eventPublisher,
+            GuidedTourService guidedTourService,
             Clock clock
     ) {
         this.courseRepository = courseRepository;
@@ -54,6 +56,7 @@ public class EnrollmentService {
         this.auditRepository = auditRepository;
         this.rosterService = rosterService;
         this.eventPublisher = eventPublisher;
+        this.guidedTourService = guidedTourService;
         this.clock = clock;
     }
 
@@ -114,6 +117,7 @@ public class EnrollmentService {
 
         if (inRoster) {
             eventPublisher.publishEnrollmentValidated(course.getId(), student.userId(), legajo, email);
+            guidedTourService.triggerDeferredRewardIfEligible(student.userId(), course.getId());
         } else {
             eventPublisher.publishEnrollmentPending(course.getId(), student.userId(), course.getProfessorId(), legajo, email);
         }
@@ -187,6 +191,7 @@ public class EnrollmentService {
                 Map.of("legajo", enrollment.getLegajo(), "email", enrollment.getEmail())
         ));
         eventPublisher.publishEnrollmentValidated(courseId, enrollment.getStudentUserId(), enrollment.getLegajo(), enrollment.getEmail());
+        guidedTourService.triggerDeferredRewardIfEligible(enrollment.getStudentUserId(), courseId);
         return EnrollmentView.from(enrollment);
     }
 
@@ -229,6 +234,7 @@ public class EnrollmentService {
                 enrollment.getLegajo(),
                 enrollment.getEmail()
         );
+        guidedTourService.triggerDeferredRewardIfEligible(enrollment.getStudentUserId(), courseId);
         return EnrollmentView.from(enrollment);
     }
 

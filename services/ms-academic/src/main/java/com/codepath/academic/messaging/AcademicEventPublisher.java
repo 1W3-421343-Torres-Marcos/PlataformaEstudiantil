@@ -34,6 +34,7 @@ public class AcademicEventPublisher {
     public static final String ROUTING_CHALLENGE_COMPLETED = "challenge.completed";
     public static final String ROUTING_CHALLENGE_FAILED = "challenge.failed";
     public static final String ROUTING_LIFE_RECOVERY_COMPLETED = "life_recovery.completed";
+    public static final String ROUTING_GUIDED_TOUR_COMPLETED = "guided_tour.completed";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -274,6 +275,35 @@ public class AcademicEventPublisher {
             payload.put("custom_message", customMessage.trim());
         }
         publish(ROUTING_CHALLENGE_PUBLISHED, payload);
+    }
+
+    public void publishGuidedTourCompleted(
+            UUID rewardEventId,
+            UUID courseId,
+            UUID studentUserId,
+            int rewardXp,
+            int rewardCoins,
+            String badgeCode
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("course_id", courseId.toString());
+        payload.put("user_id", studentUserId.toString());
+        payload.put("reward_xp", rewardXp);
+        payload.put("reward_coins", rewardCoins);
+        payload.put("badge_code", badgeCode != null ? badgeCode : "ONBOARDING_PIONEER");
+        EventEnvelope envelope = new EventEnvelope(
+                rewardEventId,
+                ROUTING_GUIDED_TOUR_COMPLETED,
+                "1.0",
+                Instant.now(),
+                correlationId != null ? correlationId : rewardEventId.toString(),
+                "ms-academic",
+                payload
+        );
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_GUIDED_TOUR_COMPLETED, envelope);
+        log.info("Evento academico publicado routingKey={} eventId={} courseId={} userId={}",
+                ROUTING_GUIDED_TOUR_COMPLETED, envelope.event_id(), courseId, studentUserId);
     }
 
     private void publish(String routingKey, Map<String, Object> payload) {

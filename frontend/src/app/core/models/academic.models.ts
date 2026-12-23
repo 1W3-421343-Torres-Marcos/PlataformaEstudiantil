@@ -221,3 +221,57 @@ export interface SubmitRequest {
   languageId: number | null;
   theoreticalAnswer: unknown;
 }
+
+export type GuidedTourStatus =
+  | 'NOT_STARTED'
+  | 'GENERAL_DONE'
+  | 'ROLE_DONE_AWAITING_REWARD_COURSE'
+  | 'AWAITING_REDEMPTION_TOUR'
+  | 'COMPLETED';
+
+export interface GuidedTourStatusView {
+  userId: string;
+  userRole: string;
+  status: GuidedTourStatus;
+  generalCompleted: boolean;
+  roleTourCompleted: boolean;
+  requiredSteps: string[];
+  completedSteps: string[];
+  rewardCourseId: string | null;
+  rewardGranted: boolean;
+  redemptionTourCompleted: boolean;
+  canOperate: boolean;
+  requiresRedemptionTour: boolean;
+  roleExercisePayload: Record<string, unknown>;
+}
+
+export interface RoleStepValidationResult {
+  stepKey: string;
+  valid: boolean;
+  feedbackCode: string;
+  progress: GuidedTourStatusView;
+}
+
+export type AdditionalTourFormat = 'TEXT' | 'VIDEO' | 'PRESENTATION';
+
+export interface CourseAdditionalTourView {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  format: AdditionalTourFormat;
+  contentBody: string | null;
+  mediaUrl: string | null;
+  orderIndex: number;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface UpsertCourseTourRequest {
+  title: string;
+  description: string;
+  format: AdditionalTourFormat;
+  contentBody: string | null;
+  mediaUrl: string | null;
+  orderIndex: number;
+}

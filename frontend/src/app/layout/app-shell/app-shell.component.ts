@@ -24,6 +24,7 @@ import {
 } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
 import { GamificationService } from '../../core/services/gamification.service';
+import { GuidedTourService } from '../../core/services/guided-tour.service';
 import { NotificationSseService } from '../../core/services/notification-sse.service';
 
 @Component({
@@ -35,6 +36,7 @@ import { NotificationSseService } from '../../core/services/notification-sse.ser
 export class AppShellComponent {
   private readonly authService = inject(AuthService);
   private readonly gamificationService = inject(GamificationService);
+  private readonly guidedTourService = inject(GuidedTourService);
   private readonly notificationSseService = inject(NotificationSseService);
   private readonly router = inject(Router);
 
@@ -101,6 +103,7 @@ export class AppShellComponent {
   logout(): void {
     this.authService.logout();
     this.gamificationService.clearActiveWallet();
+    this.guidedTourService.clear();
     this.notificationSseService.disconnect();
     void this.router.navigate(['/auth/login']);
   }

@@ -35,6 +35,8 @@ tags:
     description: Secciones y nodos lineales desbloqueados por XP
   - name: Challenges
     description: Banco reutilizable de desafios y entregas Judge0
+  - name: GuidedTours
+    description: Guided Tour obligatorio por rol, recompensa real y tours adicionales de curso
 
 paths:
   /health:
@@ -1101,6 +1103,256 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Recuperacion no requerida o sin desafio asignado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tours/mandatory/status:
+    get:
+      operationId: getMandatoryGuidedTourStatus
+      summary: Consultar estado del Guided Tour obligatorio (RF-TUR-01..04)
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Estado actual del recorrido guiado del usuario
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tours/mandatory/general/complete:
+    post:
+      operationId: completeGeneralGuidedTour
+      summary: Completar recorrido general obligatorio
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Recorrido general marcado como completado
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tours/mandatory/role/validate-step:
+    post:
+      operationId: validateRoleGuidedTourStep
+      summary: Validar paso interactivo por rol (Git / borrador desafio / gobernanza)
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Resultado de validacion del paso
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Paso invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tours/mandatory/role/complete:
+    post:
+      operationId: completeRoleGuidedTour
+      summary: Finalizar practica por rol y disparar recompensa real si aplica
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Estado actualizado del recorrido guiado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Faltan prerrequisitos del recorrido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tours/mandatory/redemption/complete:
+    post:
+      operationId: completeRedemptionGuidedTour
+      summary: Completar tour especial de canje de recompensa real
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Guided Tour completado totalmente
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Aun no corresponde tour de canje
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/tours:
+    get:
+      operationId: listCourseAdditionalTours
+      summary: Listar tours adicionales del curso (RF-TUR-05)
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Lista de tours adicionales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Sin acceso al curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createCourseAdditionalTour
+      summary: Crear tour adicional del curso (TEXT/VIDEO/PRESENTATION)
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Tour adicional creado
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Formato o URL invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/tours/{tourId}:
+    put:
+      operationId: updateCourseAdditionalTour
+      summary: Editar tour adicional del curso
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: tourId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Tour adicional actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Tour adicional no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCourseAdditionalTour
+      summary: Baja logica de tour adicional del curso
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: tourId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Tour adicional dado de baja logicamente
+        "404":
+          description: Tour adicional no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/tours/{tourId}/complete:
+    post:
+      operationId: completeCourseAdditionalTour
+      summary: Marcar tour adicional como completado
+      tags: [GuidedTours]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: tourId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Tour adicional completado
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Tour adicional no encontrado
           content:
             application/json:
               schema:

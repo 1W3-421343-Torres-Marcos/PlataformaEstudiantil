@@ -36,6 +36,11 @@
       "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
+    },
+    "academic": {
+      "GUIDED_TOUR_REQUIRED": "Debes completar el Guided Tour obligatorio antes de operar.",
+      "GUIDED_TOUR_PREREQUISITE_MISSING": "Faltan pasos previos obligatorios del recorrido.",
+      "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /."
     }
   },
   "nav": {
@@ -54,6 +59,7 @@
     "courseKpis": "KPIs y Plantillas",
     "aiCalibration": "Calibración y Apelaciones IA",
     "workspace": "Espacio de trabajo (IDE)",
+    "guidedTour": "Recorrido guiado",
     "desktopOnlyBadge": "Solo escritorio",
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión"
@@ -838,6 +844,89 @@
     },
     "errors": {
       "loadFailed": "No se pudieron cargar los KPIs de engagement."
+    }
+  },
+  "tour": {
+    "title": "Recorrido guiado obligatorio",
+    "subtitle": "Completa la inducción general y la práctica de tu rol antes de operar en CodePath.",
+    "loading": "Cargando estado del recorrido guiado...",
+    "completedBadge": "Completado",
+    "goDashboard": "Ir al panel principal",
+    "step1": {
+      "title": "1. Recorrido general de la plataforma",
+      "body": "En CodePath cada curso mantiene su propia economía aislada, el tutor IA nunca entrega soluciones completas y la evaluación usa rúbrica transparente.",
+      "cta": "Marcar recorrido general como visto"
+    },
+    "step2": {
+      "title": "2. Práctica guiada por rol",
+      "gitIntro": "Ejecuta los 4 comandos Git básicos sobre tu repositorio precargado de práctica.",
+      "validateCta": "Validar paso",
+      "finishCta": "Finalizar práctica de rol"
+    },
+    "gitPlaceholder": "Ej: git status",
+    "gitSteps": {
+      "GIT_STATUS": "1. git status",
+      "GIT_BRANCH": "2. crear rama",
+      "GIT_COMMIT": "3. add + commit",
+      "GIT_PUSH": "4. push origin"
+    },
+    "gitHints": {
+      "GIT_STATUS": "Paso 1: verifica el estado del repositorio con: git status",
+      "GIT_BRANCH": "Paso 2: crea una rama nueva con: git checkout -b feat/tour",
+      "GIT_COMMIT": "Paso 3: prepara y confirma tus cambios con: git add . && git commit -m 'init'",
+      "GIT_PUSH": "Paso 4: publica tu rama con: git push origin feat/tour"
+    },
+    "prof": {
+      "titlePlaceholder": "Título de desafío de prueba",
+      "difficultyLabel": "Dificultad",
+      "difficulty": {
+        "BASICO": "Básico",
+        "MEDIO": "Medio",
+        "AVANZADO": "Avanzado"
+      },
+      "maxRetriesLabel": "Reintentos permitidos (0 a PAR-13)",
+      "mandatoryLabel": "Desafío obligatorio"
+    },
+    "admin": {
+      "ackLabel": "Confirmo que comprendo la gobernanza de PAR-01..18 y la calibración bloqueante del evaluador IA."
+    },
+    "awaitingCourse": {
+      "title": "Únete a tu primer curso activo",
+      "body": "Ya completaste el recorrido de rol. Inscríbete con un código de invitación en un curso activo para recibir tu recompensa real y habilitar el tour de canje.",
+      "cta": "Ir a Cursos"
+    },
+    "step3": {
+      "title": "3. Tour especial de canje",
+      "body": "Tu recompensa real de bienvenida ya fue acreditada únicamente en el curso asignado (no se transfiere entre cursos). Puedes usar tus monedas en la tienda del curso.",
+      "coins": "Monedas",
+      "cta": "Entendido, comenzar a operar"
+    },
+    "feedback": {
+      "stepValidated": "Paso validado correctamente.",
+      "INVALID_GIT_COMMAND": "El comando Git no coincide con el paso actual.",
+      "INVALID_CHALLENGE_DRAFT": "Revisa título, dificultad y rango de reintentos (0..PAR-13).",
+      "GOVERNANCE_ACK_REQUIRED": "Debes confirmar la lectura de gobernanza."
+    },
+    "courseTours": {
+      "title": "Tours adicionales del curso",
+      "subtitle": "Material guiado complementario en formato texto, video o presentación.",
+      "back": "Volver a cursos",
+      "addTitle": "Agregar tour adicional",
+      "titlePlaceholder": "Título del tour",
+      "descPlaceholder": "Descripción breve",
+      "formatLabel": "Formato",
+      "formats": {
+        "TEXT": "Texto",
+        "VIDEO": "Video",
+        "PRESENTATION": "Presentación"
+      },
+      "contentPlaceholder": "Contenido paso a paso",
+      "urlPlaceholder": "https://... o /ruta-interna",
+      "saveCta": "Guardar tour",
+      "empty": "Todavía no hay tours adicionales publicados para este curso.",
+      "markDone": "Marcar completado",
+      "deleteLabel": "Dar de baja tour",
+      "openResource": "Abrir recurso"
     }
   }
 }
