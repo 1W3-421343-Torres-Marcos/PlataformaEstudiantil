@@ -232,7 +232,7 @@ class EvaluatorService:
         confidence = max(0.0, min(1.0, float(parsed.get("confidence", 0.85))))
         feedback = parsed.get("feedback") if isinstance(parsed.get("feedback"), dict) else {}
 
-        return await self._persist_and_publish(
+        serialized = await self._persist_and_publish(
             session,
             existing=existing,
             submission_id=submission_id,
@@ -253,6 +253,19 @@ class EvaluatorService:
             correlation_id=correlation_id,
             now=now,
         )
+        # Hook de muestreo automatico de auditoria humana PAR-10 (priorizando bordes P90).
+        from app.domain.services.audit_sampling_service import AuditSamplingService
+
+        saved_eval = (
+            await session.scalars(
+                select(AiEvaluation).where(AiEvaluation.submission_id == submission_id)
+            )
+        ).first()
+        if saved_eval is not None:
+            await AuditSamplingService(self).maybe_sample_evaluation(
+                session, redis_client, saved_eval
+            )
+        return serialized
 
     async def get_by_submission(
         self,

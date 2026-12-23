@@ -19,6 +19,8 @@ public class EngagementEventPublisher {
 
     public static final String ROUTING_SURVEY_COMPLETED = "survey.completed";
     public static final String ROUTING_SURVEY_ANON_INGEST = "survey.anon.ingest";
+    public static final String ROUTING_CHAT_MESSAGE_REPORTED = "chat.message.reported";
+    public static final String ROUTING_CHAT_SOCIAL_PURGED = "chat.social.purged";
     private static final String ANON_CORRELATION_ID = "ANON-BATCH";
 
     private final RabbitTemplate rabbitTemplate;
@@ -85,5 +87,43 @@ public class EngagementEventPublisher {
         EventEnvelope envelope = EventEnvelope.of(ROUTING_SURVEY_ANON_INGEST, ANON_CORRELATION_ID, payload);
         rabbitTemplate.convertAndSend(eventsExchange, ROUTING_SURVEY_ANON_INGEST, envelope);
         log.info("Respuesta anonima encolada para lote batchWindow={} kind={}", batchWindow, surveyKind);
+    }
+
+    public void publishChatMessageReported(
+            UUID courseId,
+            UUID channelId,
+            String messageId,
+            UUID reportId,
+            UUID reporterUserId
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_CHAT_MESSAGE_REPORTED, correlationId, Map.of(
+                "course_id", courseId.toString(),
+                "channel_id", channelId.toString(),
+                "message_id", messageId,
+                "report_id", reportId.toString(),
+                "reporter_user_id", reporterUserId.toString()
+        ));
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_CHAT_MESSAGE_REPORTED, envelope);
+        log.info("Evento chat.message.reported publicado eventId={} courseId={} messageId={}",
+                envelope.event_id(), courseId, messageId);
+    }
+
+    public void publishChatSocialPurged(
+            UUID courseId,
+            String triggerReason,
+            long purgedCount,
+            long retainedCount
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_CHAT_SOCIAL_PURGED, correlationId, Map.of(
+                "course_id", courseId.toString(),
+                "trigger_reason", triggerReason,
+                "purged_count", purgedCount,
+                "retained_count", retainedCount
+        ));
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_CHAT_SOCIAL_PURGED, envelope);
+        log.info("Evento chat.social.purged publicado eventId={} courseId={} purged={} retained={}",
+                envelope.event_id(), courseId, purgedCount, retainedCount);
     }
 }

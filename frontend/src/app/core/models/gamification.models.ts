@@ -119,3 +119,47 @@ export interface StudentFinalResultView {
   finalAcademicStatus: FinalAcademicStatus | null;
   confirmedAt: string | null;
 }
+
+export interface StudentBadgeView {
+  id: string;
+  courseId: string;
+  studentUserId: string;
+  code: string;
+  name: string;
+  description: string;
+  iconKey: string;
+  category: string;
+  featured: boolean;
+  awardedAt: string;
+}
+
+export interface StoreCatalogView {
+  courseId: string;
+  courseStatus: string;
+  lifeCostCoins: number;
+  shieldCostCoins: number;
+  availableCoins: number;
+  currentLives: number;
+  maxLives: number;
+  ownedShieldsCount: number;
+  equippedShieldsCount: number;
+}
+
+export interface EquipmentView {
+  id: string;
+  courseId: string;
+  equipmentType: 'LIFE_SHIELD' | string;
+  status: 'OWNED' | 'EQUIPPED' | 'CONSUMED' | string;
+  equippedAt: string | null;
+  consumedAt: string | null;
+  consumedChallengeId: string | null;
+  createdAt: string;
+}
+
+export interface PurchaseResultView {
+  itemType: string;
+  costCoins: number;
+  availableCoinsAfter: number;
+  currentLivesAfter: number;
+  equipment: EquipmentView | null;
+}

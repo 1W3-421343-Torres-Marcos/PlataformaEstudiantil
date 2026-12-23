@@ -89,13 +89,15 @@
         }
       </label>
       <textarea
+        #commentInput
         id="csat-comment"
         rows="3"
         name="commentText"
         [ngModel]="commentText()"
-        (ngModelChange)="commentText.set($event)"
+        (ngModelChange)="commentText.set($event); moderationBlocked.set(false)"
         [placeholder]="'surveys.commentPlaceholder' | translate"
-        class="w-full rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+        class="w-full rounded-lg border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+        [class]="moderationBlocked() ? 'border-semantic-warning' : 'border-border'"
       ></textarea>
     </div>
   </div>
@@ -106,10 +108,24 @@
     </div>
   }
 
-  @if (apiError(); as err) {
-    <div class="rounded-lg border border-semantic-error/40 bg-semantic-error/10 px-3 py-2 text-xs text-semantic-error">
-      {{ err.i18nKey | translate }}
+  @if (moderationBlocked()) {
+    <div
+      data-testid="survey-moderation-alert"
+      class="flex items-start gap-2.5 rounded-lg border border-semantic-warning/50 bg-semantic-warning/10 px-3 py-2.5 text-xs text-semantic-warning"
+    >
+      <lucide-icon [img]="AlertTriangleIcon" [size]="16" [strokeWidth]="1.75" class="mt-0.5 shrink-0" />
+      <div class="space-y-1">
+        <p class="font-semibold">{{ 'surveys.moderation.blockedTitle' | translate }}</p>
+        <p class="text-ink-primary">{{ 'surveys.moderation.blockedBody' | translate }}</p>
+        <p class="text-ink-secondary">{{ 'surveys.moderation.noAppealNotice' | translate }}</p>
+      </div>
     </div>
+  } @else {
+    @if (apiError(); as err) {
+      <div class="rounded-lg border border-semantic-error/40 bg-semantic-error/10 px-3 py-2 text-xs text-semantic-error">
+        {{ err.i18nKey | translate }}
+      </div>
+    }
   }
 
   <div class="flex flex-wrap items-center justify-between gap-3 pt-2">

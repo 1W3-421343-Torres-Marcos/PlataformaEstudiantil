@@ -14,13 +14,16 @@ import {
   CsvImportReport,
   EnrollmentView,
   InviteCodeView,
+  RoadmapBestPracticeView,
+  RoadmapLayoutUpdateRequest,
   RoadmapNodeView,
   RoadmapSectionView,
   RosterEntryRequest,
   RosterEntryView,
   StudentCourseEnrollmentView,
   SubmissionView,
-  SubmitRequest
+  SubmitRequest,
+  UpdateSectionRuleRequest
 } from '../models/academic.models';
 
 @Injectable({ providedIn: 'root' })
@@ -130,6 +133,33 @@ export class AcademicService {
     return this.http.post<RoadmapSectionView>(
       `${this.baseUrl}/courses/${courseId}/roadmap/sections`,
       payload
+    );
+  }
+
+  updateRoadmapSection(
+    courseId: string,
+    sectionId: string,
+    payload: UpdateSectionRuleRequest
+  ): Observable<RoadmapSectionView> {
+    return this.http.put<RoadmapSectionView>(
+      `${this.baseUrl}/courses/${courseId}/roadmap/sections/${sectionId}`,
+      payload
+    );
+  }
+
+  updateRoadmapLayout(
+    courseId: string,
+    payload: RoadmapLayoutUpdateRequest
+  ): Observable<CourseRoadmapView> {
+    return this.http.put<CourseRoadmapView>(
+      `${this.baseUrl}/courses/${courseId}/roadmap/layout`,
+      payload
+    );
+  }
+
+  getRoadmapBestPractices(courseId: string): Observable<RoadmapBestPracticeView[]> {
+    return this.http.get<RoadmapBestPracticeView[]>(
+      `${this.baseUrl}/courses/${courseId}/roadmap/best-practices`
     );
   }
 

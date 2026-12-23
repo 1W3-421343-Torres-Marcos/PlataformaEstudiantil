@@ -1,7 +1,7 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Lock, LucideAngularModule, Star } from 'lucide-angular';
+import { AlertTriangle, Lock, LucideAngularModule, Star } from 'lucide-angular';
 import { PendingSurveyView, SurveyCompletionView } from '../../../core/models/engagement.models';
 import { EngagementService } from '../../../core/services/engagement.service';
 import { ParsedApiError, parseApiError } from '../../../core/utils/api-error.util';
@@ -23,7 +23,10 @@ export class CsatSurveyModalComponent {
 
   readonly StarIcon = Star;
   readonly LockIcon = Lock;
+  readonly AlertTriangleIcon = AlertTriangle;
   readonly stars = [1, 2, 3, 4, 5];
+
+  readonly commentInput = viewChild<ElementRef<HTMLTextAreaElement>>('commentInput');
 
   readonly dim1Score = signal<number | null>(null);
   readonly dim2Score = signal<number | null>(null);
@@ -32,6 +35,7 @@ export class CsatSurveyModalComponent {
   readonly submitting = signal(false);
   readonly validationErrorKey = signal<string | null>(null);
   readonly apiError = signal<ParsedApiError | null>(null);
+  readonly moderationBlocked = signal(false);
 
   readonly requiresComment = computed(() => {
     const scores = [this.dim1Score(), this.dim2Score(), this.dim3Score()];
@@ -76,6 +80,7 @@ export class CsatSurveyModalComponent {
     this.submitting.set(true);
     this.validationErrorKey.set(null);
     this.apiError.set(null);
+    this.moderationBlocked.set(false);
 
     this.engagementService
       .submitSurvey(this.survey().surveyPeriodId, {
@@ -91,7 +96,12 @@ export class CsatSurveyModalComponent {
         },
         error: (err: unknown) => {
           this.submitting.set(false);
-          this.apiError.set(parseApiError(err, 'surveys.errors.submitFailed'));
+          const parsed = parseApiError(err, 'surveys.errors.submitFailed');
+          this.apiError.set(parsed);
+          if (parsed.code === 'SURVEY_COMMENT_MODERATION_BLOCKED') {
+            this.moderationBlocked.set(true);
+            queueMicrotask(() => this.commentInput()?.nativeElement.focus());
+          }
         }
       });
   }

@@ -29,6 +29,14 @@ public class DomainException extends RuntimeException {
         return new DomainException(HttpStatus.CONFLICT, errorCode, message);
     }
 
+    public static DomainException unprocessableEntity(String errorCode, String message) {
+        return new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, errorCode, message);
+    }
+
+    public static DomainException serviceUnavailable(String errorCode, String message) {
+        return new DomainException(HttpStatus.SERVICE_UNAVAILABLE, errorCode, message);
+    }
+
     public HttpStatus getStatus() {
         return status;
     }

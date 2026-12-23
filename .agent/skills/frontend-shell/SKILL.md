@@ -59,7 +59,7 @@ description: "Especificaciones de la SPA Angular, Monaco Editor, editor de roadm
 - [x] **F4.4** (`RF-NFR-05..07b`, `RF-ENC-01..13`, `RF-NOT-01..05`): Modal CSAT bloqueando nota final hasta responder/declinar, dashboard KPIs docente/admin y campana SSE operativa en móvil y escritorio.
 
 ### Fase F5
-- [ ] **F5.1**..**F5.6** (`RF-TUR-01..05`, `RF-CUR-04..07`, `RF-INT-01..03`, `RF-ENC-07`, `RF-IA-16..18`, `RF-CHT-01..14`): Guided Tour interactivo + canje, editor gráfico `@foblex/flow`, tienda directa/equipamiento, reescritura moderada en encuestas, bandeja auditoría 10% y chat WebSocket (sin adjuntos, operable en móvil).
+- [x] **F5.1**..**F5.6** (`RF-TUR-01..05`, `RF-CUR-04..07`, `RF-INT-01..03`, `RF-ENC-07`, `RF-IA-16..18`, `RF-CHT-01..14`): Guided Tour interactivo + canje, editor gráfico `@foblex/flow`, tienda directa/equipamiento, reescritura moderada en encuestas, bandeja auditoría 10% y chat WebSocket (sin adjuntos, operable en móvil).
 
 ### Fase F6
 - [ ] **F6.1**..**F6.4** (`RF-INT-04..06`, `RF-CHT-05`, `RF-DES-05`, `RF-CUR-03`, `RF-EXA-01`): Vista móvil de subastas, menciones `@agente` en chat, desafíos LLM personalizados, catálogo de roadmaps compartidos y Modo Examen con temporizador.

@@ -69,7 +69,7 @@ description: "Especificaciones de padrón, admisión, Guided Tour, cursos, roadm
 - [x] **F3.5** (`RF-IA-34`, `RF-NFR-04`): Rechazo de `activo → archivado` si existen scores diferidos pendientes en `ms-ai`.
 
 ### Fase F5 y F6
-- [ ] **F5.1** (`RF-TUR-01..05`): Guided Tour obligatorio general/por rol + recompensa real y tours de curso.
-- [ ] **F5.2** (`RF-CUR-04..07`): Editor gráfico con asistentes y reglas por insignia/desafío/fecha.
+- [x] **F5.1** (`RF-TUR-01..05`): Guided Tour obligatorio general/por rol + recompensa real y tours de curso.
+- [x] **F5.2** (`RF-CUR-04..07`): Editor gráfico con asistentes y reglas por insignia/desafío/fecha.
 - [ ] **F6.3** (`RF-DES-05`, `PAR-02`): Desafíos LLM sin vidas ni monedas operando en sandbox.
 - [ ] **F6.4** (`RF-CUR-03`, `RF-EXA-01`): Roadmaps compartidos moderados y Modo Examen validando ventana horaria.

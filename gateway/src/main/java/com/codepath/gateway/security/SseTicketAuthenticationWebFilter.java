@@ -23,8 +23,10 @@ public class SseTicketAuthenticationWebFilter implements WebFilter {
 
     private static final Logger log = LoggerFactory.getLogger(SseTicketAuthenticationWebFilter.class);
     public static final String SSE_STREAM_PATH = "/api/v1/engagement/notifications/stream";
+    public static final String WS_CHAT_PATH = "/ws/chat";
     public static final String TICKET_PARAM = "ticket";
     public static final String TICKET_KEY_PREFIX = "sse:ticket:";
+    public static final String WS_TICKET_KEY_PREFIX = "ws:ticket:";
 
     private final ReactiveStringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
@@ -36,7 +38,8 @@ public class SseTicketAuthenticationWebFilter implements WebFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        if (redisTemplate == null || !isEligibleSseRequest(exchange)) {
+        String keyPrefix = resolveTicketKeyPrefix(exchange);
+        if (redisTemplate == null || keyPrefix == null) {
             return chain.filter(exchange);
         }
 
@@ -45,7 +48,7 @@ public class SseTicketAuthenticationWebFilter implements WebFilter {
             return chain.filter(exchange);
         }
 
-        return redisTemplate.opsForValue().getAndDelete(TICKET_KEY_PREFIX + ticket.trim())
+        return redisTemplate.opsForValue().getAndDelete(keyPrefix + ticket.trim())
                 .flatMap(payload -> Mono.justOrEmpty(parseTicket(payload)))
                 .map(Optional::of)
                 .defaultIfEmpty(Optional.empty())
@@ -62,16 +65,22 @@ public class SseTicketAuthenticationWebFilter implements WebFilter {
                 });
     }
 
-    private boolean isEligibleSseRequest(ServerWebExchange exchange) {
+    private String resolveTicketKeyPrefix(ServerWebExchange exchange) {
         if (!HttpMethod.GET.equals(exchange.getRequest().getMethod())) {
-            return false;
-        }
-        String path = exchange.getRequest().getPath().pathWithinApplication().value();
-        if (!SSE_STREAM_PATH.equals(path)) {
-            return false;
+            return null;
         }
         String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        return authHeader == null || authHeader.isBlank();
+        if (authHeader != null && !authHeader.isBlank()) {
+            return null;
+        }
+        String path = exchange.getRequest().getPath().pathWithinApplication().value();
+        if (SSE_STREAM_PATH.equals(path)) {
+            return TICKET_KEY_PREFIX;
+        }
+        if (WS_CHAT_PATH.equals(path) || path.startsWith(WS_CHAT_PATH + "/")) {
+            return WS_TICKET_KEY_PREFIX;
+        }
+        return null;
     }
 
     private Optional<SseTicketAuthenticationToken> parseTicket(String jsonPayload) {

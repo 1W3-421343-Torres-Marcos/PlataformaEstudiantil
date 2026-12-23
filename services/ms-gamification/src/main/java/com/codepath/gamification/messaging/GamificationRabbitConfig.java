@@ -79,6 +79,11 @@ public class GamificationRabbitConfig {
     }
 
     @Bean
+    Binding bindGamificationGuidedTour(Queue gamificationEventsQueue, TopicExchange codepathEventsExchange) {
+        return BindingBuilder.bind(gamificationEventsQueue).to(codepathEventsExchange).with("guided_tour.#");
+    }
+
+    @Bean
     Binding bindGamificationDlq(Queue gamificationEventsDlq, TopicExchange codepathDlxExchange) {
         return BindingBuilder.bind(gamificationEventsDlq).to(codepathDlxExchange).with(QUEUE_GAMIFICATION_DLQ);
     }

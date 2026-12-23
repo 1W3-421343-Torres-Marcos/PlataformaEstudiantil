@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { desktopOnlyGuard } from './core/guards/desktop-only.guard';
+import { guidedTourGuard } from './core/guards/guided-tour.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { surveyGateGuard } from './core/guards/survey-gate.guard';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
@@ -33,20 +34,34 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent)
       },
       {
-        path: 'courses',
+        path: 'onboarding/tour',
         canActivate: [authGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/onboarding/guided-tour.component').then(
+            (m) => m.GuidedTourComponent
+          )
+      },
+      {
+        path: 'courses',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/courses/courses.component').then((m) => m.CoursesComponent)
       },
       {
+        path: 'courses/:courseId/tours',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/tours/course-tours.component').then((m) => m.CourseToursComponent)
+      },
+      {
         path: 'courses/:courseId/roster',
-        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
         loadComponent: () =>
           import('./features/roster/roster.component').then((m) => m.RosterComponent)
       },
       {
         path: 'courses/:courseId/roadmap',
-        canActivate: [authGuard, desktopOnlyGuard],
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/roadmap/roadmap.component').then((m) => m.RoadmapComponent)
       },
@@ -64,28 +79,42 @@ export const routes: Routes = [
       },
       {
         path: 'courses/:courseId/wallet',
-        canActivate: [authGuard],
+        canActivate: [authGuard, guidedTourGuard],
         loadComponent: () =>
           import('./features/wallet/wallet.component').then((m) => m.WalletComponent)
       },
       {
+        path: 'courses/:courseId/store',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/store/store.component').then((m) => m.StoreComponent)
+      },
+      {
         path: 'courses/:courseId/recovery',
-        canActivate: [authGuard, desktopOnlyGuard],
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/recovery/recovery.component').then((m) => m.RecoveryComponent)
       },
       {
         path: 'courses/:courseId/closure',
-        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
         loadComponent: () =>
           import('./features/closure/closure.component').then((m) => m.ClosureComponent)
       },
       {
         path: 'courses/:courseId/ai-calibration',
-        canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
         loadComponent: () =>
           import('./features/ai-calibration/course-ai-calibration.component').then(
             (m) => m.CourseAiCalibrationComponent
+          )
+      },
+      {
+        path: 'courses/:courseId/ai-audit',
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/ai-audit/course-ai-audit.component').then(
+            (m) => m.CourseAiAuditComponent
           )
       },
       {
@@ -118,7 +147,7 @@ export const routes: Routes = [
       },
       {
         path: 'courses/:courseId/survey',
-        canActivate: [authGuard],
+        canActivate: [authGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/surveys/course-survey-gate.component').then(
             (m) => m.CourseSurveyGateComponent
@@ -141,8 +170,20 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'chat',
+        canActivate: [authGuard, guidedTourGuard],
+        loadComponent: () =>
+          import('./features/chat/chat.component').then((m) => m.ChatComponent)
+      },
+      {
+        path: 'courses/:courseId/chat',
+        canActivate: [authGuard, guidedTourGuard],
+        loadComponent: () =>
+          import('./features/chat/chat.component').then((m) => m.ChatComponent)
+      },
+      {
         path: 'workspace',
-        canActivate: [authGuard, desktopOnlyGuard],
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/workspace/workspace.component').then((m) => m.WorkspaceComponent)
       },

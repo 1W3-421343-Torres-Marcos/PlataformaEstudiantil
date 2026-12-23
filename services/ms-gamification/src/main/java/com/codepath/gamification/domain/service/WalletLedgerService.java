@@ -12,6 +12,7 @@ import com.codepath.gamification.domain.repository.CourseMandatoryChallengeRepos
 import com.codepath.gamification.domain.repository.CourseStudentWalletRepository;
 import com.codepath.gamification.domain.repository.ProcessedEventRepository;
 import com.codepath.gamification.domain.repository.StudentCompletedChallengeRepository;
+import com.codepath.gamification.domain.repository.StudentCourseEquipmentRepository;
 import com.codepath.gamification.domain.repository.SubmissionAiAdjustmentRepository;
 import com.codepath.gamification.domain.repository.WalletLedgerRepository;
 import com.codepath.gamification.domain.service.LevelCalculatorService.LevelProgress;
@@ -52,7 +53,9 @@ public class WalletLedgerService {
     private final CourseStudentWalletRepository walletRepository;
     private final WalletLedgerRepository ledgerRepository;
     private final StudentCompletedChallengeRepository completedChallengeRepository;
+    private final StudentCourseEquipmentRepository equipmentRepository;
     private final SubmissionAiAdjustmentRepository submissionAiAdjustmentRepository;
+    private final BadgeService badgeService;
     private final ParameterCacheReader parameterCacheReader;
     private final LevelCalculatorService levelCalculatorService;
     private final RankingService rankingService;
@@ -67,7 +70,9 @@ public class WalletLedgerService {
             CourseStudentWalletRepository walletRepository,
             WalletLedgerRepository ledgerRepository,
             StudentCompletedChallengeRepository completedChallengeRepository,
+            StudentCourseEquipmentRepository equipmentRepository,
             SubmissionAiAdjustmentRepository submissionAiAdjustmentRepository,
+            BadgeService badgeService,
             ParameterCacheReader parameterCacheReader,
             LevelCalculatorService levelCalculatorService,
             RankingService rankingService,
@@ -81,7 +86,9 @@ public class WalletLedgerService {
         this.walletRepository = walletRepository;
         this.ledgerRepository = ledgerRepository;
         this.completedChallengeRepository = completedChallengeRepository;
+        this.equipmentRepository = equipmentRepository;
         this.submissionAiAdjustmentRepository = submissionAiAdjustmentRepository;
+        this.badgeService = badgeService;
         this.parameterCacheReader = parameterCacheReader;
         this.levelCalculatorService = levelCalculatorService;
         this.rankingService = rankingService;
@@ -122,6 +129,7 @@ public class WalletLedgerService {
             case "ai.evaluation.completed" -> handleAiEvaluationCompleted(envelope.event_id(), payload, now);
             case "ai.appeal.overridden" -> handleAiAppealOverridden(envelope.event_id(), payload, now);
             case "survey.completed" -> handleSurveyCompleted(payload, now);
+            case "guided_tour.completed" -> handleGuidedTourCompleted(envelope.event_id(), payload, now);
             default -> log.debug("Evento ignorado por WalletLedgerService type={}", envelope.event_type());
         }
         return true;
@@ -383,6 +391,13 @@ public class WalletLedgerService {
                 savedWallet.getAvailableCoins(),
                 savedWallet.getWalletVersion()
         );
+        badgeService.awardBadgeIdempotent(courseId, studentUserId, "FIRST_BLOOD_SOLVER", null, now);
+        if (savedWallet.getCompletedChallengesCount() >= 5) {
+            badgeService.awardBadgeIdempotent(courseId, studentUserId, "STREAK_5_CHALLENGES", null, now);
+        }
+        if (savedWallet.getCompletedChallengesCount() >= 3 && savedWallet.getHistoricalLivesLost() == 0) {
+            badgeService.awardBadgeIdempotent(courseId, studentUserId, "ZERO_LOSS_STREAK", null, now);
+        }
         rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
@@ -604,6 +619,33 @@ public class WalletLedgerService {
         }
         ensureCourseConfigExists(courseId, now);
         CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        var equippedShields = equipmentRepository.findEquippedShieldsForUpdate(courseId, studentUserId);
+        if (!equippedShields.isEmpty()) {
+            var shield = equippedShields.get(0);
+            shield.consume(challengeId, eventId, now);
+            equipmentRepository.save(shield);
+
+            ObjectNode meta = objectMapper.createObjectNode();
+            meta.put("equipmentId", shield.getId().toString());
+            if (challengeId != null) {
+                meta.put("challengeId", challengeId.toString());
+            }
+            meta.put("lifeSaved", true);
+            meta.put("currentLivesAfter", wallet.getCurrentLives());
+            meta.put("historicalLivesLost", wallet.getHistoricalLivesLost());
+            ledgerRepository.save(WalletLedgerEntity.append(
+                    courseId, studentUserId, eventId, "SHIELD_CONSUMED_LIFE_SAVED",
+                    0, 0, 0, wallet.getTotalXp(), wallet.getAvailableCoins(), shield.getId(), meta, now
+            ));
+            eventPublisher.publishShieldConsumed(courseId, studentUserId, shield.getId(), challengeId);
+            eventPublisher.publishWalletLivesUpdated(
+                    courseId, studentUserId, wallet.getCurrentLives(), wallet.getMaxLives(),
+                    wallet.getHistoricalLivesLost(), wallet.isRecoveryRequired(), wallet.getWalletVersion()
+            );
+            log.info("Escudo LIFE_SHIELD consumido salvando vida courseId={} userId={} shieldId={}",
+                    courseId, studentUserId, shield.getId());
+            return;
+        }
         if (!wallet.deductLife(now)) {
             log.info("No se desconto vida porque currentLives ya es 0 courseId={} userId={}", courseId, studentUserId);
             return;
@@ -646,6 +688,55 @@ public class WalletLedgerService {
             walletRepository.save(wallet);
             log.info("Survey gate desbloqueado para courseId={} userId={}", courseId, studentUserId);
         }
+    }
+
+    private void handleGuidedTourCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        if (courseId == null || studentUserId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        if (ledgerRepository.existsByCourseIdAndStudentUserIdAndEntryType(courseId, studentUserId, "GUIDED_TOUR_REWARD")) {
+            log.info("Recompensa Guided Tour ya acreditada previamente courseId={} userId={}", courseId, studentUserId);
+            return;
+        }
+        int xpDelta = Math.max(0, readInt(payload.get("reward_xp"), 50));
+        int coinsDelta = Math.max(0, readInt(payload.get("reward_coins"), 300));
+        String badgeCode = payload.get("badge_code") != null ? String.valueOf(payload.get("badge_code")) : "ONBOARDING_PIONEER";
+
+        wallet.creditGuidedTourReward(xpDelta, coinsDelta, now);
+        CourseStudentWalletEntity savedWallet = walletRepository.save(wallet);
+
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("badgeCode", badgeCode);
+        metadata.put("source", "GUIDED_TOUR");
+
+        ledgerRepository.save(WalletLedgerEntity.append(
+                courseId,
+                studentUserId,
+                eventId,
+                "GUIDED_TOUR_REWARD",
+                xpDelta,
+                coinsDelta,
+                0,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                courseId,
+                metadata,
+                now
+        ));
+
+        eventPublisher.publishWalletXpUpdated(
+                courseId,
+                studentUserId,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                savedWallet.getWalletVersion()
+        );
+        badgeService.awardBadgeIdempotent(courseId, studentUserId, badgeCode, null, now);
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
     private void recordLifeChangeAndPublish(

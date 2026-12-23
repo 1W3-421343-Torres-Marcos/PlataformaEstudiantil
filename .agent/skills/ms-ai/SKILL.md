@@ -70,8 +70,8 @@ description: "Especificaciones del microservicio Python de IA multi-LLM, tutor a
 - [x] **F3.5** (`RF-IA-18`, `RF-IA-27`, `RF-IA-34`, `RF-NFR-04`): Resiliencia ante caída Tutor/Evaluador con DLQ RabbitMQ bloqueando archivo y flujo completo de apelación + override auditado.
 
 ### Fase F5 y F6
-- [ ] **F5.4** (`RF-ENC-07`, `RF-CHT-09..12`): Endpoint Moderador detectando severidad y categorías (incluido `base64`) sin filtrar detalles internos.
-- [ ] **F5.5** (`RF-IA-16..18`, `PAR-10`): Muestreo automático del 10% priorizando bordes P90.
+- [x] **F5.4** (`RF-ENC-07`, `RF-CHT-09..12`): Endpoint Moderador detectando severidad y categorías (incluido `base64`) sin filtrar detalles internos.
+- [x] **F5.5** (`RF-IA-16..18`, `PAR-10`): Muestreo automático del 10% priorizando bordes P90.
 - [ ] **F6.2** (`RF-IA-08`, `RF-CHT-05`): Pipeline RAG con `pgvector` y respuestas `@agente` fundamentadas.
 - [ ] **F6.3** (`RF-DES-05`, `PAR-02`): Generador de desafíos personalizados respetando `PAR-02`.
 - [ ] **F6.5** (`RF-IA-32`, `RF-IA-33`, `PAR-15`): Detección periódica de drift y señalización de cohortes multi-modelo.

@@ -28,6 +28,10 @@ tags:
     description: Niveles cosmeticos y ranking por curso P90/P10 con enmascaramiento
   - name: Closure
     description: Cierre academico manual exportable y verificacion interna de archivo
+  - name: Badges
+    description: Insignias cosmeticas destacables por curso (RF-REC-05)
+  - name: Store
+    description: Compra directa y equipamiento consumible aislado por curso (RF-INT-01..03)
 
 paths:
   /health:
@@ -421,6 +425,272 @@ paths:
                     type: boolean
         "401":
           description: Secreto interno ausente o invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /internal/courses/{courseId}/p90-border-students:
+    get:
+      operationId: getInternalP90BorderStudents
+      summary: Hook interno de bordes P90 para muestreo de auditoria humana en ms-ai (PAR-10)
+      description: Protegido exclusivamente por X-Gateway-Secret (bloqueado externamente con 403 en Gateway).
+      tags: [Ranking]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: IDs de alumnos en el borde P90 del curso
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courseId, totalStudents, cutSize, borderStudentIds]
+                properties:
+                  courseId:
+                    type: string
+                    format: uuid
+                  totalStudents:
+                    type: integer
+                  cutSize:
+                    type: integer
+                  borderStudentIds:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+        "401":
+          description: Secreto interno ausente o invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/badges:
+    get:
+      operationId: listCourseBadges
+      summary: Listar insignias cosmeticas del alumno en el curso
+      tags: [Badges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de insignias obtenidas en el curso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Acceso denegado a insignias ajenas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/badges/award:
+    post:
+      operationId: awardCourseBadge
+      summary: Otorgar insignia cosmetica manualmente (PROFESOR titular / ADMIN)
+      tags: [Badges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Insignia otorgada
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Solo PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/badges/{badgeCode}/featured:
+    put:
+      operationId: setFeaturedCourseBadge
+      summary: Destacar u ocultar insignia en perfil del curso (maximo 3)
+      tags: [Badges]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: badgeCode
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Estado destacado actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Limite maximo de 3 insignias destacadas alcanzado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/store:
+    get:
+      operationId: getCourseStoreCatalog
+      summary: Consultar tienda directa del curso (PAR-06, PAR-07, PAR-12)
+      tags: [Store]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Catalogo y saldos del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: Curso o billetera no encontrados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/store/purchase:
+    post:
+      operationId: purchaseCourseStoreItem
+      summary: Compra directa atomica de vida extra o escudo protector en el curso
+      tags: [Store]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Compra realizada
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Monedas insuficientes, tope de vidas PAR-12 o curso no activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/equipment:
+    get:
+      operationId: listCourseEquipment
+      summary: Listar equipamiento consumible del alumno en el curso
+      tags: [Store]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lista de equipamiento
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/equipment/{equipmentId}/equip:
+    post:
+      operationId: equipCourseItem
+      summary: Equipar escudo protector en el curso
+      tags: [Store]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: equipmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Escudo equipado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Item ya consumido o curso no activo
           content:
             application/json:
               schema:

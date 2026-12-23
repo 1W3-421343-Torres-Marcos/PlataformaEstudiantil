@@ -16,6 +16,7 @@ DEMO_NS = uuid.UUID("77777777-7777-4777-8777-777777777777")
 ADMIN_ID = uuid.uuid5(DEMO_NS, "user:admin.demo")
 PROF1_ID = uuid.uuid5(DEMO_NS, "user:prof.demo1")
 PROF2_ID = uuid.uuid5(DEMO_NS, "user:prof.demo2")
+TOUR_PENDING_STUDENT_ID = uuid.uuid5(DEMO_NS, "user:demo.tour001")
 
 COURSE_ACTIVE_ID = uuid.UUID("11111111-1111-4111-8111-111111111101")
 COURSE_DRAFT_ID = uuid.UUID("11111111-1111-4111-8111-111111111102")
@@ -64,10 +65,10 @@ def db_connect(name_env: str, user_env: str, pass_env: str, default_db: str, def
 def wait_for_migrations() -> None:
     targets = [
         ("db_iam", "IAM_DB_NAME", "IAM_DB_USER", "IAM_DB_PASSWORD", "iam_user", "flyway", 3),
-        ("db_academic", "ACADEMIC_DB_NAME", "ACADEMIC_DB_USER", "ACADEMIC_DB_PASSWORD", "academic_user", "flyway", 6),
-        ("db_gamification", "GAMIFICATION_DB_NAME", "GAMIFICATION_DB_USER", "GAMIFICATION_DB_PASSWORD", "gamification_user", "flyway", 4),
-        ("db_ai", "AI_DB_NAME", "AI_DB_USER", "AI_DB_PASSWORD", "ai_user", "alembic", "005_appeals"),
-        ("db_engagement", "ENGAGEMENT_DB_NAME", "ENGAGEMENT_DB_USER", "ENGAGEMENT_DB_PASSWORD", "engagement_user", "flyway", 2),
+        ("db_academic", "ACADEMIC_DB_NAME", "ACADEMIC_DB_USER", "ACADEMIC_DB_PASSWORD", "academic_user", "flyway", 8),
+        ("db_gamification", "GAMIFICATION_DB_NAME", "GAMIFICATION_DB_USER", "GAMIFICATION_DB_PASSWORD", "gamification_user", "flyway", 5),
+        ("db_ai", "AI_DB_NAME", "AI_DB_USER", "AI_DB_PASSWORD", "ai_user", "alembic", "007_human_audit_sampling"),
+        ("db_engagement", "ENGAGEMENT_DB_NAME", "ENGAGEMENT_DB_USER", "ENGAGEMENT_DB_PASSWORD", "engagement_user", "flyway", 3),
         ("db_surveys_anon", "SURVEYS_ANON_DB_NAME", "SURVEYS_ANON_DB_USER", "SURVEYS_ANON_DB_PASSWORD", "surveys_anon_user", "flyway", 1),
     ]
 
@@ -161,6 +162,8 @@ def seed_iam(students: list[tuple[uuid.UUID, str, str, str, str]], key_b64: str)
             ] + [
                 (uid, uname, email, "ALUMNO", fname, "Demo", leg)
                 for (uid, uname, leg, email, fname) in students
+            ] + [
+                (TOUR_PENDING_STUDENT_ID, "demo.tour001", "demo.tour001@codepath.edu.ar", "ALUMNO", "Tour", "Pendiente", "DEMO-TOUR-001"),
             ]
 
             for uid, uname, email, role, fname, lname, leg in all_users:
@@ -323,6 +326,57 @@ def seed_academic(students: list[tuple[uuid.UUID, str, str, str, str]]) -> None:
                     """,
                     (COURSE_ACTIVE_ID, uid, xp_val, now),
                 )
+
+            # Marcar usuarios demo existentes como COMPLETED en Guided Tour (F5.1)
+            completed_tour_users = [
+                (ADMIN_ID, "ADMIN"),
+                (PROF1_ID, "PROFESOR"),
+                (PROF2_ID, "PROFESOR"),
+            ] + [(uid, "ALUMNO") for (uid, _u, _l, _e, _f) in students]
+            for t_uid, t_role in completed_tour_users:
+                cur.execute(
+                    """
+                    INSERT INTO user_guided_tour_progress (
+                        user_id, user_role, status, general_completed_at, role_tour_completed_at,
+                        role_exercise_payload_json, redemption_tour_completed_at, created_at, updated_at
+                    )
+                    VALUES (%s, %s, 'COMPLETED', %s, %s, '{"completedSteps":[]}'::jsonb, %s, %s, %s)
+                    ON CONFLICT (user_id) DO NOTHING
+                    """,
+                    (t_uid, t_role, now, now, now, now, now),
+                )
+
+            # Alumno demo sin tour completado para probar bloqueo 403 GUIDED_TOUR_REQUIRED
+            cur.execute(
+                """
+                INSERT INTO course_roster_entries (
+                    id, course_id, legajo, email, active, created_by, created_at, updated_at
+                )
+                VALUES (%s, %s, 'DEMO-TOUR-001', 'demo.tour001@codepath.edu.ar', TRUE, %s, %s, %s)
+                ON CONFLICT DO NOTHING
+                """,
+                (uuid.uuid5(DEMO_NS, f"roster:{TOUR_PENDING_STUDENT_ID}"), COURSE_ACTIVE_ID, PROF1_ID, now, now),
+            )
+            cur.execute(
+                """
+                INSERT INTO course_enrollments (
+                    id, course_id, student_user_id, legajo, email, status, created_at, updated_at
+                )
+                VALUES (%s, %s, %s, 'DEMO-TOUR-001', 'demo.tour001@codepath.edu.ar', 'VALIDATED', %s, %s)
+                ON CONFLICT (course_id, student_user_id) DO NOTHING
+                """,
+                (uuid.uuid5(DEMO_NS, f"enroll:{TOUR_PENDING_STUDENT_ID}"), COURSE_ACTIVE_ID, TOUR_PENDING_STUDENT_ID, now, now),
+            )
+            cur.execute(
+                """
+                INSERT INTO student_course_xp_cache (
+                    course_id, student_user_id, total_xp, updated_at, wallet_version, current_lives, recovery_required
+                )
+                VALUES (%s, %s, 0, %s, 1, 3, FALSE)
+                ON CONFLICT (course_id, student_user_id) DO NOTHING
+                """,
+                (COURSE_ACTIVE_ID, TOUR_PENDING_STUDENT_ID, now),
+            )
         conn.commit()
     print(f"[demo-seeder] db_academic OK: AED-DEMO (ACTIVE) + SO-DEMO-DRAFT (DRAFT) + {len(students)} inscriptos.")
 
@@ -411,6 +465,26 @@ def seed_gamification(students: list[tuple[uuid.UUID, str, str, str, str]]) -> N
                         now,
                     ),
                 )
+
+            # Billetera inicial para demo.tour001 (sin tour completado)
+            cur.execute(
+                """
+                INSERT INTO course_student_wallets (
+                    id, course_id, student_user_id, legajo, email,
+                    total_xp, available_coins, blocked_coins,
+                    current_lives, max_lives, historical_lives_lost,
+                    completed_challenges_count, badges_count, recovery_required,
+                    wallet_version, created_at, updated_at, last_ranking_zone, survey_gate_satisfied
+                )
+                VALUES (
+                    %s, %s, %s, 'DEMO-TOUR-001', 'demo.tour001@codepath.edu.ar',
+                    0, 0, 0, 3, 3, 0, 0, 0, FALSE,
+                    1, %s, %s, 'NEUTRAL', FALSE
+                )
+                ON CONFLICT (course_id, student_user_id) DO NOTHING
+                """,
+                (uuid.uuid5(DEMO_NS, f"wallet:{TOUR_PENDING_STUDENT_ID}"), COURSE_ACTIVE_ID, TOUR_PENDING_STUDENT_ID, now, now),
+            )
         conn.commit()
     print(f"[demo-seeder] db_gamification OK: {len(students)} billeteras + Ledger demo listos.")
 

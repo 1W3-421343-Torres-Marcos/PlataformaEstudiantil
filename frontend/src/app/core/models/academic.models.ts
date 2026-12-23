@@ -99,12 +99,29 @@ export interface ExceptionRequest {
   reason: string;
 }
 
+export type UnlockRuleType = 'XP_THRESHOLD' | 'BADGE' | 'CHALLENGE' | 'DATE' | 'COMPOSITE_ALL';
+
+export interface RoadmapEdgeView {
+  id: string;
+  sourceSectionId: string;
+  targetSectionId: string;
+}
+
+export interface RoadmapBestPracticeView {
+  code: string;
+  severity: 'INFO' | 'WARNING';
+  sectionId: string | null;
+  params: Record<string, unknown>;
+}
+
 export interface RoadmapNodeView {
   id: string;
   challengeId: string | null;
   title: string;
   orderIndex: number;
   mandatory: boolean;
+  posX?: number;
+  posY?: number;
 }
 
 export interface RoadmapSectionView {
@@ -116,6 +133,14 @@ export interface RoadmapSectionView {
   unlocked: boolean;
   status: 'AVAILABLE' | 'LOCKED' | string;
   nodes: RoadmapNodeView[];
+  posX?: number;
+  posY?: number;
+  unlockRuleType?: UnlockRuleType;
+  unlockBadgeCode?: string | null;
+  unlockChallengeId?: string | null;
+  unlockDate?: string | null;
+  unlockRules?: unknown[];
+  missingConditions?: string[];
 }
 
 export interface CourseRoadmapView {
@@ -125,6 +150,23 @@ export interface CourseRoadmapView {
   readOnly: boolean;
   studentXp: number;
   sections: RoadmapSectionView[];
+  edges?: RoadmapEdgeView[];
+}
+
+export interface UpdateSectionRuleRequest {
+  title: string;
+  description?: string | null;
+  unlockXpThreshold: number;
+  unlockRuleType: UnlockRuleType;
+  unlockBadgeCode?: string | null;
+  unlockChallengeId?: string | null;
+  unlockDate?: string | null;
+  unlockRules?: unknown[];
+}
+
+export interface RoadmapLayoutUpdateRequest {
+  sectionPositions: { sectionId: string; posX: number; posY: number }[];
+  edges: { sourceSectionId: string; targetSectionId: string }[];
 }
 
 export interface CreateSectionRequest {
@@ -220,4 +262,58 @@ export interface SubmitRequest {
   sourceCode: string | null;
   languageId: number | null;
   theoreticalAnswer: unknown;
+}
+
+export type GuidedTourStatus =
+  | 'NOT_STARTED'
+  | 'GENERAL_DONE'
+  | 'ROLE_DONE_AWAITING_REWARD_COURSE'
+  | 'AWAITING_REDEMPTION_TOUR'
+  | 'COMPLETED';
+
+export interface GuidedTourStatusView {
+  userId: string;
+  userRole: string;
+  status: GuidedTourStatus;
+  generalCompleted: boolean;
+  roleTourCompleted: boolean;
+  requiredSteps: string[];
+  completedSteps: string[];
+  rewardCourseId: string | null;
+  rewardGranted: boolean;
+  redemptionTourCompleted: boolean;
+  canOperate: boolean;
+  requiresRedemptionTour: boolean;
+  roleExercisePayload: Record<string, unknown>;
+}
+
+export interface RoleStepValidationResult {
+  stepKey: string;
+  valid: boolean;
+  feedbackCode: string;
+  progress: GuidedTourStatusView;
+}
+
+export type AdditionalTourFormat = 'TEXT' | 'VIDEO' | 'PRESENTATION';
+
+export interface CourseAdditionalTourView {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  format: AdditionalTourFormat;
+  contentBody: string | null;
+  mediaUrl: string | null;
+  orderIndex: number;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface UpsertCourseTourRequest {
+  title: string;
+  description: string;
+  format: AdditionalTourFormat;
+  contentBody: string | null;
+  mediaUrl: string | null;
+  orderIndex: number;
 }

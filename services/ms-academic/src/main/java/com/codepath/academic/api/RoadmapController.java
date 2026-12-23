@@ -1,9 +1,16 @@
 package com.codepath.academic.api;
 
+import com.codepath.academic.domain.service.RoadmapBestPracticesService;
+import com.codepath.academic.domain.service.RoadmapBestPracticesService.BestPracticeRecommendation;
 import com.codepath.academic.domain.service.RoadmapService;
 import com.codepath.academic.domain.service.RoadmapService.CourseRoadmapView;
+import com.codepath.academic.domain.service.RoadmapService.LayoutUpdateCommand;
 import com.codepath.academic.domain.service.RoadmapService.RoadmapNodeView;
 import com.codepath.academic.domain.service.RoadmapService.RoadmapSectionView;
+import com.codepath.academic.domain.service.RoadmapService.UnlockRuleInput;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Instant;
+import java.util.List;
 import com.codepath.academic.security.AuthenticatedUser;
 import com.codepath.academic.security.GatewayAuthFilter;
 import jakarta.validation.Valid;
@@ -30,9 +37,11 @@ import java.util.UUID;
 public class RoadmapController {
 
     private final RoadmapService roadmapService;
+    private final RoadmapBestPracticesService bestPracticesService;
 
-    public RoadmapController(RoadmapService roadmapService) {
+    public RoadmapController(RoadmapService roadmapService, RoadmapBestPracticesService bestPracticesService) {
         this.roadmapService = roadmapService;
+        this.bestPracticesService = bestPracticesService;
     }
 
     @GetMapping
@@ -59,6 +68,23 @@ public class RoadmapController {
         ));
     }
 
+    @PutMapping("/layout")
+    public CourseRoadmapView updateLayout(
+            @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
+            @PathVariable UUID courseId,
+            @RequestBody LayoutUpdateCommand request
+    ) {
+        return roadmapService.updateLayout(courseId, request, actor);
+    }
+
+    @GetMapping("/best-practices")
+    public List<BestPracticeRecommendation> getBestPractices(
+            @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
+            @PathVariable UUID courseId
+    ) {
+        return bestPracticesService.analyze(courseId, actor);
+    }
+
     @PutMapping("/sections/{sectionId}")
     public RoadmapSectionView updateSection(
             @RequestAttribute(GatewayAuthFilter.ATTR_AUTHENTICATED_USER) AuthenticatedUser actor,
@@ -66,12 +92,21 @@ public class RoadmapController {
             @PathVariable UUID sectionId,
             @Valid @RequestBody UpdateSectionRequest request
     ) {
+        UnlockRuleInput rule = request.unlockRuleType() != null
+                ? new UnlockRuleInput(
+                        request.unlockRuleType(),
+                        request.unlockBadgeCode(),
+                        request.unlockChallengeId(),
+                        request.unlockDate(),
+                        request.unlockRules())
+                : null;
         return roadmapService.updateSection(
                 courseId,
                 sectionId,
                 request.title(),
                 request.description(),
                 request.unlockXpThreshold(),
+                rule,
                 actor
         );
     }
@@ -127,7 +162,12 @@ public class RoadmapController {
     public record UpdateSectionRequest(
             @NotBlank @Size(max = 200) String title,
             String description,
-            @Min(0) int unlockXpThreshold
+            @Min(0) int unlockXpThreshold,
+            String unlockRuleType,
+            String unlockBadgeCode,
+            UUID unlockChallengeId,
+            Instant unlockDate,
+            JsonNode unlockRules
     ) {
     }
 

@@ -703,6 +703,146 @@ channels:
       message:
         $ref: "#/components/messages/SurveyAnonIngestMessage"
 
+  guided_tour.completed:
+    description: Publicado por ms-academic al completar el Guided Tour de rol en un curso activo.
+    x-rf-ids: [RF-TUR-01..04, RF-REC-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishGuidedTourCompleted
+      summary: Emitido por ms-academic para acreditar recompensa real aislada en curso
+      description: Transporta course_id, user_id, reward_xp, reward_coins y badge_code para acreditacion idempotente en ms-gamification.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/GuidedTourCompletedMessage"
+
+  badge.awarded:
+    description: Publicado por ms-gamification al otorgar una insignia cosmética dentro de un curso.
+    x-rf-ids: [RF-REC-05, RF-CUR-04..07]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishBadgeAwarded
+      summary: Emitido por ms-gamification al otorgar insignia de curso
+      description: Transporta course_id, user_id, badge_code y badge_name para desbloqueos de roadmap en ms-academic.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/BadgeAwardedMessage"
+
+  equipment.shield.consumed:
+    description: Publicado por ms-gamification cuando un escudo LIFE_SHIELD equipado evita la perdida de una vida.
+    x-rf-ids: [RF-REC-05, RF-INT-01..03]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishShieldConsumed
+      summary: Emitido por ms-gamification al consumir un escudo protector
+      description: Transporta course_id, user_id, equipment_id y challenge_id cuando el escudo preserva las vidas del alumno.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/ShieldConsumedMessage"
+
+  ranking.p90_border.updated:
+    description: Publicado por ms-gamification cuando cambian las posiciones o bordes P90 de un curso para priorizar auditoria humana (PAR-10).
+    x-rf-ids: [RF-IA-16..18, PAR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRankingP90BorderUpdated
+      summary: Emitido por ms-gamification al recalcular bordes P90 de un curso
+      description: Sincroniza los student_user_id cercanos al corte P90 hacia ms-ai para el muestreo PAR-10.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/RankingP90BorderUpdatedMessage"
+
+  ai.audit.reviewed:
+    description: Publicado por ms-ai al confirmar o aplicar override humano sobre una muestra de auditoria PAR-10.
+    x-rf-ids: [RF-IA-16..18, PAR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiAuditReviewed
+      summary: Emitido por ms-ai al resolver una muestra de auditoria humana
+      description: Registra trazabilidad de auditoria sobre evaluaciones muestreadas (CONFIRM u OVERRIDE).
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiAuditReviewedMessage"
+
+  chat.message.reported:
+    description: Publicado por ms-engagement cuando un usuario reporta un mensaje en chat interno.
+    x-rf-ids: [RF-CHT-13, RF-CHT-14]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChatMessageReported
+      summary: Emitido al registrar un reporte en chat interno
+      description: Notifica al equipo docente para revisar el mensaje reportado junto con sus vecinos +-1.
+      tags:
+        - name: engagement
+      message:
+        $ref: "#/components/messages/ChatMessageReportedMessage"
+
+  chat.social.purged:
+    description: Publicado por ms-engagement tras ejecutar purga fisica de chat_social al archivar el curso.
+    x-rf-ids: [RF-CHT-08, RF-NFR-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChatSocialPurged
+      summary: Emitido al purgar fisicamente chat_social
+      description: Audita cantidad de mensajes eliminados fisicamente y retenidos por reporte o severidad media/alta.
+      tags:
+        - name: engagement
+      message:
+        $ref: "#/components/messages/ChatSocialPurgedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -980,6 +1120,90 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/ChallengePublishedPayload"
+
+    GuidedTourCompletedMessage:
+      name: GuidedTourCompletedMessage
+      title: GuidedTourCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/GuidedTourCompletedPayload"
+
+    BadgeAwardedMessage:
+      name: BadgeAwardedMessage
+      title: BadgeAwardedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/BadgeAwardedPayload"
+
+    ShieldConsumedMessage:
+      name: ShieldConsumedMessage
+      title: ShieldConsumedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ShieldConsumedPayload"
+
+    RankingP90BorderUpdatedMessage:
+      name: RankingP90BorderUpdatedMessage
+      title: RankingP90BorderUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/RankingP90BorderUpdatedPayload"
+
+    AiAuditReviewedMessage:
+      name: AiAuditReviewedMessage
+      title: AiAuditReviewedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiAuditReviewedPayload"
+
+    ChatMessageReportedMessage:
+      name: ChatMessageReportedMessage
+      title: ChatMessageReportedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChatMessageReportedPayload"
+
+    ChatSocialPurgedMessage:
+      name: ChatSocialPurgedMessage
+      title: ChatSocialPurgedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChatSocialPurgedPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -1677,3 +1901,134 @@ components:
           maximum: 5
         comment_text:
           type: string
+
+    GuidedTourCompletedPayload:
+      type: object
+      required: [course_id, user_id, reward_xp, reward_coins]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        reward_xp:
+          type: integer
+        reward_coins:
+          type: integer
+        badge_code:
+          type: string
+
+    BadgeAwardedPayload:
+      type: object
+      required: [course_id, user_id, badge_code]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        badge_code:
+          type: string
+        badge_name:
+          type: string
+
+    ShieldConsumedPayload:
+      type: object
+      required: [course_id, user_id, equipment_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        equipment_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+
+    RankingP90BorderUpdatedPayload:
+      type: object
+      required: [course_id, total_students, cut_size, border_student_ids]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        total_students:
+          type: integer
+        cut_size:
+          type: integer
+        border_student_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    AiAuditReviewedPayload:
+      type: object
+      required: [sample_id, evaluation_id, submission_id, course_id, user_id, sampling_reason, decision, old_modifier_pct, new_modifier_pct, reviewed_by]
+      properties:
+        sample_id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        sampling_reason:
+          type: string
+        decision:
+          type: string
+        old_modifier_pct:
+          type: number
+        new_modifier_pct:
+          type: number
+        reviewed_by:
+          type: string
+          format: uuid
+        review_note:
+          type: string
+
+    ChatMessageReportedPayload:
+      type: object
+      required: [course_id, channel_id, message_id, report_id, reporter_user_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        channel_id:
+          type: string
+          format: uuid
+        message_id:
+          type: string
+        report_id:
+          type: string
+          format: uuid
+        reporter_user_id:
+          type: string
+          format: uuid
+
+    ChatSocialPurgedPayload:
+      type: object
+      required: [course_id, trigger_reason, purged_count, retained_count]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        trigger_reason:
+          type: string
+        purged_count:
+          type: integer
+        retained_count:
+          type: integer

@@ -33,15 +33,25 @@
       "SURVEY_ALREADY_RECORDED": "Ya registraste tu respuesta para este periodo de encuesta.",
       "SURVEY_ENROLLMENT_REQUIRED": "Solo alumnos inscriptos pueden responder la encuesta de este curso.",
       "SURVEY_PERIOD_CLOSED": "El periodo de encuesta se encuentra cerrado.",
+      "SURVEY_COMMENT_MODERATION_BLOCKED": "Tu comentario no cumple las normas de convivencia o respeto. Reescribilo para enviarlo.",
+      "MODERATION_SERVICE_UNAVAILABLE": "El servicio de moderación no está disponible temporalmente. Reintenta en unos segundos.",
+      "CHAT_ATTACHMENTS_FORBIDDEN": "El chat interno no admite archivos adjuntos, imágenes ni etiquetas multimedia.",
+      "COURSE_ARCHIVED_CHAT_READ_ONLY": "El curso está archivado: el chat se encuentra en modo solo lectura.",
       "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
+    },
+    "academic": {
+      "GUIDED_TOUR_REQUIRED": "Debes completar el Guided Tour obligatorio antes de operar.",
+      "GUIDED_TOUR_PREREQUISITE_MISSING": "Faltan pasos previos obligatorios del recorrido.",
+      "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /."
     }
   },
   "nav": {
     "menuToggleAria": "Alternar menú lateral",
     "dashboard": "Inicio y estado",
     "courses": "Cursos",
+    "chat": "Chat interno",
     "parameters": "Parámetros PAR-*",
     "aiModels": "Modelos y Golden Set IA",
     "adminKpis": "KPIs Plataforma",
@@ -54,6 +64,7 @@
     "courseKpis": "KPIs y Plantillas",
     "aiCalibration": "Calibración y Apelaciones IA",
     "workspace": "Espacio de trabajo (IDE)",
+    "guidedTour": "Recorrido guiado",
     "desktopOnlyBadge": "Solo escritorio",
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión"
@@ -291,6 +302,45 @@
     "openChallenge": "Abrir en IDE / Resolver",
     "actions": {
       "removeNode": "Quitar"
+    },
+    "graph": {
+      "tabGraph": "Editor visual (Grafo)",
+      "tabList": "Vista lista",
+      "editorHint": "Arrastra secciones y conecta salidas con entradas para definir prerequisitos acíclicos (DAG).",
+      "readOnlyHint": "Vista gráfica de solo lectura del recorrido y reglas de desbloqueo.",
+      "saveLayout": "Guardar grafo",
+      "savedBanner": "Grafo y reglas de desbloqueo guardados correctamente.",
+      "inspectorTitle": "Regla de desbloqueo de sección",
+      "sectionTitleLabel": "Título de la sección",
+      "ruleTypeLabel": "Tipo de regla",
+      "xpPlaceholder": "Umbral de XP requerido",
+      "badgePlaceholder": "Código de insignia (ej: ONBOARDING_PIONEER)",
+      "challengePlaceholder": "Seleccionar desafío requerido",
+      "datePlaceholder": "Fecha de habilitación",
+      "saveRule": "Guardar regla",
+      "edgesTitle": "Conexiones activas",
+      "removeEdge": "Quitar conexión",
+      "nodesCount": "nodos",
+      "lockedHint": "Requisitos pendientes de desbloqueo",
+      "rules": {
+        "XP_THRESHOLD": "Umbral de XP",
+        "BADGE": "Insignia",
+        "CHALLENGE": "Desafío específico",
+        "DATE": "Fecha",
+        "COMPOSITE_ALL": "Regla compuesta (todas)"
+      }
+    },
+    "bestPractices": {
+      "title": "Asistencia de buenas prácticas",
+      "codes": {
+        "NO_MANDATORY_CHALLENGES": "No hay desafíos obligatorios definidos en el roadmap.",
+        "SECTION_WITHOUT_NODES": "Una sección no contiene nodos ni desafíos vinculados.",
+        "ORPHAN_SECTION": "Una sección no tiene predecesor conectado en el grafo.",
+        "STEEP_DIFFICULTY_JUMP": "Hay un salto brusco de dificultad (Básico a Avanzado).",
+        "XP_THRESHOLD_UNREACHABLE": "El umbral de XP podría resultar inalcanzable con los nodos actuales.",
+        "UNLOCK_DATE_UNORDERED": "Una sección dependiente tiene fecha anterior a su predecesora.",
+        "EXCESSIVE_NODES_IN_SECTION": "Una sección supera los 8 nodos recomendados."
+      }
     },
     "authoring": {
       "addSectionTitle": "Agregar sección lineal",
@@ -742,6 +792,11 @@
       "scoresRequired": "Selecciona una puntuación de 1 a 5 estrellas en las 3 dimensiones.",
       "extremeCommentRequired": "Las puntuaciones extremas (1★ o 5★) requieren escribir un comentario."
     },
+    "moderation": {
+      "blockedTitle": "Necesitas reescribir tu comentario",
+      "blockedBody": "El texto no pudo enviarse porque no cumple las normas de respeto o integridad académica. Tus puntuaciones se conservaron.",
+      "noAppealNotice": "Para proteger el anonimato estructural de la encuesta, no existe instancia de apelación sobre comentarios rechazados."
+    },
     "actions": {
       "submit": "Enviar encuesta anónima",
       "submitting": "Enviando...",
@@ -838,6 +893,226 @@
     },
     "errors": {
       "loadFailed": "No se pudieron cargar los KPIs de engagement."
+    }
+  },
+  "tour": {
+    "title": "Recorrido guiado obligatorio",
+    "subtitle": "Completa la inducción general y la práctica de tu rol antes de operar en CodePath.",
+    "loading": "Cargando estado del recorrido guiado...",
+    "completedBadge": "Completado",
+    "goDashboard": "Ir al panel principal",
+    "step1": {
+      "title": "1. Recorrido general de la plataforma",
+      "body": "En CodePath cada curso mantiene su propia economía aislada, el tutor IA nunca entrega soluciones completas y la evaluación usa rúbrica transparente.",
+      "cta": "Marcar recorrido general como visto"
+    },
+    "step2": {
+      "title": "2. Práctica guiada por rol",
+      "gitIntro": "Ejecuta los 4 comandos Git básicos sobre tu repositorio precargado de práctica.",
+      "validateCta": "Validar paso",
+      "finishCta": "Finalizar práctica de rol"
+    },
+    "gitPlaceholder": "Ej: git status",
+    "gitSteps": {
+      "GIT_STATUS": "1. git status",
+      "GIT_BRANCH": "2. crear rama",
+      "GIT_COMMIT": "3. add + commit",
+      "GIT_PUSH": "4. push origin"
+    },
+    "gitHints": {
+      "GIT_STATUS": "Paso 1: verifica el estado del repositorio con: git status",
+      "GIT_BRANCH": "Paso 2: crea una rama nueva con: git checkout -b feat/tour",
+      "GIT_COMMIT": "Paso 3: prepara y confirma tus cambios con: git add . && git commit -m 'init'",
+      "GIT_PUSH": "Paso 4: publica tu rama con: git push origin feat/tour"
+    },
+    "prof": {
+      "titlePlaceholder": "Título de desafío de prueba",
+      "difficultyLabel": "Dificultad",
+      "difficulty": {
+        "BASICO": "Básico",
+        "MEDIO": "Medio",
+        "AVANZADO": "Avanzado"
+      },
+      "maxRetriesLabel": "Reintentos permitidos (0 a PAR-13)",
+      "mandatoryLabel": "Desafío obligatorio"
+    },
+    "admin": {
+      "ackLabel": "Confirmo que comprendo la gobernanza de PAR-01..18 y la calibración bloqueante del evaluador IA."
+    },
+    "awaitingCourse": {
+      "title": "Únete a tu primer curso activo",
+      "body": "Ya completaste el recorrido de rol. Inscríbete con un código de invitación en un curso activo para recibir tu recompensa real y habilitar el tour de canje.",
+      "cta": "Ir a Cursos"
+    },
+    "step3": {
+      "title": "3. Tour especial de canje",
+      "body": "Tu recompensa real de bienvenida ya fue acreditada únicamente en el curso asignado (no se transfiere entre cursos). Puedes usar tus monedas en la tienda del curso.",
+      "coins": "Monedas",
+      "cta": "Entendido, comenzar a operar"
+    },
+    "feedback": {
+      "stepValidated": "Paso validado correctamente.",
+      "INVALID_GIT_COMMAND": "El comando Git no coincide con el paso actual.",
+      "INVALID_CHALLENGE_DRAFT": "Revisa título, dificultad y rango de reintentos (0..PAR-13).",
+      "GOVERNANCE_ACK_REQUIRED": "Debes confirmar la lectura de gobernanza."
+    },
+    "courseTours": {
+      "title": "Tours adicionales del curso",
+      "subtitle": "Material guiado complementario en formato texto, video o presentación.",
+      "back": "Volver a cursos",
+      "addTitle": "Agregar tour adicional",
+      "titlePlaceholder": "Título del tour",
+      "descPlaceholder": "Descripción breve",
+      "formatLabel": "Formato",
+      "formats": {
+        "TEXT": "Texto",
+        "VIDEO": "Video",
+        "PRESENTATION": "Presentación"
+      },
+      "contentPlaceholder": "Contenido paso a paso",
+      "urlPlaceholder": "https://... o /ruta-interna",
+      "saveCta": "Guardar tour",
+      "empty": "Todavía no hay tours adicionales publicados para este curso.",
+      "markDone": "Marcar completado",
+      "deleteLabel": "Dar de baja tour",
+      "openResource": "Abrir recurso"
+    }
+  },
+  "store": {
+    "title": "Tienda del curso",
+    "subtitle": "Canjea monedas obtenidas en este curso por vidas o equipamiento consumible (aislado por curso).",
+    "backWallet": "Volver a billetera",
+    "openCta": "Ir a la tienda",
+    "balance": "Saldo disponible",
+    "coinsUnit": "monedas",
+    "equippedCount": "Escudos equipados",
+    "buyCta": "Comprar",
+    "equipCta": "Equipar",
+    "purchasedBanner": "Compra realizada correctamente dentro del curso.",
+    "equippedBanner": "Escudo equipado y listo para proteger tu próxima vida perdida.",
+    "inventoryTitle": "Mi equipamiento en el curso",
+    "inventoryEmpty": "Todavía no compraste equipamiento en este curso.",
+    "extraLife": {
+      "title": "+1 Vida adicional",
+      "desc": "Recupera 1 vida (hasta el tope PAR-12). No borra el historial de vidas perdidas."
+    },
+    "shield": {
+      "title": "Escudo protector",
+      "desc": "Consumible de un solo uso: evita perder 1 vida al agotar los reintentos de un desafío."
+    },
+    "status": {
+      "OWNED": "Disponible",
+      "EQUIPPED": "Equipado",
+      "CONSUMED": "Consumido"
+    }
+  },
+  "badges": {
+    "title": "Insignias del curso",
+    "empty": "Aún no obtuviste insignias en este curso.",
+    "featuredActive": "Destacada",
+    "featureCta": "Destacar en perfil"
+  },
+  "aiAudit": {
+    "backCalibration": "Volver a calibración IA",
+    "title": "Auditoría humana de IA (PAR-10)",
+    "subtitle": "Muestreo automático de evaluaciones completadas priorizando alumnos en bordes P90.",
+    "refresh": "Actualizar bandeja",
+    "loading": "Cargando muestras...",
+    "empty": "Todavía no hay evaluaciones seleccionadas para auditoría en este curso.",
+    "listTitle": "Muestras seleccionadas",
+    "detailTitle": "Revisión y transcripción",
+    "transcriptTitle": "Transcripción alumno-Tutor IA",
+    "noTranscript": "No se encontraron transcripciones de chat asociadas a esta entrega.",
+    "noteLabel": "Nota de auditoría obligatoria",
+    "notePlaceholder": "Fundamenta la confirmación o el ajuste manual...",
+    "reviewedLabel": "Resolución registrada",
+    "selectPrompt": "Selecciona una muestra de la izquierda para auditar su transcripción y rúbrica.",
+    "openLink": "Abrir auditoría PAR-10",
+    "coverage": {
+      "completed": "Evaluaciones completadas",
+      "sampled": "Muestras / Meta",
+      "par10": "Tasa PAR-10",
+      "p90Border": "Bordes P90"
+    },
+    "reason": {
+      "P90_BORDER": "Borde P90",
+      "RANDOM_10PCT": "Muestra 10%"
+    },
+    "status": {
+      "PENDING_REVIEW": "Pendiente",
+      "CONFIRMED": "Confirmada",
+      "OVERRIDDEN": "Ajustada"
+    },
+    "dims": {
+      "autonomy": "Autonomía",
+      "clarity": "Claridad",
+      "progression": "Progresión",
+      "limits": "Límites",
+      "efficiency": "Eficiencia"
+    },
+    "actions": {
+      "confirm": "Confirmar puntaje IA",
+      "override": "Aplicar override"
+    },
+    "messages": {
+      "confirmed": "Evaluación confirmada y registrada en la auditoría.",
+      "overridden": "Override aplicado; se emitió el ajuste diferencial de XP."
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar la bandeja de auditoría humana.",
+      "transcriptFailed": "No se pudo recuperar la transcripción asociada.",
+      "noteRequired": "Ingresa una nota de auditoría de al menos 3 caracteres.",
+      "reviewFailed": "No se pudo registrar la revisión de la muestra."
+    }
+  },
+  "chat": {
+    "title": "Chat interno",
+    "subtitle": "Canales académicos y sociales en tiempo real con moderación automática (sin adjuntos).",
+    "channelsTitle": "Canales",
+    "empty": "Todavía no hay mensajes en este canal.",
+    "replyingTo": "Respondiendo a mensaje",
+    "noAttachmentsHint": "Solo texto enriquecido · Sin archivos ni imágenes",
+    "placeholder": "Escribe un mensaje respetuoso (**negrita**, *cursiva*, `código`)...",
+    "archivedReadOnly": "Este curso está archivado. El chat se encuentra en modo solo lectura.",
+    "ws": {
+      "disconnected": "WS desconectado",
+      "connecting": "Conectando...",
+      "connected": "En vivo (WS)",
+      "reconnecting": "Reconectando WS..."
+    },
+    "actions": {
+      "send": "Enviar",
+      "replyQuote": "Citar",
+      "report": "Reportar",
+      "appeal": "Apelar bloqueo",
+      "cancel": "Cancelar",
+      "submitAppeal": "Enviar apelación",
+      "submitReport": "Enviar reporte",
+      "approve": "Aprobar y entregar",
+      "reject": "Mantener bloqueo",
+      "keep": "Conservar",
+      "remove": "Retirar"
+    },
+    "moderation": {
+      "blockedBadge": "Bloqueado por moderación",
+      "blockedNotice": "Tu mensaje fue retenido por moderación. Puedes presentar una apelación docente.",
+      "appealSent": "Apelación registrada en la bandeja del docente.",
+      "reportSent": "Reporte enviado al equipo docente.",
+      "appealTitle": "Apelar mensaje retenido",
+      "appealPlaceholder": "Explica brevemente por qué debería revisarse...",
+      "reportTitle": "Reportar mensaje",
+      "reportPlaceholder": "Describe el motivo del reporte...",
+      "queueTitle": "Cola de moderación docente",
+      "resolutionNotePlaceholder": "Nota de resolución (opcional)...",
+      "appealLabel": "Apelación",
+      "reportLabel": "Reporte"
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar los canales o mensajes del chat.",
+      "sendFailed": "No se pudo enviar el mensaje.",
+      "appealFailed": "No se pudo registrar la apelación.",
+      "reportFailed": "No se pudo enviar el reporte.",
+      "resolveFailed": "No se pudo resolver el caso de moderación."
     }
   }
 }

@@ -137,6 +137,34 @@ public class CourseStudentWalletEntity {
         this.updatedAt = now;
     }
 
+    public void creditGuidedTourReward(int xpDelta, int coinsDelta, Instant now) {
+        this.totalXp = Math.max(0, this.totalXp + Math.max(0, xpDelta));
+        this.availableCoins = Math.max(0, this.availableCoins + Math.max(0, coinsDelta));
+        this.walletVersion++;
+        this.updatedAt = now;
+    }
+
+    public void incrementBadgesCount(Instant now) {
+        this.badgesCount++;
+        this.updatedAt = now;
+    }
+
+    public void debitCoins(int cost, Instant now) {
+        this.availableCoins = Math.max(0, this.availableCoins - cost);
+        this.walletVersion++;
+        this.updatedAt = now;
+    }
+
+    public void purchaseExtraLife(int cost, Instant now) {
+        this.availableCoins = Math.max(0, this.availableCoins - cost);
+        this.currentLives = Math.min(this.maxLives, this.currentLives + 1);
+        if (this.currentLives > 0) {
+            this.recoveryRequired = false;
+        }
+        this.walletVersion++;
+        this.updatedAt = now;
+    }
+
     public boolean deductLife(Instant now) {
         if (this.currentLives <= 0) {
             return false;

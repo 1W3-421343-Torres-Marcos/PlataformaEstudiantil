@@ -5,7 +5,11 @@ import {
   CourseClosureOverviewView,
   CourseLevelsView,
   CourseRankingView,
+  EquipmentView,
   LedgerEntryView,
+  PurchaseResultView,
+  StoreCatalogView,
+  StudentBadgeView,
   StudentFinalResultView,
   StudentGradeInput,
   WalletView
@@ -89,6 +93,43 @@ export class GamificationService {
   exportClosureJson(courseId: string): Observable<CourseClosureOverviewView> {
     return this.http.get<CourseClosureOverviewView>(
       `${this.baseUrl}/courses/${courseId}/closure/export?format=json`
+    );
+  }
+
+  listBadges(courseId: string): Observable<StudentBadgeView[]> {
+    return this.http.get<StudentBadgeView[]>(`${this.baseUrl}/courses/${courseId}/badges`);
+  }
+
+  setBadgeFeatured(courseId: string, badgeCode: string, featured: boolean): Observable<StudentBadgeView> {
+    return this.http.put<StudentBadgeView>(
+      `${this.baseUrl}/courses/${courseId}/badges/${encodeURIComponent(badgeCode)}/featured`,
+      { featured }
+    );
+  }
+
+  getStoreCatalog(courseId: string): Observable<StoreCatalogView> {
+    return this.http.get<StoreCatalogView>(`${this.baseUrl}/courses/${courseId}/store`);
+  }
+
+  purchaseStoreItem(
+    courseId: string,
+    itemType: 'EXTRA_LIFE' | 'LIFE_SHIELD',
+    autoEquip = true
+  ): Observable<PurchaseResultView> {
+    return this.http.post<PurchaseResultView>(`${this.baseUrl}/courses/${courseId}/store/purchase`, {
+      itemType,
+      autoEquip
+    });
+  }
+
+  listEquipment(courseId: string): Observable<EquipmentView[]> {
+    return this.http.get<EquipmentView[]>(`${this.baseUrl}/courses/${courseId}/equipment`);
+  }
+
+  equipItem(courseId: string, equipmentId: string): Observable<EquipmentView> {
+    return this.http.post<EquipmentView>(
+      `${this.baseUrl}/courses/${courseId}/equipment/${equipmentId}/equip`,
+      {}
     );
   }
 }
