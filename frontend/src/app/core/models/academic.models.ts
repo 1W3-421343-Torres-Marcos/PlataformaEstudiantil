@@ -99,12 +99,29 @@ export interface ExceptionRequest {
   reason: string;
 }
 
+export type UnlockRuleType = 'XP_THRESHOLD' | 'BADGE' | 'CHALLENGE' | 'DATE' | 'COMPOSITE_ALL';
+
+export interface RoadmapEdgeView {
+  id: string;
+  sourceSectionId: string;
+  targetSectionId: string;
+}
+
+export interface RoadmapBestPracticeView {
+  code: string;
+  severity: 'INFO' | 'WARNING';
+  sectionId: string | null;
+  params: Record<string, unknown>;
+}
+
 export interface RoadmapNodeView {
   id: string;
   challengeId: string | null;
   title: string;
   orderIndex: number;
   mandatory: boolean;
+  posX?: number;
+  posY?: number;
 }
 
 export interface RoadmapSectionView {
@@ -116,6 +133,14 @@ export interface RoadmapSectionView {
   unlocked: boolean;
   status: 'AVAILABLE' | 'LOCKED' | string;
   nodes: RoadmapNodeView[];
+  posX?: number;
+  posY?: number;
+  unlockRuleType?: UnlockRuleType;
+  unlockBadgeCode?: string | null;
+  unlockChallengeId?: string | null;
+  unlockDate?: string | null;
+  unlockRules?: unknown[];
+  missingConditions?: string[];
 }
 
 export interface CourseRoadmapView {
@@ -125,6 +150,23 @@ export interface CourseRoadmapView {
   readOnly: boolean;
   studentXp: number;
   sections: RoadmapSectionView[];
+  edges?: RoadmapEdgeView[];
+}
+
+export interface UpdateSectionRuleRequest {
+  title: string;
+  description?: string | null;
+  unlockXpThreshold: number;
+  unlockRuleType: UnlockRuleType;
+  unlockBadgeCode?: string | null;
+  unlockChallengeId?: string | null;
+  unlockDate?: string | null;
+  unlockRules?: unknown[];
+}
+
+export interface RoadmapLayoutUpdateRequest {
+  sectionPositions: { sectionId: string; posX: number; posY: number }[];
+  edges: { sourceSectionId: string; targetSectionId: string }[];
 }
 
 export interface CreateSectionRequest {

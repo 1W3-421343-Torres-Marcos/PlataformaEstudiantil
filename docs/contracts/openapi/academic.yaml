@@ -1358,6 +1358,66 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /courses/{courseId}/roadmap/layout:
+    put:
+      operationId: updateRoadmapLayout
+      summary: Guardar posiciones visuales y aristas aciclicas del roadmap (RF-CUR-04..07)
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Layout del roadmap actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Ciclo detectado (ROADMAP_CYCLE_DETECTED) o arista invalida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado solo lectura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/roadmap/best-practices:
+    get:
+      operationId: getRoadmapBestPractices
+      summary: Obtener recomendaciones de buenas practicas sobre el grafo del roadmap
+      tags: [Roadmap]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Lista de recomendaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "403":
+          description: Requiere rol PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:

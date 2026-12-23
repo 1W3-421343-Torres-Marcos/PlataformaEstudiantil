@@ -723,6 +723,26 @@ channels:
       message:
         $ref: "#/components/messages/GuidedTourCompletedMessage"
 
+  badge.awarded:
+    description: Publicado por ms-gamification al otorgar una insignia cosmética dentro de un curso.
+    x-rf-ids: [RF-REC-05, RF-CUR-04..07]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishBadgeAwarded
+      summary: Emitido por ms-gamification al otorgar insignia de curso
+      description: Transporta course_id, user_id, badge_code y badge_name para desbloqueos de roadmap en ms-academic.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/BadgeAwardedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -1012,6 +1032,18 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/GuidedTourCompletedPayload"
+
+    BadgeAwardedMessage:
+      name: BadgeAwardedMessage
+      title: BadgeAwardedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/BadgeAwardedPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -1725,4 +1757,19 @@ components:
         reward_coins:
           type: integer
         badge_code:
+          type: string
+
+    BadgeAwardedPayload:
+      type: object
+      required: [course_id, user_id, badge_code]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        badge_code:
+          type: string
+        badge_name:
           type: string

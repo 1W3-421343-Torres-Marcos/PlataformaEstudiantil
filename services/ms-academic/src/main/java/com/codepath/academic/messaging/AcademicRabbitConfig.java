@@ -68,6 +68,11 @@ public class AcademicRabbitConfig {
     }
 
     @Bean
+    Binding bindAcademicBadgeAwarded(Queue academicEventsQueue, TopicExchange codepathEventsExchange) {
+        return BindingBuilder.bind(academicEventsQueue).to(codepathEventsExchange).with("badge.#");
+    }
+
+    @Bean
     Binding bindAcademicDlq(Queue academicEventsDlq, TopicExchange codepathDlxExchange) {
         return BindingBuilder.bind(academicEventsDlq).to(codepathDlxExchange).with(QUEUE_ACADEMIC_DLQ);
     }
@@ -79,17 +84,20 @@ public class AcademicRabbitConfig {
         private final WalletXpUpdatedHandler walletXpHandler;
         private final WalletLivesUpdatedHandler walletLivesHandler;
         private final AiCalibrationApprovedHandler calibrationApprovedHandler;
+        private final BadgeAwardedHandler badgeAwardedHandler;
 
         public AcademicEventsListener(
                 ConfigParameterUpdatedHandler configHandler,
                 WalletXpUpdatedHandler walletXpHandler,
                 WalletLivesUpdatedHandler walletLivesHandler,
-                AiCalibrationApprovedHandler calibrationApprovedHandler
+                AiCalibrationApprovedHandler calibrationApprovedHandler,
+                BadgeAwardedHandler badgeAwardedHandler
         ) {
             this.configHandler = configHandler;
             this.walletXpHandler = walletXpHandler;
             this.walletLivesHandler = walletLivesHandler;
             this.calibrationApprovedHandler = calibrationApprovedHandler;
+            this.badgeAwardedHandler = badgeAwardedHandler;
         }
 
         @RabbitListener(queues = QUEUE_ACADEMIC_EVENTS)
@@ -106,6 +114,7 @@ public class AcademicRabbitConfig {
                     case "wallet.xp.updated" -> walletXpHandler.handleEvent(envelope);
                     case "wallet.lives.updated" -> walletLivesHandler.handleEvent(envelope);
                     case "ai.calibration.approved" -> calibrationApprovedHandler.handleEvent(envelope);
+                    case "badge.awarded" -> badgeAwardedHandler.handleEvent(envelope);
                     default -> {
                         // Evento no suscrito por ms-academic
                     }

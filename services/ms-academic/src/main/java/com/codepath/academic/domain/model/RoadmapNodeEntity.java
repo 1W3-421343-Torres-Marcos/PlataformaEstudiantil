@@ -32,6 +32,12 @@ public class RoadmapNodeEntity {
     @Column(nullable = false)
     private boolean mandatory;
 
+    @Column(name = "pos_x", nullable = false)
+    private double posX;
+
+    @Column(name = "pos_y", nullable = false)
+    private double posY;
+
     @Column(nullable = false)
     private boolean active;
 
@@ -82,6 +88,11 @@ public class RoadmapNodeEntity {
         this.updatedAt = Instant.now();
     }
 
+    public void updatePosition(double posX, double posY) {
+        this.posX = posX;
+        this.posY = posY;
+    }
+
     public void deactivate(Instant when) {
         this.active = false;
         this.deletedAt = when;
@@ -109,6 +120,14 @@ public class RoadmapNodeEntity {
 
     public boolean isMandatory() {
         return mandatory;
+    }
+
+    public double getPosX() {
+        return posX;
+    }
+
+    public double getPosY() {
+        return posY;
     }
 
     public boolean isActive() {

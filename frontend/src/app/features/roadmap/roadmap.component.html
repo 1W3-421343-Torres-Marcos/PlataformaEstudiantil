@@ -43,6 +43,34 @@
   }
 
   @if (roadmap(); as rm) {
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="viewMode.set('GRAPH')"
+        class="rounded-lg px-3 py-1.5 text-xs font-medium border"
+        [class]="viewMode() === 'GRAPH' ? 'border-brand-primary bg-brand-primary/20 text-ink-primary' : 'border-border text-ink-secondary'"
+      >
+        {{ 'roadmap.graph.tabGraph' | translate }}
+      </button>
+      <button
+        type="button"
+        (click)="viewMode.set('LIST')"
+        class="rounded-lg px-3 py-1.5 text-xs font-medium border"
+        [class]="viewMode() === 'LIST' ? 'border-brand-primary bg-brand-primary/20 text-ink-primary' : 'border-border text-ink-secondary'"
+      >
+        {{ 'roadmap.graph.tabList' | translate }}
+      </button>
+    </div>
+
+    @if (viewMode() === 'GRAPH') {
+      <app-roadmap-canvas
+        [roadmap]="rm"
+        [challenges]="challenges()"
+        [editable]="isManager() && !rm.readOnly"
+        [bestPractices]="bestPractices()"
+        (roadmapUpdated)="roadmap.set($event)"
+      />
+    }
     <div class="space-y-4">
       @for (section of rm.sections; track section.id) {
         <article class="space-y-3 rounded-xl border border-border bg-panel p-5">
