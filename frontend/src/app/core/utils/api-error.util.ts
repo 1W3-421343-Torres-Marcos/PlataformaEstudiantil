@@ -26,7 +26,10 @@ const AI_ERROR_KEY_MAP: Record<string, string> = {
   SURVEY_PERIOD_CLOSED: 'errors.engagement.SURVEY_PERIOD_CLOSED',
   COURSE_NOT_CLOSED: 'errors.engagement.COURSE_NOT_CLOSED',
   INSUFFICIENT_RESPONSES: 'errors.engagement.INSUFFICIENT_RESPONSES',
-  TEMPLATE_EVENT_UNSUPPORTED: 'errors.engagement.TEMPLATE_EVENT_UNSUPPORTED'
+  TEMPLATE_EVENT_UNSUPPORTED: 'errors.engagement.TEMPLATE_EVENT_UNSUPPORTED',
+  GUIDED_TOUR_REQUIRED: 'errors.academic.GUIDED_TOUR_REQUIRED',
+  GUIDED_TOUR_PREREQUISITE_MISSING: 'errors.academic.GUIDED_TOUR_PREREQUISITE_MISSING',
+  INVALID_TOUR_MEDIA_URL: 'errors.academic.INVALID_TOUR_MEDIA_URL'
 };
 
 export function parseApiError(error: unknown, fallbackKey = 'errors.generic'): ParsedApiError {

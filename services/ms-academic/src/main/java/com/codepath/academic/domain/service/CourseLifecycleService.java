@@ -50,6 +50,7 @@ public class CourseLifecycleService {
     private final AiCalibrationGateway aiCalibrationGateway;
     private final GamificationClosureGateway gamificationClosureGateway;
     private final AcademicEventPublisher eventPublisher;
+    private final GuidedTourService guidedTourService;
     private final Clock clock;
 
     public CourseLifecycleService(
@@ -65,6 +66,7 @@ public class CourseLifecycleService {
             AiCalibrationGateway aiCalibrationGateway,
             GamificationClosureGateway gamificationClosureGateway,
             AcademicEventPublisher eventPublisher,
+            GuidedTourService guidedTourService,
             Clock clock
     ) {
         this.templateRepository = templateRepository;
@@ -79,6 +81,7 @@ public class CourseLifecycleService {
         this.aiCalibrationGateway = aiCalibrationGateway;
         this.gamificationClosureGateway = gamificationClosureGateway;
         this.eventPublisher = eventPublisher;
+        this.guidedTourService = guidedTourService;
         this.clock = clock;
     }
 
@@ -100,6 +103,7 @@ public class CourseLifecycleService {
         if (actor.role() != Role.PROFESOR && actor.role() != Role.ADMIN) {
             throw DomainException.forbidden("COURSE_CREATION_FORBIDDEN", "Solo PROFESOR o ADMIN pueden crear cursos.");
         }
+        guidedTourService.assertTourCompletedForOperation(actor);
 
         CourseTemplateEntity template = templateRepository.findById(templateCode.trim().toUpperCase())
                 .filter(CourseTemplateEntity::isActive)

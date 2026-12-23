@@ -184,6 +184,14 @@
               <span>{{ 'courses.actions.openKpis' | translate }}</span>
             </a>
 
+            <a
+              [routerLink]="['/courses', course.id, 'tours']"
+              (click)="selectCourse(course)"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary"
+            >
+              <span>{{ 'tour.courseTours.title' | translate }}</span>
+            </a>
+
             @if (course.status === 'DRAFT') {
               <button
                 type="button"

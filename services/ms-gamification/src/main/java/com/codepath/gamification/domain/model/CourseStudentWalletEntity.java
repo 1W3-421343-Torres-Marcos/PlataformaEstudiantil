@@ -137,6 +137,13 @@ public class CourseStudentWalletEntity {
         this.updatedAt = now;
     }
 
+    public void creditGuidedTourReward(int xpDelta, int coinsDelta, Instant now) {
+        this.totalXp = Math.max(0, this.totalXp + Math.max(0, xpDelta));
+        this.availableCoins = Math.max(0, this.availableCoins + Math.max(0, coinsDelta));
+        this.walletVersion++;
+        this.updatedAt = now;
+    }
+
     public boolean deductLife(Instant now) {
         if (this.currentLives <= 0) {
             return false;

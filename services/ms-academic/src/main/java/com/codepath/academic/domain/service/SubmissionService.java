@@ -50,6 +50,7 @@ public class SubmissionService {
     private final RoadmapNodeRepository nodeRepository;
     private final StudentCourseXpRepository xpRepository;
     private final EnrollmentService enrollmentService;
+    private final GuidedTourService guidedTourService;
     private final Judge0Client judge0Client;
     private final CourseXpProjectionUpdater xpProjectionUpdater;
     private final AcademicEventPublisher eventPublisher;
@@ -65,6 +66,7 @@ public class SubmissionService {
             RoadmapNodeRepository nodeRepository,
             StudentCourseXpRepository xpRepository,
             EnrollmentService enrollmentService,
+            GuidedTourService guidedTourService,
             Judge0Client judge0Client,
             CourseXpProjectionUpdater xpProjectionUpdater,
             AcademicEventPublisher eventPublisher,
@@ -79,6 +81,7 @@ public class SubmissionService {
         this.nodeRepository = nodeRepository;
         this.xpRepository = xpRepository;
         this.enrollmentService = enrollmentService;
+        this.guidedTourService = guidedTourService;
         this.judge0Client = judge0Client;
         this.xpProjectionUpdater = xpProjectionUpdater;
         this.eventPublisher = eventPublisher;
@@ -131,6 +134,7 @@ public class SubmissionService {
         }
 
         enrollmentService.assertStudentHasCourseAccess(courseId, actor);
+        guidedTourService.assertTourCompletedForOperation(actor);
 
         if (actor.role() == Role.ALUMNO) {
             StudentCourseXpEntity xp = xpRepository

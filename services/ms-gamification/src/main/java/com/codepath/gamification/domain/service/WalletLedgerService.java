@@ -122,6 +122,7 @@ public class WalletLedgerService {
             case "ai.evaluation.completed" -> handleAiEvaluationCompleted(envelope.event_id(), payload, now);
             case "ai.appeal.overridden" -> handleAiAppealOverridden(envelope.event_id(), payload, now);
             case "survey.completed" -> handleSurveyCompleted(payload, now);
+            case "guided_tour.completed" -> handleGuidedTourCompleted(envelope.event_id(), payload, now);
             default -> log.debug("Evento ignorado por WalletLedgerService type={}", envelope.event_type());
         }
         return true;
@@ -646,6 +647,54 @@ public class WalletLedgerService {
             walletRepository.save(wallet);
             log.info("Survey gate desbloqueado para courseId={} userId={}", courseId, studentUserId);
         }
+    }
+
+    private void handleGuidedTourCompleted(UUID eventId, Map<String, Object> payload, Instant now) {
+        UUID courseId = readUuid(payload.get("course_id"));
+        UUID studentUserId = readUuid(payload.get("user_id"));
+        if (courseId == null || studentUserId == null) {
+            return;
+        }
+        ensureCourseConfigExists(courseId, now);
+        CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        if (ledgerRepository.existsByCourseIdAndStudentUserIdAndEntryType(courseId, studentUserId, "GUIDED_TOUR_REWARD")) {
+            log.info("Recompensa Guided Tour ya acreditada previamente courseId={} userId={}", courseId, studentUserId);
+            return;
+        }
+        int xpDelta = Math.max(0, readInt(payload.get("reward_xp"), 50));
+        int coinsDelta = Math.max(0, readInt(payload.get("reward_coins"), 300));
+        String badgeCode = payload.get("badge_code") != null ? String.valueOf(payload.get("badge_code")) : "ONBOARDING_PIONEER";
+
+        wallet.creditGuidedTourReward(xpDelta, coinsDelta, now);
+        CourseStudentWalletEntity savedWallet = walletRepository.save(wallet);
+
+        ObjectNode metadata = objectMapper.createObjectNode();
+        metadata.put("badgeCode", badgeCode);
+        metadata.put("source", "GUIDED_TOUR");
+
+        ledgerRepository.save(WalletLedgerEntity.append(
+                courseId,
+                studentUserId,
+                eventId,
+                "GUIDED_TOUR_REWARD",
+                xpDelta,
+                coinsDelta,
+                0,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                courseId,
+                metadata,
+                now
+        ));
+
+        eventPublisher.publishWalletXpUpdated(
+                courseId,
+                studentUserId,
+                savedWallet.getTotalXp(),
+                savedWallet.getAvailableCoins(),
+                savedWallet.getWalletVersion()
+        );
+        rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
     private void recordLifeChangeAndPublish(

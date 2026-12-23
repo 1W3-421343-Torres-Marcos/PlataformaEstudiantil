@@ -108,6 +108,7 @@ class AiCalibrationBlockingIntegrationTest {
         registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
         registry.add("spring.data.redis.password", () -> "");
         registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
+        registry.add("app.guided-tour.enforce", () -> "false");
         registry.add("app.clients.ms-ai-base-url", () -> "http://localhost:" + aiPort);
         registry.add("app.clients.ms-gamification-base-url", () -> "http://localhost:" + aiPort);
     }

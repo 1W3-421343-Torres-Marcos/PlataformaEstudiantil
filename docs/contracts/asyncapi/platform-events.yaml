@@ -703,6 +703,26 @@ channels:
       message:
         $ref: "#/components/messages/SurveyAnonIngestMessage"
 
+  guided_tour.completed:
+    description: Publicado por ms-academic al completar el Guided Tour de rol en un curso activo.
+    x-rf-ids: [RF-TUR-01..04, RF-REC-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishGuidedTourCompleted
+      summary: Emitido por ms-academic para acreditar recompensa real aislada en curso
+      description: Transporta course_id, user_id, reward_xp, reward_coins y badge_code para acreditacion idempotente en ms-gamification.
+      tags:
+        - name: academic
+      message:
+        $ref: "#/components/messages/GuidedTourCompletedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -980,6 +1000,18 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/ChallengePublishedPayload"
+
+    GuidedTourCompletedMessage:
+      name: GuidedTourCompletedMessage
+      title: GuidedTourCompletedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/GuidedTourCompletedPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -1676,4 +1708,21 @@ components:
           minimum: 1
           maximum: 5
         comment_text:
+          type: string
+
+    GuidedTourCompletedPayload:
+      type: object
+      required: [course_id, user_id, reward_xp, reward_coins]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        reward_xp:
+          type: integer
+        reward_coins:
+          type: integer
+        badge_code:
           type: string
