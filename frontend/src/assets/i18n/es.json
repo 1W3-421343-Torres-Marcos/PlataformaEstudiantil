@@ -33,6 +33,8 @@
       "SURVEY_ALREADY_RECORDED": "Ya registraste tu respuesta para este periodo de encuesta.",
       "SURVEY_ENROLLMENT_REQUIRED": "Solo alumnos inscriptos pueden responder la encuesta de este curso.",
       "SURVEY_PERIOD_CLOSED": "El periodo de encuesta se encuentra cerrado.",
+      "SURVEY_COMMENT_MODERATION_BLOCKED": "Tu comentario no cumple las normas de convivencia o respeto. Reescribilo para enviarlo.",
+      "MODERATION_SERVICE_UNAVAILABLE": "El servicio de moderación no está disponible temporalmente. Reintenta en unos segundos.",
       "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
@@ -786,6 +788,11 @@
     "validation": {
       "scoresRequired": "Selecciona una puntuación de 1 a 5 estrellas en las 3 dimensiones.",
       "extremeCommentRequired": "Las puntuaciones extremas (1★ o 5★) requieren escribir un comentario."
+    },
+    "moderation": {
+      "blockedTitle": "Necesitas reescribir tu comentario",
+      "blockedBody": "El texto no pudo enviarse porque no cumple las normas de respeto o integridad académica. Tus puntuaciones se conservaron.",
+      "noAppealNotice": "Para proteger el anonimato estructural de la encuesta, no existe instancia de apelación sobre comentarios rechazados."
     },
     "actions": {
       "submit": "Enviar encuesta anónima",

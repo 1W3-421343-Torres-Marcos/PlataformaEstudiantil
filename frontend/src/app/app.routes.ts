@@ -139,7 +139,7 @@ export const routes: Routes = [
       },
       {
         path: 'courses/:courseId/survey',
-        canActivate: [authGuard],
+        canActivate: [authGuard, desktopOnlyGuard],
         loadComponent: () =>
           import('./features/surveys/course-survey-gate.component').then(
             (m) => m.CourseSurveyGateComponent

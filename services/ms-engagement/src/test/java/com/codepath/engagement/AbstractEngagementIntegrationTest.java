@@ -1,5 +1,6 @@
 package com.codepath.engagement;
 
+import com.sun.net.httpserver.HttpServer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -9,9 +10,14 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
+import java.util.concurrent.atomic.AtomicReference;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 abstract class AbstractEngagementIntegrationTest {
@@ -31,11 +37,52 @@ abstract class AbstractEngagementIntegrationTest {
     static final GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine")
             .withExposedPorts(6379);
 
+    protected static final AtomicReference<MockModerationResponse> MOCK_MODERATION_RESPONSE =
+            new AtomicReference<>(new MockModerationResponse(200,
+                    "{\"allowed\":true,\"severity\":\"NONE\",\"categories\":[],\"userMessageKey\":\"moderation.allowed\"}"));
+    protected static final AtomicReference<String> LAST_MODERATION_BODY = new AtomicReference<>("");
+    protected static final AtomicReference<String> LAST_MODERATION_SECRET = new AtomicReference<>("");
+
+    static final HttpServer mockAiServer = startMockAiServer();
+
     static {
         postgres.start();
         rabbitmq.start();
         redis.start();
         provisionIsolatedDatabases();
+    }
+
+    private static HttpServer startMockAiServer() {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/api/v1/ai/internal/moderate", exchange -> {
+                byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+                LAST_MODERATION_BODY.set(new String(reqBytes, StandardCharsets.UTF_8));
+                String secret = exchange.getRequestHeaders().getFirst("X-Gateway-Secret");
+                LAST_MODERATION_SECRET.set(secret != null ? secret : "");
+                MockModerationResponse res = MOCK_MODERATION_RESPONSE.get();
+                byte[] bodyBytes = res.jsonBody().getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(res.status(), bodyBytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bodyBytes);
+                }
+            });
+            server.start();
+            return server;
+        } catch (IOException ex) {
+            throw new IllegalStateException("No se pudo iniciar mock HTTP de ms-ai", ex);
+        }
+    }
+
+    protected record MockModerationResponse(int status, String jsonBody) {
+    }
+
+    protected static void resetMockModeration() {
+        MOCK_MODERATION_RESPONSE.set(new MockModerationResponse(200,
+                "{\"allowed\":true,\"severity\":\"NONE\",\"categories\":[],\"userMessageKey\":\"moderation.allowed\"}"));
+        LAST_MODERATION_BODY.set("");
+        LAST_MODERATION_SECRET.set("");
     }
 
     private static void provisionIsolatedDatabases() {
@@ -78,6 +125,9 @@ abstract class AbstractEngagementIntegrationTest {
         registry.add("spring.data.redis.password", () -> "");
 
         registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
+        registry.add("app.clients.ai-base-url", () -> "http://127.0.0.1:" + mockAiServer.getAddress().getPort());
+        registry.add("app.clients.ai-timeout-ms", () -> "2000");
+        registry.add("app.moderation.enabled", () -> "true");
         registry.add("app.surveys.anon-batch-size", () -> "2");
         registry.add("app.surveys.anon-receive-timeout-ms", () -> "400");
         registry.add("management.health.mail.enabled", () -> "false");
