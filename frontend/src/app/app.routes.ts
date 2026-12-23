@@ -170,6 +170,18 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'chat',
+        canActivate: [authGuard, guidedTourGuard],
+        loadComponent: () =>
+          import('./features/chat/chat.component').then((m) => m.ChatComponent)
+      },
+      {
+        path: 'courses/:courseId/chat',
+        canActivate: [authGuard, guidedTourGuard],
+        loadComponent: () =>
+          import('./features/chat/chat.component').then((m) => m.ChatComponent)
+      },
+      {
         path: 'workspace',
         canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>

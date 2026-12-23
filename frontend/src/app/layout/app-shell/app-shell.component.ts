@@ -17,6 +17,7 @@ import {
   LogOut,
   LucideAngularModule,
   Menu,
+  MessageSquare,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -58,6 +59,7 @@ export class AppShellComponent {
   readonly MenuIcon = Menu;
   readonly DashboardIcon = LayoutDashboard;
   readonly CoursesIcon = BookOpen;
+  readonly ChatIcon = MessageSquare;
   readonly ParametersIcon = SlidersHorizontal;
   readonly AiModelsIcon = Cpu;
   readonly AiCalibrationIcon = ShieldCheck;

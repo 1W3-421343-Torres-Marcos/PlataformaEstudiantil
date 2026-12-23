@@ -7,6 +7,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
 
@@ -37,6 +38,8 @@ abstract class AbstractEngagementIntegrationTest {
     static final GenericContainer<?> redis = new GenericContainer<>("redis:7-alpine")
             .withExposedPorts(6379);
 
+    static final MongoDBContainer mongo = new MongoDBContainer("mongo:7");
+
     protected static final AtomicReference<MockModerationResponse> MOCK_MODERATION_RESPONSE =
             new AtomicReference<>(new MockModerationResponse(200,
                     "{\"allowed\":true,\"severity\":\"NONE\",\"categories\":[],\"userMessageKey\":\"moderation.allowed\"}"));
@@ -49,6 +52,7 @@ abstract class AbstractEngagementIntegrationTest {
         postgres.start();
         rabbitmq.start();
         redis.start();
+        mongo.start();
         provisionIsolatedDatabases();
     }
 
@@ -123,6 +127,8 @@ abstract class AbstractEngagementIntegrationTest {
         registry.add("spring.data.redis.host", redis::getHost);
         registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
         registry.add("spring.data.redis.password", () -> "");
+
+        registry.add("spring.data.mongodb.uri", () -> mongo.getReplicaSetUrl("engagement_chat"));
 
         registry.add("app.security.gateway-internal-secret", () -> GATEWAY_SECRET);
         registry.add("app.clients.ai-base-url", () -> "http://127.0.0.1:" + mockAiServer.getAddress().getPort());

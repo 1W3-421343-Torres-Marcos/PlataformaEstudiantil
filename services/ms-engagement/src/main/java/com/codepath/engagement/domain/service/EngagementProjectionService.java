@@ -42,6 +42,7 @@ public class EngagementProjectionService {
     private final SurveyPeriodRepository surveyPeriodRepository;
     private final ParameterCacheReader parameterCacheReader;
     private final NotificationService notificationService;
+    private final ChatPurgeService chatPurgeService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
 
@@ -53,6 +54,7 @@ public class EngagementProjectionService {
             SurveyPeriodRepository surveyPeriodRepository,
             ParameterCacheReader parameterCacheReader,
             NotificationService notificationService,
+            ChatPurgeService chatPurgeService,
             ObjectMapper objectMapper,
             Clock clock
     ) {
@@ -63,6 +65,7 @@ public class EngagementProjectionService {
         this.surveyPeriodRepository = surveyPeriodRepository;
         this.parameterCacheReader = parameterCacheReader;
         this.notificationService = notificationService;
+        this.chatPurgeService = chatPurgeService;
         this.objectMapper = objectMapper;
         this.clock = clock;
     }
@@ -309,6 +312,7 @@ public class EngagementProjectionService {
         courseRepository.save(course);
 
         ensureClosingSurveyPeriod(courseId, course.getTitle(), archivedAt, now);
+        chatPurgeService.purgeSocialChatForCourse(courseId, "COURSE_ARCHIVED");
     }
 
     private void handleEnrollmentActive(String eventType, Map<String, Object> payload, Instant now) {
