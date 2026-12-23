@@ -173,3 +173,71 @@ export interface UpdateTemplateRequest {
   bodyTemplate: string;
   enabled: boolean;
 }
+
+export interface ChatWsTicketView {
+  ticket: string;
+  expiresAt: string;
+}
+
+export interface ChatChannelView {
+  id: string;
+  courseId: string;
+  channelType: 'GROUP_ACADEMIC' | 'GROUP_SOCIAL' | 'DM_ACADEMIC' | 'DM_SOCIAL';
+  collectionName: 'chat_social' | 'chat_academic';
+  title: string;
+  participantAId: string | null;
+  participantBId: string | null;
+  lastSequenceNumber: number;
+}
+
+export interface ChatMessageView {
+  id: string;
+  channelId: string;
+  courseId: string;
+  collectionName: 'chat_social' | 'chat_academic';
+  sequenceNumber: number;
+  senderUserId: string;
+  senderRole: string;
+  content: string;
+  replyToMessageId: string | null;
+  quoteText: string | null;
+  deliveryStatus: 'DELIVERED' | 'BLOCKED_MODERATION' | 'REMOVED';
+  blockedByModeration: boolean;
+  appealAllowed: boolean;
+  moderationSeverity: string;
+  moderationCategories: string[];
+  createdAt: string;
+}
+
+export interface ChatAppealView {
+  id: string;
+  courseId: string;
+  channelId: string;
+  messageId: string;
+  authorUserId: string;
+  reason: string;
+  status: 'OPEN' | 'APPROVED' | 'REJECTED';
+  resolutionNote: string | null;
+  createdAt: string;
+  contextMessages: ChatMessageView[];
+}
+
+export interface ChatReportView {
+  id: string;
+  courseId: string;
+  channelId: string;
+  messageId: string;
+  sequenceNumber: number;
+  reporterUserId: string;
+  reason: string;
+  status: 'OPEN' | 'RESOLVED_KEEP' | 'RESOLVED_REMOVE';
+  resolutionNote: string | null;
+  createdAt: string;
+  contextMessages: ChatMessageView[];
+}
+
+export interface ChatModerationQueueView {
+  courseId: string;
+  openAppeals: ChatAppealView[];
+  openReports: ChatReportView[];
+}

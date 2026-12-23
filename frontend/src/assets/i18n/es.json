@@ -35,6 +35,8 @@
       "SURVEY_PERIOD_CLOSED": "El periodo de encuesta se encuentra cerrado.",
       "SURVEY_COMMENT_MODERATION_BLOCKED": "Tu comentario no cumple las normas de convivencia o respeto. Reescribilo para enviarlo.",
       "MODERATION_SERVICE_UNAVAILABLE": "El servicio de moderación no está disponible temporalmente. Reintenta en unos segundos.",
+      "CHAT_ATTACHMENTS_FORBIDDEN": "El chat interno no admite archivos adjuntos, imágenes ni etiquetas multimedia.",
+      "COURSE_ARCHIVED_CHAT_READ_ONLY": "El curso está archivado: el chat se encuentra en modo solo lectura.",
       "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
@@ -49,6 +51,7 @@
     "menuToggleAria": "Alternar menú lateral",
     "dashboard": "Inicio y estado",
     "courses": "Cursos",
+    "chat": "Chat interno",
     "parameters": "Parámetros PAR-*",
     "aiModels": "Modelos y Golden Set IA",
     "adminKpis": "KPIs Plataforma",
@@ -1060,6 +1063,56 @@
       "transcriptFailed": "No se pudo recuperar la transcripción asociada.",
       "noteRequired": "Ingresa una nota de auditoría de al menos 3 caracteres.",
       "reviewFailed": "No se pudo registrar la revisión de la muestra."
+    }
+  },
+  "chat": {
+    "title": "Chat interno",
+    "subtitle": "Canales académicos y sociales en tiempo real con moderación automática (sin adjuntos).",
+    "channelsTitle": "Canales",
+    "empty": "Todavía no hay mensajes en este canal.",
+    "replyingTo": "Respondiendo a mensaje",
+    "noAttachmentsHint": "Solo texto enriquecido · Sin archivos ni imágenes",
+    "placeholder": "Escribe un mensaje respetuoso (**negrita**, *cursiva*, `código`)...",
+    "archivedReadOnly": "Este curso está archivado. El chat se encuentra en modo solo lectura.",
+    "ws": {
+      "disconnected": "WS desconectado",
+      "connecting": "Conectando...",
+      "connected": "En vivo (WS)",
+      "reconnecting": "Reconectando WS..."
+    },
+    "actions": {
+      "send": "Enviar",
+      "replyQuote": "Citar",
+      "report": "Reportar",
+      "appeal": "Apelar bloqueo",
+      "cancel": "Cancelar",
+      "submitAppeal": "Enviar apelación",
+      "submitReport": "Enviar reporte",
+      "approve": "Aprobar y entregar",
+      "reject": "Mantener bloqueo",
+      "keep": "Conservar",
+      "remove": "Retirar"
+    },
+    "moderation": {
+      "blockedBadge": "Bloqueado por moderación",
+      "blockedNotice": "Tu mensaje fue retenido por moderación. Puedes presentar una apelación docente.",
+      "appealSent": "Apelación registrada en la bandeja del docente.",
+      "reportSent": "Reporte enviado al equipo docente.",
+      "appealTitle": "Apelar mensaje retenido",
+      "appealPlaceholder": "Explica brevemente por qué debería revisarse...",
+      "reportTitle": "Reportar mensaje",
+      "reportPlaceholder": "Describe el motivo del reporte...",
+      "queueTitle": "Cola de moderación docente",
+      "resolutionNotePlaceholder": "Nota de resolución (opcional)...",
+      "appealLabel": "Apelación",
+      "reportLabel": "Reporte"
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar los canales o mensajes del chat.",
+      "sendFailed": "No se pudo enviar el mensaje.",
+      "appealFailed": "No se pudo registrar la apelación.",
+      "reportFailed": "No se pudo enviar el reporte.",
+      "resolveFailed": "No se pudo resolver el caso de moderación."
     }
   }
 }

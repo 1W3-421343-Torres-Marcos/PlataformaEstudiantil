@@ -3,6 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AdminKpisView,
+  ChatAppealView,
+  ChatChannelView,
+  ChatMessageView,
+  ChatModerationQueueView,
+  ChatReportView,
+  ChatWsTicketView,
   CourseKpisView,
   CourseSurveyStatusView,
   CreateSurveyPeriodRequest,
@@ -94,6 +100,78 @@ export class EngagementService {
     return this.http.put<NotificationTemplateView>(
       `${this.baseUrl}/courses/${courseId}/notification-templates/${encodeURIComponent(eventType)}`,
       payload
+    );
+  }
+
+  issueChatWsTicket(): Observable<ChatWsTicketView> {
+    return this.http.post<ChatWsTicketView>(`${this.baseUrl}/chat/ws-ticket`, {});
+  }
+
+  listChatChannels(courseId: string): Observable<ChatChannelView[]> {
+    return this.http.get<ChatChannelView[]>(`${this.baseUrl}/courses/${courseId}/chat/channels`);
+  }
+
+  openDirectChat(courseId: string, targetUserId: string, targetRole: string): Observable<ChatChannelView> {
+    return this.http.post<ChatChannelView>(`${this.baseUrl}/courses/${courseId}/chat/dm`, {
+      targetUserId,
+      targetRole
+    });
+  }
+
+  listChatMessages(channelId: string): Observable<ChatMessageView[]> {
+    return this.http.get<ChatMessageView[]>(`${this.baseUrl}/chat/channels/${channelId}/messages`);
+  }
+
+  sendChatMessage(
+    channelId: string,
+    payload: { content: string; replyToMessageId?: string | null; quoteText?: string | null }
+  ): Observable<ChatMessageView> {
+    return this.http.post<ChatMessageView>(
+      `${this.baseUrl}/chat/channels/${channelId}/messages`,
+      payload
+    );
+  }
+
+  createChatAppeal(channelId: string, messageId: string, reason: string): Observable<ChatAppealView> {
+    return this.http.post<ChatAppealView>(`${this.baseUrl}/chat/appeals`, {
+      channelId,
+      messageId,
+      reason
+    });
+  }
+
+  resolveChatAppeal(
+    appealId: string,
+    decision: 'APPROVE' | 'REJECT',
+    note: string
+  ): Observable<ChatAppealView> {
+    return this.http.post<ChatAppealView>(`${this.baseUrl}/chat/appeals/${appealId}/resolve`, {
+      decision,
+      note
+    });
+  }
+
+  reportChatMessage(channelId: string, messageId: string, reason: string): Observable<ChatReportView> {
+    return this.http.post<ChatReportView>(`${this.baseUrl}/chat/messages/${messageId}/report`, {
+      channelId,
+      reason
+    });
+  }
+
+  resolveChatReport(
+    reportId: string,
+    decision: 'KEEP' | 'REMOVE',
+    note: string
+  ): Observable<ChatReportView> {
+    return this.http.post<ChatReportView>(`${this.baseUrl}/chat/reports/${reportId}/resolve`, {
+      decision,
+      note
+    });
+  }
+
+  getChatModerationQueue(courseId: string): Observable<ChatModerationQueueView> {
+    return this.http.get<ChatModerationQueueView>(
+      `${this.baseUrl}/courses/${courseId}/chat/moderation-queue`
     );
   }
 }

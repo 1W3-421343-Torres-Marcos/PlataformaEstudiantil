@@ -116,4 +116,37 @@ class SseTicketAuthenticationWebFilterTest {
 
         verifyNoInteractions(redisTemplate);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void consumesWsChatTicketWithGetAndDeleteOnceAndSetsAuthentication() {
+        ReactiveStringRedisTemplate redisTemplate = mock(ReactiveStringRedisTemplate.class);
+        ReactiveValueOperations<String, String> ops = mock(ReactiveValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.getAndDelete("ws:ticket:ws-999"))
+                .thenReturn(Mono.just("{\"user_id\":\"u-99\",\"role\":\"PROFESOR\",\"email\":\"prof@codepath.edu.ar\"}"));
+
+        SseTicketAuthenticationWebFilter filter = new SseTicketAuthenticationWebFilter(redisTemplate, objectMapper);
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/ws/chat?ticket=ws-999").build()
+        );
+
+        AtomicInteger calls = new AtomicInteger();
+        AtomicReference<Authentication> capturedAuth = new AtomicReference<>();
+        WebFilterChain chain = ex -> {
+            calls.incrementAndGet();
+            return ReactiveSecurityContextHolder.getContext()
+                    .map(SecurityContext::getAuthentication)
+                    .doOnNext(capturedAuth::set)
+                    .then();
+        };
+
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+
+        verify(ops).getAndDelete("ws:ticket:ws-999");
+        assertEquals(1, calls.get());
+        SseTicketAuthenticationToken token = assertInstanceOf(SseTicketAuthenticationToken.class, capturedAuth.get());
+        assertEquals("u-99", token.getUserId());
+        assertEquals("PROFESOR", token.getRole());
+    }
 }

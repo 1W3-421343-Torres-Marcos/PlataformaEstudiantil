@@ -434,6 +434,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
       redis:
         condition: service_healthy
       rabbitmq:
@@ -451,6 +453,11 @@ services:
       SURVEYS_ANON_DB_NAME: ${SURVEYS_ANON_DB_NAME}
       SURVEYS_ANON_DB_USER: ${SURVEYS_ANON_DB_USER}
       SURVEYS_ANON_DB_PASSWORD: ${SURVEYS_ANON_DB_PASSWORD}
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      ENGAGEMENT_MONGO_DB: ${ENGAGEMENT_MONGO_DB}
+      ENGAGEMENT_MONGO_USER: ${ENGAGEMENT_MONGO_USER}
+      ENGAGEMENT_MONGO_PASSWORD: ${ENGAGEMENT_MONGO_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -502,6 +509,7 @@ services:
       MS_GAMIFICATION_URI: http://ms-gamification:8083
       MS_AI_URI: http://ms-ai:8084
       MS_ENGAGEMENT_URI: http://ms-engagement:8085
+      MS_ENGAGEMENT_WS_URI: ws://ms-engagement:8085
     volumes:
       - ./data/dev-keys:/app/keys:ro
     ports:

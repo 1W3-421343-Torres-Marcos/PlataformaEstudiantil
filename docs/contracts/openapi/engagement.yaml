@@ -30,6 +30,8 @@ tags:
     description: Agregacion automatica de KPI-01..07 con visibilidad condicionada a cierre y PAR-18
   - name: Notifications
     description: Motor de notificaciones in-app SSE con ticket efimero Redis y plantillas por curso (RF-NOT-01..07)
+  - name: Chat
+    description: Chat interno WebSocket (chat_social / chat_academic), moderacion previa, apelaciones y purga social (RF-CHT-01..14)
 
 paths:
   /health:
@@ -510,6 +512,119 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Solo profesor titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /chat/ws-ticket:
+    post:
+      operationId: issueChatWsTicket
+      summary: Emite ticket efimero Redis (ws:ticket) para abrir WebSocket /ws/chat
+      tags: [Chat]
+      x-rf-ids: [RF-CHT-01..14]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Ticket emitido
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/chat/channels:
+    get:
+      operationId: listCourseChatChannels
+      summary: Lista o aprovisiona canales grupales y directos del curso
+      tags: [Chat]
+      x-rf-ids: [RF-CHT-01..06]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Canales accesibles del curso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /chat/channels/{channelId}/messages:
+    post:
+      operationId: sendChatMessage
+      summary: Envia mensaje tras sanitizacion sin adjuntos y moderacion IA sincrona
+      tags: [Chat]
+      x-rf-ids: [RF-CHT-01..12]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Mensaje persistido (entregado o retenido por moderacion)
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Adjunto o imagen prohibida (CHAT_ATTACHMENTS_FORBIDDEN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Curso archivado (CHAT solo lectura)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/chat/moderation-queue:
+    get:
+      operationId: getChatModerationQueue
+      summary: Bandeja docente de apelaciones y reportes de chat con contexto +-1
+      tags: [Chat]
+      x-rf-ids: [RF-CHT-09..14]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Apelaciones y reportes abiertos
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Solo ADMIN o PROFESOR
           content:
             application/json:
               schema:

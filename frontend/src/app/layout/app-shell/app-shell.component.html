@@ -45,6 +45,17 @@
         </span>
       </a>
 
+      <a
+        routerLink="/chat"
+        routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+        class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+      >
+        <lucide-icon [img]="ChatIcon" [size]="18" [strokeWidth]="1.75" />
+        @if (!sidebarCollapsed()) {
+          <span>{{ 'nav.chat' | translate }}</span>
+        }
+      </a>
+
       @if (isAdmin()) {
         <a
           routerLink="/admin/parameters"

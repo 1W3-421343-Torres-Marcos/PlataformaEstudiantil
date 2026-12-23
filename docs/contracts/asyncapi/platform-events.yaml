@@ -803,6 +803,46 @@ channels:
       message:
         $ref: "#/components/messages/AiAuditReviewedMessage"
 
+  chat.message.reported:
+    description: Publicado por ms-engagement cuando un usuario reporta un mensaje en chat interno.
+    x-rf-ids: [RF-CHT-13, RF-CHT-14]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChatMessageReported
+      summary: Emitido al registrar un reporte en chat interno
+      description: Notifica al equipo docente para revisar el mensaje reportado junto con sus vecinos +-1.
+      tags:
+        - name: engagement
+      message:
+        $ref: "#/components/messages/ChatMessageReportedMessage"
+
+  chat.social.purged:
+    description: Publicado por ms-engagement tras ejecutar purga fisica de chat_social al archivar el curso.
+    x-rf-ids: [RF-CHT-08, RF-NFR-01]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishChatSocialPurged
+      summary: Emitido al purgar fisicamente chat_social
+      description: Audita cantidad de mensajes eliminados fisicamente y retenidos por reporte o severidad media/alta.
+      tags:
+        - name: engagement
+      message:
+        $ref: "#/components/messages/ChatSocialPurgedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -1140,6 +1180,30 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/AiAuditReviewedPayload"
+
+    ChatMessageReportedMessage:
+      name: ChatMessageReportedMessage
+      title: ChatMessageReportedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChatMessageReportedPayload"
+
+    ChatSocialPurgedMessage:
+      name: ChatSocialPurgedMessage
+      title: ChatSocialPurgedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ChatSocialPurgedPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -1935,3 +1999,36 @@ components:
           format: uuid
         review_note:
           type: string
+
+    ChatMessageReportedPayload:
+      type: object
+      required: [course_id, channel_id, message_id, report_id, reporter_user_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        channel_id:
+          type: string
+          format: uuid
+        message_id:
+          type: string
+        report_id:
+          type: string
+          format: uuid
+        reporter_user_id:
+          type: string
+          format: uuid
+
+    ChatSocialPurgedPayload:
+      type: object
+      required: [course_id, trigger_reason, purged_count, retained_count]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        trigger_reason:
+          type: string
+        purged_count:
+          type: integer
+        retained_count:
+          type: integer
