@@ -298,6 +298,45 @@
     "actions": {
       "removeNode": "Quitar"
     },
+    "graph": {
+      "tabGraph": "Editor visual (Grafo)",
+      "tabList": "Vista lista",
+      "editorHint": "Arrastra secciones y conecta salidas con entradas para definir prerequisitos acíclicos (DAG).",
+      "readOnlyHint": "Vista gráfica de solo lectura del recorrido y reglas de desbloqueo.",
+      "saveLayout": "Guardar grafo",
+      "savedBanner": "Grafo y reglas de desbloqueo guardados correctamente.",
+      "inspectorTitle": "Regla de desbloqueo de sección",
+      "sectionTitleLabel": "Título de la sección",
+      "ruleTypeLabel": "Tipo de regla",
+      "xpPlaceholder": "Umbral de XP requerido",
+      "badgePlaceholder": "Código de insignia (ej: ONBOARDING_PIONEER)",
+      "challengePlaceholder": "Seleccionar desafío requerido",
+      "datePlaceholder": "Fecha de habilitación",
+      "saveRule": "Guardar regla",
+      "edgesTitle": "Conexiones activas",
+      "removeEdge": "Quitar conexión",
+      "nodesCount": "nodos",
+      "lockedHint": "Requisitos pendientes de desbloqueo",
+      "rules": {
+        "XP_THRESHOLD": "Umbral de XP",
+        "BADGE": "Insignia",
+        "CHALLENGE": "Desafío específico",
+        "DATE": "Fecha",
+        "COMPOSITE_ALL": "Regla compuesta (todas)"
+      }
+    },
+    "bestPractices": {
+      "title": "Asistencia de buenas prácticas",
+      "codes": {
+        "NO_MANDATORY_CHALLENGES": "No hay desafíos obligatorios definidos en el roadmap.",
+        "SECTION_WITHOUT_NODES": "Una sección no contiene nodos ni desafíos vinculados.",
+        "ORPHAN_SECTION": "Una sección no tiene predecesor conectado en el grafo.",
+        "STEEP_DIFFICULTY_JUMP": "Hay un salto brusco de dificultad (Básico a Avanzado).",
+        "XP_THRESHOLD_UNREACHABLE": "El umbral de XP podría resultar inalcanzable con los nodos actuales.",
+        "UNLOCK_DATE_UNORDERED": "Una sección dependiente tiene fecha anterior a su predecesora.",
+        "EXCESSIVE_NODES_IN_SECTION": "Una sección supera los 8 nodos recomendados."
+      }
+    },
     "authoring": {
       "addSectionTitle": "Agregar sección lineal",
       "sectionTitlePlaceholder": "Título de la sección",

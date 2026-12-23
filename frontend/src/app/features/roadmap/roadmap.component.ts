@@ -17,17 +17,19 @@ import {
   ChallengeCategory,
   ChallengeDifficulty,
   ChallengeView,
-  CourseRoadmapView
+  CourseRoadmapView,
+  RoadmapBestPracticeView
 } from '../../core/models/academic.models';
 import { AcademicService } from '../../core/services/academic.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ParsedApiError, parseApiError } from '../../core/utils/api-error.util';
+import { RoadmapCanvasComponent } from '../../shared/components/roadmap-canvas/roadmap-canvas.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-roadmap',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, LucideAngularModule, StatusBadgeComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, LucideAngularModule, StatusBadgeComponent, RoadmapCanvasComponent],
   templateUrl: './roadmap.component.html'
 })
 export class RoadmapComponent implements OnInit {
@@ -47,6 +49,8 @@ export class RoadmapComponent implements OnInit {
   readonly courseId = signal('');
   readonly roadmap = signal<CourseRoadmapView | null>(null);
   readonly challenges = signal<ChallengeView[]>([]);
+  readonly bestPractices = signal<RoadmapBestPracticeView[]>([]);
+  readonly viewMode = signal<'GRAPH' | 'LIST'>('GRAPH');
   readonly apiError = signal<ParsedApiError | null>(null);
 
   readonly isManager = computed(() => {
@@ -117,6 +121,12 @@ export class RoadmapComponent implements OnInit {
         this.newSectionOrder.set(view.sections.length);
         if (!this.targetSectionId() && view.sections.length > 0) {
           this.targetSectionId.set(view.sections[0].id);
+        }
+        if (this.isManager()) {
+          this.academicService.getRoadmapBestPractices(this.courseId()).subscribe({
+            next: (tips) => this.bestPractices.set(tips),
+            error: () => this.bestPractices.set([])
+          });
         }
         const selectedSec = view.sections.find((s) => s.id === this.targetSectionId());
         if (selectedSec) {
