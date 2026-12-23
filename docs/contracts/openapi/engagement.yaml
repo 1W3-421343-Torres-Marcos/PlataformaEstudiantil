@@ -150,6 +150,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Comentario extremo bloqueado por el Agente Moderador IA (requiere reescritura sin apelacion)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Servicio de moderacion IA temporalmente no disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /surveys/{surveyPeriodId}/decline:
     post:

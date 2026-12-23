@@ -40,6 +40,8 @@ tags:
     description: Golden Set en 2 niveles (PAR-14), calibración bloqueante y alertas pre-inicio (RF-IA-28..36b)
   - name: Appeals
     description: Apelaciones de alumnos, override docente auditado y resiliencia/DLQ (RF-IA-25..27)
+  - name: Moderation
+    description: Moderación síncrona interna de comentarios anónimos y mensajes de chat (RF-ENC-07, RF-CHT-09..12)
 
 paths:
   /health:
@@ -1019,6 +1021,39 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /internal/moderate:
+    post:
+      operationId: moderateTextInternal
+      summary: Moderación síncrona interna (X-Gateway-Secret)
+      description: >
+        Evalúa convivencia e integridad académica en dos capas (heurística determinista + LLM MODERATOR)
+        sin exponer reglas ni almacenar PII o texto. Para SURVEY_COMMENT, courseId siempre se ignora y
+        se persiste NULL (anonimato estructural, RF-ENC-07).
+      tags: [Moderation]
+      x-rf-ids: [RF-ENC-07, RF-CHT-09..12]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModerateTextRequest"
+      responses:
+        "200":
+          description: Decisión de moderación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModerationDecisionResponse"
+        "400":
+          description: Payload inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1654,3 +1689,34 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiAppealResponse"
+
+    ModerateTextRequest:
+      type: object
+      required: [context, text]
+      properties:
+        context:
+          type: string
+          enum: [SURVEY_COMMENT, CHAT_SOCIAL, CHAT_ACADEMIC]
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        courseId:
+          type: [string, "null"]
+          format: uuid
+
+    ModerationDecisionResponse:
+      type: object
+      required: [allowed, severity, categories, userMessageKey]
+      properties:
+        allowed:
+          type: boolean
+        severity:
+          type: string
+          enum: [NONE, LOW, MEDIUM, HIGH]
+        categories:
+          type: array
+          items:
+            type: string
+        userMessageKey:
+          type: string

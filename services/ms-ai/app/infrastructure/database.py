@@ -274,6 +274,40 @@ class AiAppeal(Base):
     )
 
 
+class AiModerationEvent(Base):
+    __tablename__ = "ai_moderation_events"
+    __table_args__ = (
+        CheckConstraint(
+            "context IN ('SURVEY_COMMENT', 'CHAT_SOCIAL', 'CHAT_ACADEMIC')",
+            name="ck_ai_moderation_events_context",
+        ),
+        CheckConstraint(
+            "decision IN ('ALLOW', 'BLOCK')",
+            name="ck_ai_moderation_events_decision",
+        ),
+        CheckConstraint(
+            "severity IN ('NONE', 'LOW', 'MEDIUM', 'HIGH')",
+            name="ck_ai_moderation_events_severity",
+        ),
+        CheckConstraint(
+            "(context <> 'SURVEY_COMMENT') OR (course_id IS NULL)",
+            name="ck_ai_moderation_events_survey_no_course",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    context: Mapped[str] = mapped_column(String(24), nullable=False)
+    course_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    categories_json: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    model_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:

@@ -91,4 +91,31 @@ describe('CsatSurveyModalComponent', () => {
 
     expect(emittedGate).toBeTrue();
   });
+
+  it('muestra alerta de reescritura sin boton de apelacion ante SURVEY_COMMENT_MODERATION_BLOCKED', () => {
+    const fixture = TestBed.createComponent(CsatSurveyModalComponent);
+    fixture.componentRef.setInput('survey', sampleSurvey);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    comp.setScore(1, 1);
+    comp.setScore(2, 4);
+    comp.setScore(3, 4);
+    comp.commentText.set('Texto rechazado por moderacion');
+    comp.submit();
+
+    const req = httpMock.expectOne('/api/v1/engagement/surveys/per-1/submit');
+    req.flush(
+      { error: 'SURVEY_COMMENT_MODERATION_BLOCKED', message: 'Reescribi tu comentario' },
+      { status: 422, statusText: 'Unprocessable Entity' }
+    );
+    fixture.detectChanges();
+
+    expect(comp.moderationBlocked()).toBeTrue();
+    expect(comp.dim1Score()).toBe(1);
+    expect(comp.commentText()).toBe('Texto rechazado por moderacion');
+    const alert = fixture.nativeElement.querySelector('[data-testid="survey-moderation-alert"]');
+    expect(alert).not.toBeNull();
+    expect(fixture.nativeElement.textContent.toLowerCase()).not.toContain('apelar comentario');
+  });
 });

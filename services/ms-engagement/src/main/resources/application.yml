@@ -58,6 +58,11 @@ app:
       driver-class-name: org.postgresql.Driver
   security:
     gateway-internal-secret: ${GATEWAY_INTERNAL_SECRET:dev_gateway_internal_secret}
+  clients:
+    ai-base-url: ${MS_AI_URI:http://localhost:8084}
+    ai-timeout-ms: ${MS_AI_TIMEOUT_MS:4000}
+  moderation:
+    enabled: ${MODERATION_ENABLED:true}
   messaging:
     events-exchange: codepath.events
   surveys:
