@@ -308,6 +308,54 @@ class AiModerationEvent(Base):
     )
 
 
+class CourseP90BorderProjection(Base):
+    __tablename__ = "course_p90_border_projections"
+
+    course_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    total_students: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cut_size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    border_student_ids_json: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class AiAuditSample(Base):
+    __tablename__ = "ai_audit_samples"
+    __table_args__ = (
+        CheckConstraint(
+            "sampling_reason IN ('P90_BORDER', 'RANDOM_10PCT')",
+            name="ck_ai_audit_samples_reason",
+        ),
+        CheckConstraint(
+            "status IN ('PENDING_REVIEW', 'CONFIRMED', 'OVERRIDDEN')",
+            name="ck_ai_audit_samples_status",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    evaluation_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("ai_evaluations.id"), nullable=False, unique=True
+    )
+    submission_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    course_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    student_user_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    sampling_reason: Mapped[str] = mapped_column(String(24), nullable=False)
+    par10_percent_snapshot: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="PENDING_REVIEW")
+    original_final_score: Mapped[float] = mapped_column(Float, nullable=False)
+    original_modifier_pct: Mapped[float] = mapped_column(Float, nullable=False)
+    reviewed_scores_json: Mapped[dict | None] = mapped_column(JsonType, nullable=True)
+    reviewed_final_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reviewed_modifier_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:

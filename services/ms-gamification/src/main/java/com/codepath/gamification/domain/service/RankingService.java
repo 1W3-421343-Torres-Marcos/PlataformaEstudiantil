@@ -100,6 +100,41 @@ public class RankingService {
                 );
             }
         }
+
+        List<UUID> borderStudentIds = computeP90BorderStudentIds(sorted, cutSize);
+        eventPublisher.publishRankingP90BorderUpdated(courseId, totalStudents, cutSize, borderStudentIds);
+    }
+
+    @Transactional(readOnly = true)
+    public P90BorderView getP90BorderStudentsInternal(UUID courseId) {
+        List<CourseStudentWalletEntity> sorted = new ArrayList<>(walletRepository.findByCourseId(courseId));
+        sorted.sort(RANKING_COMPARATOR);
+        int totalStudents = sorted.size();
+        boolean percentilesActive = totalStudents >= MIN_STUDENTS_FOR_PERCENTILES;
+        int cutSize = computeCutSize(totalStudents, percentilesActive);
+        List<UUID> borderStudentIds = computeP90BorderStudentIds(sorted, cutSize);
+        return new P90BorderView(courseId, totalStudents, cutSize, borderStudentIds);
+    }
+
+    public List<UUID> computeP90BorderStudentIds(List<CourseStudentWalletEntity> sorted, int cutSize) {
+        int total = sorted.size();
+        if (total == 0) {
+            return List.of();
+        }
+        int startPos;
+        int endPos;
+        if (total >= MIN_STUDENTS_FOR_PERCENTILES) {
+            startPos = Math.max(1, cutSize - 1);
+            endPos = Math.min(total, cutSize + 2);
+        } else {
+            startPos = 1;
+            endPos = Math.min(2, total);
+        }
+        List<UUID> ids = new ArrayList<>();
+        for (int pos = startPos; pos <= endPos; pos++) {
+            ids.add(sorted.get(pos - 1).getStudentUserId());
+        }
+        return ids;
     }
 
     @Transactional(readOnly = true)
@@ -260,6 +295,14 @@ public class RankingService {
             List<Integer> levelThresholds,
             RankingEntryView myRow,
             List<RankingEntryView> entries
+    ) {
+    }
+
+    public record P90BorderView(
+            UUID courseId,
+            int totalStudents,
+            int cutSize,
+            List<UUID> borderStudentIds
     ) {
     }
 }

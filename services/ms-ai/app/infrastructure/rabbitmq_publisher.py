@@ -295,3 +295,37 @@ class RabbitMqEventPublisher:
             },
             correlation_id=correlation_id,
         )
+
+    async def publish_audit_reviewed(
+        self,
+        *,
+        sample_id: UUID,
+        evaluation_id: UUID,
+        submission_id: UUID,
+        course_id: UUID,
+        user_id: UUID,
+        sampling_reason: str,
+        decision: str,
+        old_modifier_pct: float,
+        new_modifier_pct: float,
+        reviewed_by: UUID,
+        review_note: str,
+        correlation_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.publish_event(
+            "ai.audit.reviewed",
+            {
+                "sample_id": str(sample_id),
+                "evaluation_id": str(evaluation_id),
+                "submission_id": str(submission_id),
+                "course_id": str(course_id),
+                "user_id": str(user_id),
+                "sampling_reason": sampling_reason,
+                "decision": decision,
+                "old_modifier_pct": old_modifier_pct,
+                "new_modifier_pct": new_modifier_pct,
+                "reviewed_by": str(reviewed_by),
+                "review_note": review_note,
+            },
+            correlation_id=correlation_id,
+        )

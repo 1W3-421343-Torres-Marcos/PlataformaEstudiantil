@@ -1008,5 +1008,58 @@
     "empty": "Aún no obtuviste insignias en este curso.",
     "featuredActive": "Destacada",
     "featureCta": "Destacar en perfil"
+  },
+  "aiAudit": {
+    "backCalibration": "Volver a calibración IA",
+    "title": "Auditoría humana de IA (PAR-10)",
+    "subtitle": "Muestreo automático de evaluaciones completadas priorizando alumnos en bordes P90.",
+    "refresh": "Actualizar bandeja",
+    "loading": "Cargando muestras...",
+    "empty": "Todavía no hay evaluaciones seleccionadas para auditoría en este curso.",
+    "listTitle": "Muestras seleccionadas",
+    "detailTitle": "Revisión y transcripción",
+    "transcriptTitle": "Transcripción alumno-Tutor IA",
+    "noTranscript": "No se encontraron transcripciones de chat asociadas a esta entrega.",
+    "noteLabel": "Nota de auditoría obligatoria",
+    "notePlaceholder": "Fundamenta la confirmación o el ajuste manual...",
+    "reviewedLabel": "Resolución registrada",
+    "selectPrompt": "Selecciona una muestra de la izquierda para auditar su transcripción y rúbrica.",
+    "openLink": "Abrir auditoría PAR-10",
+    "coverage": {
+      "completed": "Evaluaciones completadas",
+      "sampled": "Muestras / Meta",
+      "par10": "Tasa PAR-10",
+      "p90Border": "Bordes P90"
+    },
+    "reason": {
+      "P90_BORDER": "Borde P90",
+      "RANDOM_10PCT": "Muestra 10%"
+    },
+    "status": {
+      "PENDING_REVIEW": "Pendiente",
+      "CONFIRMED": "Confirmada",
+      "OVERRIDDEN": "Ajustada"
+    },
+    "dims": {
+      "autonomy": "Autonomía",
+      "clarity": "Claridad",
+      "progression": "Progresión",
+      "limits": "Límites",
+      "efficiency": "Eficiencia"
+    },
+    "actions": {
+      "confirm": "Confirmar puntaje IA",
+      "override": "Aplicar override"
+    },
+    "messages": {
+      "confirmed": "Evaluación confirmada y registrada en la auditoría.",
+      "overridden": "Override aplicado; se emitió el ajuste diferencial de XP."
+    },
+    "errors": {
+      "loadFailed": "No se pudo cargar la bandeja de auditoría humana.",
+      "transcriptFailed": "No se pudo recuperar la transcripción asociada.",
+      "noteRequired": "Ingresa una nota de auditoría de al menos 3 caracteres.",
+      "reviewFailed": "No se pudo registrar la revisión de la muestra."
+    }
   }
 }

@@ -763,6 +763,46 @@ channels:
       message:
         $ref: "#/components/messages/ShieldConsumedMessage"
 
+  ranking.p90_border.updated:
+    description: Publicado por ms-gamification cuando cambian las posiciones o bordes P90 de un curso para priorizar auditoria humana (PAR-10).
+    x-rf-ids: [RF-IA-16..18, PAR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRankingP90BorderUpdated
+      summary: Emitido por ms-gamification al recalcular bordes P90 de un curso
+      description: Sincroniza los student_user_id cercanos al corte P90 hacia ms-ai para el muestreo PAR-10.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/RankingP90BorderUpdatedMessage"
+
+  ai.audit.reviewed:
+    description: Publicado por ms-ai al confirmar o aplicar override humano sobre una muestra de auditoria PAR-10.
+    x-rf-ids: [RF-IA-16..18, PAR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiAuditReviewed
+      summary: Emitido por ms-ai al resolver una muestra de auditoria humana
+      description: Registra trazabilidad de auditoria sobre evaluaciones muestreadas (CONFIRM u OVERRIDE).
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiAuditReviewedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -1076,6 +1116,30 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/ShieldConsumedPayload"
+
+    RankingP90BorderUpdatedMessage:
+      name: RankingP90BorderUpdatedMessage
+      title: RankingP90BorderUpdatedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/RankingP90BorderUpdatedPayload"
+
+    AiAuditReviewedMessage:
+      name: AiAuditReviewedMessage
+      title: AiAuditReviewedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AiAuditReviewedPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -1820,4 +1884,54 @@ components:
           type: string
           format: uuid
         challenge_id:
+          type: string
+
+    RankingP90BorderUpdatedPayload:
+      type: object
+      required: [course_id, total_students, cut_size, border_student_ids]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        total_students:
+          type: integer
+        cut_size:
+          type: integer
+        border_student_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    AiAuditReviewedPayload:
+      type: object
+      required: [sample_id, evaluation_id, submission_id, course_id, user_id, sampling_reason, decision, old_modifier_pct, new_modifier_pct, reviewed_by]
+      properties:
+        sample_id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        submission_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        sampling_reason:
+          type: string
+        decision:
+          type: string
+        old_modifier_pct:
+          type: number
+        new_modifier_pct:
+          type: number
+        reviewed_by:
+          type: string
+          format: uuid
+        review_note:
           type: string

@@ -1,0 +1,214 @@
+<section class="mx-auto max-w-6xl space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="space-y-1">
+      <a
+        [routerLink]="['/courses', courseId, 'ai-calibration']"
+        class="inline-flex items-center gap-1.5 text-xs text-ink-secondary hover:text-ink-primary"
+      >
+        <lucide-icon [img]="ArrowLeftIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'aiAudit.backCalibration' | translate }}</span>
+      </a>
+      <h1 class="text-2xl font-semibold text-ink-primary">{{ 'aiAudit.title' | translate }}</h1>
+      <p class="text-sm text-ink-secondary">{{ 'aiAudit.subtitle' | translate }}</p>
+    </div>
+    <button
+      type="button"
+      (click)="loadSamples()"
+      class="rounded-lg border border-border bg-elevated px-3.5 py-2 text-xs font-medium text-ink-primary hover:border-brand-primary"
+    >
+      {{ 'aiAudit.refresh' | translate }}
+    </button>
+  </div>
+
+  @if (coverage(); as cov) {
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-secondary">{{ 'aiAudit.coverage.completed' | translate }}</p>
+        <p class="mt-1 font-mono text-2xl font-semibold text-ink-primary">{{ cov.completedCount }}</p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-secondary">{{ 'aiAudit.coverage.sampled' | translate }}</p>
+        <p class="mt-1 font-mono text-2xl font-semibold text-brand-secondary">
+          {{ cov.sampledCount }} / {{ cov.targetCount }}
+        </p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-secondary">{{ 'aiAudit.coverage.par10' | translate }}</p>
+        <p class="mt-1 font-mono text-2xl font-semibold text-ink-primary">{{ cov.par10Percent }}%</p>
+      </div>
+      <div class="rounded-xl border border-border bg-panel p-4">
+        <p class="text-xs text-ink-secondary">{{ 'aiAudit.coverage.p90Border' | translate }}</p>
+        <p class="mt-1 font-mono text-2xl font-semibold text-gamif-coins">{{ cov.p90BorderCount }}</p>
+      </div>
+    </div>
+  }
+
+  @if (bannerKey(); as bKey) {
+    <div class="flex items-center gap-2 rounded-lg border border-semantic-success/40 bg-semantic-success/10 px-4 py-2.5 text-xs text-semantic-success">
+      <lucide-icon [img]="CheckCircleIcon" [size]="15" [strokeWidth]="1.75" />
+      <span>{{ bKey | translate }}</span>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div class="rounded-lg border border-semantic-error/40 bg-semantic-error/10 px-4 py-2.5 text-xs text-semantic-error">
+      {{ err.i18nKey | translate }}
+    </div>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-5">
+    <div class="space-y-3 lg:col-span-2">
+      <h2 class="text-sm font-semibold text-ink-primary">{{ 'aiAudit.listTitle' | translate }}</h2>
+      @if (loading()) {
+        <p class="text-xs text-ink-secondary">{{ 'aiAudit.loading' | translate }}</p>
+      } @else {
+        @if (samples().length === 0) {
+          <div class="rounded-xl border border-dashed border-border bg-panel p-5 text-xs text-ink-secondary">
+            {{ 'aiAudit.empty' | translate }}
+          </div>
+        } @else {
+          @for (sample of samples(); track sample.id) {
+            <button
+              type="button"
+              (click)="inspectSample(sample)"
+              class="w-full rounded-xl border p-4 text-left transition"
+              [class]="selectedSample()?.id === sample.id
+                ? 'border-brand-primary bg-brand-primary/10'
+                : 'border-border bg-panel hover:border-brand-primary/50'"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  [class]="sample.samplingReason === 'P90_BORDER'
+                    ? 'border border-gamif-coins/40 bg-gamif-coins/15 text-gamif-coins'
+                    : 'border border-border bg-elevated text-ink-secondary'"
+                >
+                  {{ ('aiAudit.reason.' + sample.samplingReason) | translate }}
+                </span>
+                <span class="text-[11px] font-mono text-ink-muted">
+                  {{ ('aiAudit.status.' + sample.status) | translate }}
+                </span>
+              </div>
+              <p class="mt-2 font-mono text-xs text-ink-secondary truncate">
+                {{ sample.submissionId }}
+              </p>
+              <p class="mt-1 text-xs text-ink-primary font-mono">
+                {{ sample.originalFinalScore.toFixed(1) }} pts ({{ sample.originalModifierPct.toFixed(1) }}%)
+              </p>
+            </button>
+          }
+        }
+      }
+    </div>
+
+    <div class="lg:col-span-3">
+      @if (selectedSample(); as sel) {
+        <div class="space-y-4 rounded-xl border border-border bg-panel p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <lucide-icon [img]="FileSearchIcon" [size]="16" [strokeWidth]="1.75" class="text-brand-secondary" />
+              <h2 class="text-sm font-semibold text-ink-primary">{{ 'aiAudit.detailTitle' | translate }}</h2>
+            </div>
+            <span class="font-mono text-xs text-ink-muted">{{ ('aiAudit.status.' + sel.status) | translate }}</span>
+          </div>
+
+          <div class="space-y-2 rounded-lg border border-border bg-elevated p-3">
+            <p class="text-xs font-medium text-ink-secondary">{{ 'aiAudit.transcriptTitle' | translate }}</p>
+            @if (loadingTranscript()) {
+              <p class="text-xs text-ink-muted">{{ 'aiAudit.loading' | translate }}</p>
+            } @else {
+              @if (!transcript() || transcript()!.sessions.length === 0) {
+                <p class="text-xs text-ink-muted">{{ 'aiAudit.noTranscript' | translate }}</p>
+              } @else {
+                @for (sess of transcript()!.sessions; track sess.session_id) {
+                  <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    @for (msg of sess.messages; track $index) {
+                      <div
+                        class="rounded-lg px-3 py-2 text-xs"
+                        [class]="msg.role === 'user' ? 'bg-app text-ink-primary' : 'bg-brand-primary/10 text-ink-primary'"
+                      >
+                        <span class="font-mono text-[10px] uppercase text-ink-muted">{{ msg.role }}</span>
+                        <p class="mt-0.5 whitespace-pre-wrap">{{ msg.content }}</p>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            }
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <label class="space-y-1 text-[11px] text-ink-secondary">
+              <span>{{ 'aiAudit.dims.autonomy' | translate }}</span>
+              <input type="number" min="0" max="100" [ngModel]="overrideScores().autonomy" (ngModelChange)="updateDimension('autonomy', $event)" class="w-full rounded-lg border border-border bg-app px-2 py-1.5 font-mono text-xs text-ink-primary" />
+            </label>
+            <label class="space-y-1 text-[11px] text-ink-secondary">
+              <span>{{ 'aiAudit.dims.clarity' | translate }}</span>
+              <input type="number" min="0" max="100" [ngModel]="overrideScores().clarity" (ngModelChange)="updateDimension('clarity', $event)" class="w-full rounded-lg border border-border bg-app px-2 py-1.5 font-mono text-xs text-ink-primary" />
+            </label>
+            <label class="space-y-1 text-[11px] text-ink-secondary">
+              <span>{{ 'aiAudit.dims.progression' | translate }}</span>
+              <input type="number" min="0" max="100" [ngModel]="overrideScores().progression" (ngModelChange)="updateDimension('progression', $event)" class="w-full rounded-lg border border-border bg-app px-2 py-1.5 font-mono text-xs text-ink-primary" />
+            </label>
+            <label class="space-y-1 text-[11px] text-ink-secondary">
+              <span>{{ 'aiAudit.dims.limits' | translate }}</span>
+              <input type="number" min="0" max="100" [ngModel]="overrideScores().limits" (ngModelChange)="updateDimension('limits', $event)" class="w-full rounded-lg border border-border bg-app px-2 py-1.5 font-mono text-xs text-ink-primary" />
+            </label>
+            <label class="space-y-1 text-[11px] text-ink-secondary">
+              <span>{{ 'aiAudit.dims.efficiency' | translate }}</span>
+              <input type="number" min="0" max="100" [ngModel]="overrideScores().efficiency" (ngModelChange)="updateDimension('efficiency', $event)" class="w-full rounded-lg border border-border bg-app px-2 py-1.5 font-mono text-xs text-ink-primary" />
+            </label>
+          </div>
+
+          @if (sel.status === 'PENDING_REVIEW') {
+            <div class="space-y-2">
+              <label class="block text-xs text-ink-secondary" for="audit-note">
+                {{ 'aiAudit.noteLabel' | translate }}
+              </label>
+              <textarea
+                id="audit-note"
+                rows="2"
+                [ngModel]="note()"
+                (ngModelChange)="note.set($event)"
+                [placeholder]="'aiAudit.notePlaceholder' | translate"
+                class="w-full rounded-lg border border-border bg-app px-3 py-2 text-xs text-ink-primary"
+              ></textarea>
+            </div>
+            <div class="flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                data-testid="audit-confirm-btn"
+                [disabled]="saving()"
+                (click)="confirmSample()"
+                class="rounded-lg border border-semantic-success/50 bg-semantic-success/10 px-4 py-2 text-xs font-semibold text-semantic-success disabled:opacity-50"
+              >
+                {{ 'aiAudit.actions.confirm' | translate }}
+              </button>
+              <button
+                type="button"
+                data-testid="audit-override-btn"
+                [disabled]="saving()"
+                (click)="overrideSample()"
+                class="rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+              >
+                {{ 'aiAudit.actions.override' | translate }}
+              </button>
+            </div>
+          } @else {
+            <div class="rounded-lg border border-border bg-elevated p-3 text-xs text-ink-secondary">
+              <p class="font-medium text-ink-primary">{{ 'aiAudit.reviewedLabel' | translate }}</p>
+              <p class="mt-1">{{ sel.reviewNote }}</p>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="flex h-full items-center justify-center rounded-xl border border-dashed border-border bg-panel p-10 text-xs text-ink-secondary">
+          <div class="flex items-center gap-2">
+            <lucide-icon [img]="ShieldAlertIcon" [size]="16" [strokeWidth]="1.75" />
+            <span>{{ 'aiAudit.selectPrompt' | translate }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

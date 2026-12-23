@@ -234,3 +234,59 @@ export interface ResolveAppealRequest {
   resolution_note: string;
   new_scores?: AppealDimensionScores | null;
 }
+
+export type AuditSamplingReason = 'P90_BORDER' | 'RANDOM_10PCT';
+export type AuditSampleStatus = 'PENDING_REVIEW' | 'CONFIRMED' | 'OVERRIDDEN';
+
+export interface AuditCoverageSummary {
+  completedCount: number;
+  sampledCount: number;
+  targetCount: number;
+  par10Percent: number;
+  p90BorderCount: number;
+}
+
+export interface AiAuditSample {
+  id: string;
+  evaluationId: string;
+  submissionId: string;
+  courseId: string;
+  studentUserId: string;
+  samplingReason: AuditSamplingReason;
+  par10PercentSnapshot: number;
+  status: AuditSampleStatus;
+  originalFinalScore: number;
+  originalModifierPct: number;
+  currentScores: AppealDimensionScores | null;
+  reviewedScores: AppealDimensionScores | null;
+  reviewedFinalScore: number | null;
+  reviewedModifierPct: number | null;
+  reviewNote: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface AiAuditSampleListResponse {
+  coverage: AuditCoverageSummary;
+  items: AiAuditSample[];
+}
+
+export interface AuditTranscriptSession {
+  session_id: string;
+  messages: Array<{ role: string; content: string; timestamp?: string }>;
+}
+
+export interface AiAuditTranscriptResponse {
+  sampleId: string;
+  evaluationId: string;
+  challengeId: string;
+  studentUserId: string;
+  sessions: AuditTranscriptSession[];
+}
+
+export interface ReviewAuditSampleRequest {
+  decision: 'CONFIRM' | 'OVERRIDE';
+  note: string;
+  newScores?: AppealDimensionScores | null;
+}

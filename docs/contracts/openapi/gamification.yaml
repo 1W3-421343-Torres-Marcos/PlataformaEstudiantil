@@ -430,6 +430,43 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /internal/courses/{courseId}/p90-border-students:
+    get:
+      operationId: getInternalP90BorderStudents
+      summary: Hook interno de bordes P90 para muestreo de auditoria humana en ms-ai (PAR-10)
+      description: Protegido exclusivamente por X-Gateway-Secret (bloqueado externamente con 403 en Gateway).
+      tags: [Ranking]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: IDs de alumnos en el borde P90 del curso
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courseId, totalStudents, cutSize, borderStudentIds]
+                properties:
+                  courseId:
+                    type: string
+                    format: uuid
+                  totalStudents:
+                    type: integer
+                  cutSize:
+                    type: integer
+                  borderStudentIds:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+        "401":
+          description: Secreto interno ausente o invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /courses/{courseId}/badges:
     get:
       operationId: listCourseBadges

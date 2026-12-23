@@ -256,6 +256,27 @@ class LevelsAndRankingIntegrationTest extends AbstractGamificationIntegrationTes
         assertThat(profEntries.get(13)).containsEntry("zone", "P10");
         assertThat(profEntries.get(14)).containsEntry("zone", "P10");
 
+        // Endpoint interno de bordes P90 para ms-ai (N=15, cutSize=2 -> posiciones 1..4)
+        HttpHeaders internalHeaders = new HttpHeaders();
+        internalHeaders.set(GatewayAuthFilter.HEADER_GATEWAY_SECRET, GATEWAY_SECRET);
+        ResponseEntity<Map> borderResp = restTemplate.exchange(
+                "/internal/courses/" + courseId + "/p90-border-students",
+                HttpMethod.GET,
+                new HttpEntity<>(internalHeaders),
+                Map.class
+        );
+        assertThat(borderResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(borderResp.getBody())
+                .containsEntry("totalStudents", 15)
+                .containsEntry("cutSize", 2);
+        List<String> borderIds = (List<String>) borderResp.getBody().get("borderStudentIds");
+        assertThat(borderIds).containsExactly(
+                (String) profEntries.get(0).get("studentUserId"),
+                (String) profEntries.get(1).get("studentUserId"),
+                (String) profEntries.get(2).get("studentUserId"),
+                (String) profEntries.get(3).get("studentUserId")
+        );
+
         // 4. Vista ALUMNO en posicion intermedia (pos 6): top 3 & bottom 3 muestran solo legajo; resto intermedio enmascarado; propia visible
         UUID middleStudentId = UUID.fromString((String) profEntries.get(5).get("studentUserId"));
         HttpHeaders middleStudentHeaders = headers(middleStudentId, "ALUMNO");
