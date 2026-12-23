@@ -106,6 +106,29 @@ public class ParameterCacheReader {
         return 20;
     }
 
+    public int getPar06LifeCostCoins() {
+        return readPositiveInt("PAR-06", 300);
+    }
+
+    public int getPar07EquipmentCostCoins() {
+        return readPositiveInt("PAR-07", 500);
+    }
+
+    private int readPositiveInt(String code, int fallback) {
+        JsonNode value = readParameterValue(code);
+        if (value != null && value.isNumber()) {
+            return Math.max(0, value.asInt(fallback));
+        }
+        if (value != null && value.isTextual()) {
+            try {
+                return Math.max(0, Integer.parseInt(value.asText().trim()));
+            } catch (NumberFormatException ignored) {
+                return fallback;
+            }
+        }
+        return fallback;
+    }
+
     public List<Integer> getPar09LevelThresholds() {
         JsonNode value = readParameterValue("PAR-09");
         if (value != null && value.isArray() && !value.isEmpty()) {

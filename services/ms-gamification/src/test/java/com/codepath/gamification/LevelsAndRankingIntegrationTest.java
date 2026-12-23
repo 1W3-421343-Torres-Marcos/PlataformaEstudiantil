@@ -210,10 +210,15 @@ class LevelsAndRankingIntegrationTest extends AbstractGamificationIntegrationTes
                 "attempt_number", 1,
                 "max_retries", 3
         )));
-        // Igualar XP exacto de los 3 despues del challenge para probar desempate puro por badges / historicalLivesLost
+        // Igualar XP y fijar badges exactos de los 3 despues del challenge para probar desempate puro por badges / historicalLivesLost
         for (UUID sid : List.of(tieHighBadge, tieZeroLivesLost, tieWithLifeLost)) {
             CourseStudentWalletEntity w = walletRepository.findByCourseIdAndStudentUserId(courseId, sid).orElseThrow();
             ReflectionTestUtils.setField(w, "totalXp", 5000);
+            if (sid.equals(tieHighBadge)) {
+                ReflectionTestUtils.setField(w, "badgesCount", 2);
+            } else {
+                ReflectionTestUtils.setField(w, "badgesCount", 1);
+            }
             walletRepository.saveAndFlush(w);
         }
 

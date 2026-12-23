@@ -743,6 +743,26 @@ channels:
       message:
         $ref: "#/components/messages/BadgeAwardedMessage"
 
+  equipment.shield.consumed:
+    description: Publicado por ms-gamification cuando un escudo LIFE_SHIELD equipado evita la perdida de una vida.
+    x-rf-ids: [RF-REC-05, RF-INT-01..03]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishShieldConsumed
+      summary: Emitido por ms-gamification al consumir un escudo protector
+      description: Transporta course_id, user_id, equipment_id y challenge_id cuando el escudo preserva las vidas del alumno.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/ShieldConsumedMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -1044,6 +1064,18 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/BadgeAwardedPayload"
+
+    ShieldConsumedMessage:
+      name: ShieldConsumedMessage
+      title: ShieldConsumedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/ShieldConsumedPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -1772,4 +1804,20 @@ components:
         badge_code:
           type: string
         badge_name:
+          type: string
+
+    ShieldConsumedPayload:
+      type: object
+      required: [course_id, user_id, equipment_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        equipment_id:
+          type: string
+          format: uuid
+        challenge_id:
           type: string

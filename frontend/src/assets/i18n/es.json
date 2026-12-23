@@ -967,5 +967,39 @@
       "deleteLabel": "Dar de baja tour",
       "openResource": "Abrir recurso"
     }
+  },
+  "store": {
+    "title": "Tienda del curso",
+    "subtitle": "Canjea monedas obtenidas en este curso por vidas o equipamiento consumible (aislado por curso).",
+    "backWallet": "Volver a billetera",
+    "openCta": "Ir a la tienda",
+    "balance": "Saldo disponible",
+    "coinsUnit": "monedas",
+    "equippedCount": "Escudos equipados",
+    "buyCta": "Comprar",
+    "equipCta": "Equipar",
+    "purchasedBanner": "Compra realizada correctamente dentro del curso.",
+    "equippedBanner": "Escudo equipado y listo para proteger tu próxima vida perdida.",
+    "inventoryTitle": "Mi equipamiento en el curso",
+    "inventoryEmpty": "Todavía no compraste equipamiento en este curso.",
+    "extraLife": {
+      "title": "+1 Vida adicional",
+      "desc": "Recupera 1 vida (hasta el tope PAR-12). No borra el historial de vidas perdidas."
+    },
+    "shield": {
+      "title": "Escudo protector",
+      "desc": "Consumible de un solo uso: evita perder 1 vida al agotar los reintentos de un desafío."
+    },
+    "status": {
+      "OWNED": "Disponible",
+      "EQUIPPED": "Equipado",
+      "CONSUMED": "Consumido"
+    }
+  },
+  "badges": {
+    "title": "Insignias del curso",
+    "empty": "Aún no obtuviste insignias en este curso.",
+    "featuredActive": "Destacada",
+    "featureCta": "Destacar en perfil"
   }
 }

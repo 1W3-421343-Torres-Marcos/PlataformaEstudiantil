@@ -12,6 +12,7 @@ import com.codepath.gamification.domain.repository.CourseMandatoryChallengeRepos
 import com.codepath.gamification.domain.repository.CourseStudentWalletRepository;
 import com.codepath.gamification.domain.repository.ProcessedEventRepository;
 import com.codepath.gamification.domain.repository.StudentCompletedChallengeRepository;
+import com.codepath.gamification.domain.repository.StudentCourseEquipmentRepository;
 import com.codepath.gamification.domain.repository.SubmissionAiAdjustmentRepository;
 import com.codepath.gamification.domain.repository.WalletLedgerRepository;
 import com.codepath.gamification.domain.service.LevelCalculatorService.LevelProgress;
@@ -52,7 +53,9 @@ public class WalletLedgerService {
     private final CourseStudentWalletRepository walletRepository;
     private final WalletLedgerRepository ledgerRepository;
     private final StudentCompletedChallengeRepository completedChallengeRepository;
+    private final StudentCourseEquipmentRepository equipmentRepository;
     private final SubmissionAiAdjustmentRepository submissionAiAdjustmentRepository;
+    private final BadgeService badgeService;
     private final ParameterCacheReader parameterCacheReader;
     private final LevelCalculatorService levelCalculatorService;
     private final RankingService rankingService;
@@ -67,7 +70,9 @@ public class WalletLedgerService {
             CourseStudentWalletRepository walletRepository,
             WalletLedgerRepository ledgerRepository,
             StudentCompletedChallengeRepository completedChallengeRepository,
+            StudentCourseEquipmentRepository equipmentRepository,
             SubmissionAiAdjustmentRepository submissionAiAdjustmentRepository,
+            BadgeService badgeService,
             ParameterCacheReader parameterCacheReader,
             LevelCalculatorService levelCalculatorService,
             RankingService rankingService,
@@ -81,7 +86,9 @@ public class WalletLedgerService {
         this.walletRepository = walletRepository;
         this.ledgerRepository = ledgerRepository;
         this.completedChallengeRepository = completedChallengeRepository;
+        this.equipmentRepository = equipmentRepository;
         this.submissionAiAdjustmentRepository = submissionAiAdjustmentRepository;
+        this.badgeService = badgeService;
         this.parameterCacheReader = parameterCacheReader;
         this.levelCalculatorService = levelCalculatorService;
         this.rankingService = rankingService;
@@ -384,6 +391,13 @@ public class WalletLedgerService {
                 savedWallet.getAvailableCoins(),
                 savedWallet.getWalletVersion()
         );
+        badgeService.awardBadgeIdempotent(courseId, studentUserId, "FIRST_BLOOD_SOLVER", null, now);
+        if (savedWallet.getCompletedChallengesCount() >= 5) {
+            badgeService.awardBadgeIdempotent(courseId, studentUserId, "STREAK_5_CHALLENGES", null, now);
+        }
+        if (savedWallet.getCompletedChallengesCount() >= 3 && savedWallet.getHistoricalLivesLost() == 0) {
+            badgeService.awardBadgeIdempotent(courseId, studentUserId, "ZERO_LOSS_STREAK", null, now);
+        }
         rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
@@ -605,6 +619,33 @@ public class WalletLedgerService {
         }
         ensureCourseConfigExists(courseId, now);
         CourseStudentWalletEntity wallet = findOrCreateWalletForUpdate(courseId, studentUserId, null, null, now);
+        var equippedShields = equipmentRepository.findEquippedShieldsForUpdate(courseId, studentUserId);
+        if (!equippedShields.isEmpty()) {
+            var shield = equippedShields.get(0);
+            shield.consume(challengeId, eventId, now);
+            equipmentRepository.save(shield);
+
+            ObjectNode meta = objectMapper.createObjectNode();
+            meta.put("equipmentId", shield.getId().toString());
+            if (challengeId != null) {
+                meta.put("challengeId", challengeId.toString());
+            }
+            meta.put("lifeSaved", true);
+            meta.put("currentLivesAfter", wallet.getCurrentLives());
+            meta.put("historicalLivesLost", wallet.getHistoricalLivesLost());
+            ledgerRepository.save(WalletLedgerEntity.append(
+                    courseId, studentUserId, eventId, "SHIELD_CONSUMED_LIFE_SAVED",
+                    0, 0, 0, wallet.getTotalXp(), wallet.getAvailableCoins(), shield.getId(), meta, now
+            ));
+            eventPublisher.publishShieldConsumed(courseId, studentUserId, shield.getId(), challengeId);
+            eventPublisher.publishWalletLivesUpdated(
+                    courseId, studentUserId, wallet.getCurrentLives(), wallet.getMaxLives(),
+                    wallet.getHistoricalLivesLost(), wallet.isRecoveryRequired(), wallet.getWalletVersion()
+            );
+            log.info("Escudo LIFE_SHIELD consumido salvando vida courseId={} userId={} shieldId={}",
+                    courseId, studentUserId, shield.getId());
+            return;
+        }
         if (!wallet.deductLife(now)) {
             log.info("No se desconto vida porque currentLives ya es 0 courseId={} userId={}", courseId, studentUserId);
             return;
@@ -694,6 +735,7 @@ public class WalletLedgerService {
                 savedWallet.getAvailableCoins(),
                 savedWallet.getWalletVersion()
         );
+        badgeService.awardBadgeIdempotent(courseId, studentUserId, badgeCode, null, now);
         rankingService.recomputeZonesAndEmitChanges(courseId, now);
     }
 
