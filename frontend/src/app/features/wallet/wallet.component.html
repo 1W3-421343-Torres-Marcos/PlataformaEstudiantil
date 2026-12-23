@@ -119,6 +119,46 @@
     </div>
 
     <section class="space-y-3 rounded-xl border border-border bg-panel p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+          <lucide-icon [img]="TrophyIcon" [size]="16" [strokeWidth]="1.75" class="text-gamif-badge" />
+          <span>{{ 'badges.title' | translate }}</span>
+        </div>
+        @if (isDesktop()) {
+          <a
+            [routerLink]="['/courses', courseId(), 'store']"
+            class="rounded-lg border border-gamif-coins/50 px-3 py-1 text-xs font-medium text-gamif-coins hover:bg-gamif-coins/10"
+          >
+            {{ 'store.openCta' | translate }}
+          </a>
+        }
+      </div>
+
+      @if (badges().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'badges.empty' | translate }}</p>
+      } @else {
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          @for (b of badges(); track b.code) {
+            <div class="flex flex-col justify-between gap-2 rounded-lg border border-border bg-elevated p-3">
+              <div>
+                <p class="text-xs font-semibold text-ink-primary">{{ b.name }}</p>
+                <p class="text-[11px] text-ink-secondary">{{ b.description }}</p>
+              </div>
+              <button
+                type="button"
+                (click)="toggleFeatured(b)"
+                class="self-start rounded px-2 py-0.5 text-[11px] font-medium border"
+                [class]="b.featured ? 'border-gamif-badge bg-gamif-badge/20 text-gamif-badge' : 'border-border text-ink-secondary'"
+              >
+                {{ (b.featured ? 'badges.featuredActive' : 'badges.featureCta') | translate }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="space-y-3 rounded-xl border border-border bg-panel p-4">
       <div class="flex items-center gap-2 text-sm font-semibold text-ink-primary">
         <lucide-icon [img]="HistoryIcon" [size]="16" [strokeWidth]="1.75" class="text-brand-secondary" />
         <span>{{ 'wallet.ledgerTitle' | translate }}</span>

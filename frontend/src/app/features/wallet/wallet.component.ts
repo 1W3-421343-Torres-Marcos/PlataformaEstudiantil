@@ -13,7 +13,7 @@ import {
   Sparkles,
   Trophy
 } from 'lucide-angular';
-import { LedgerEntryView, WalletView } from '../../core/models/gamification.models';
+import { LedgerEntryView, StudentBadgeView, WalletView } from '../../core/models/gamification.models';
 import { AuthService } from '../../core/services/auth.service';
 import { GamificationService } from '../../core/services/gamification.service';
 import { ViewportService } from '../../core/services/viewport.service';
@@ -45,6 +45,7 @@ export class WalletComponent implements OnInit {
   readonly courseId = signal<string>('');
   readonly wallet = signal<WalletView | null>(null);
   readonly ledger = signal<LedgerEntryView[]>([]);
+  readonly badges = signal<StudentBadgeView[]>([]);
   readonly loading = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
 
@@ -82,6 +83,20 @@ export class WalletComponent implements OnInit {
     this.gamificationService.listLedger(id).subscribe({
       next: (entries) => this.ledger.set(entries),
       error: () => this.ledger.set([])
+    });
+
+    this.gamificationService.listBadges(id).subscribe({
+      next: (items) => this.badges.set(items),
+      error: () => this.badges.set([])
+    });
+  }
+
+  toggleFeatured(badge: StudentBadgeView): void {
+    this.gamificationService.setBadgeFeatured(this.courseId(), badge.code, !badge.featured).subscribe({
+      next: (updated) => {
+        this.badges.update((list) => list.map((b) => (b.code === updated.code ? updated : b)));
+      },
+      error: (err: unknown) => this.apiError.set(parseApiError(err))
     });
   }
 }

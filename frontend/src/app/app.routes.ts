@@ -84,6 +84,12 @@ export const routes: Routes = [
           import('./features/wallet/wallet.component').then((m) => m.WalletComponent)
       },
       {
+        path: 'courses/:courseId/store',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/store/store.component').then((m) => m.StoreComponent)
+      },
+      {
         path: 'courses/:courseId/recovery',
         canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>
