@@ -19,6 +19,7 @@ public class GamificationEventPublisher {
     public static final String ROUTING_WALLET_XP_UPDATED = "wallet.xp.updated";
     public static final String ROUTING_WALLET_LIVES_UPDATED = "wallet.lives.updated";
     public static final String ROUTING_RANKING_ZONE_CHANGED = "ranking.zone.changed";
+    public static final String ROUTING_RANKING_P90_BORDER_UPDATED = "ranking.p90_border.updated";
     public static final String ROUTING_COURSE_GRADES_CONFIRMED = "course.grades.confirmed";
     public static final String ROUTING_BADGE_AWARDED = "badge.awarded";
     public static final String ROUTING_SHIELD_CONSUMED = "equipment.shield.consumed";
@@ -144,5 +145,24 @@ public class GamificationEventPublisher {
         rabbitTemplate.convertAndSend(eventsExchange, ROUTING_SHIELD_CONSUMED, envelope);
         log.info("Evento gamification publicado routingKey={} eventId={} courseId={} userId={} equipmentId={}",
                 ROUTING_SHIELD_CONSUMED, envelope.event_id(), courseId, studentUserId, equipmentId);
+    }
+
+    public void publishRankingP90BorderUpdated(
+            UUID courseId,
+            int totalStudents,
+            int cutSize,
+            java.util.List<UUID> borderStudentIds
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        java.util.List<String> ids = borderStudentIds.stream().map(UUID::toString).toList();
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_RANKING_P90_BORDER_UPDATED, correlationId, Map.of(
+                "course_id", courseId.toString(),
+                "total_students", totalStudents,
+                "cut_size", cutSize,
+                "border_student_ids", ids
+        ));
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_RANKING_P90_BORDER_UPDATED, envelope);
+        log.info("Evento gamification publicado routingKey={} eventId={} courseId={} totalStudents={} borderCount={}",
+                ROUTING_RANKING_P90_BORDER_UPDATED, envelope.event_id(), courseId, totalStudents, ids.size());
     }
 }

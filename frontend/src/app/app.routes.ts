@@ -110,6 +110,14 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'courses/:courseId/ai-audit',
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/ai-audit/course-ai-audit.component').then(
+            (m) => m.CourseAiAuditComponent
+          )
+      },
+      {
         path: 'admin/parameters',
         canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
         loadComponent: () =>

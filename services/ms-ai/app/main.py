@@ -6,6 +6,7 @@ from redis.asyncio import Redis
 
 from app.api.routes.admin_models import router as admin_models_router
 from app.api.routes.appeals import router as appeals_router
+from app.api.routes.audit_samples import router as audit_samples_router
 from app.api.routes.calibrations import router as calibrations_router
 from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.health import router as health_router
@@ -142,6 +143,7 @@ def create_app(
     app.include_router(evaluations_router)
     app.include_router(calibrations_router)
     app.include_router(appeals_router)
+    app.include_router(audit_samples_router)
     app.include_router(moderation_router)
     return app
 

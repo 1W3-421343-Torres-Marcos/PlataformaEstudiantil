@@ -4,7 +4,11 @@ import { Observable } from 'rxjs';
 import {
   AiAppealResponse,
   AiAppealStatus,
+  AiAuditSample,
+  AiAuditSampleListResponse,
+  AiAuditTranscriptResponse,
   AiEvaluationResponse,
+  AuditSampleStatus,
   AiFunctionName,
   AiModelAssignment,
   AiModelAssignmentAudit,
@@ -17,6 +21,7 @@ import {
   CreateGoldenSetCaseRequest,
   GoldenSetCase,
   ResolveAppealRequest,
+  ReviewAuditSampleRequest,
   TutorChatRequest,
   TutorChatResponse,
   UpdateModelAssignmentRequest
@@ -191,6 +196,40 @@ export class AiService {
   ): Observable<AiAppealResponse> {
     return this.http.post<AiAppealResponse>(
       `${this.baseUrl}/courses/${courseId}/appeals/${appealId}/resolve`,
+      body
+    );
+  }
+
+  listAuditSamples(
+    courseId: string,
+    status?: AuditSampleStatus
+  ): Observable<AiAuditSampleListResponse> {
+    let params = new HttpParams();
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http.get<AiAuditSampleListResponse>(
+      `${this.baseUrl}/courses/${courseId}/audit-samples`,
+      { params }
+    );
+  }
+
+  getAuditSampleTranscript(
+    courseId: string,
+    sampleId: string
+  ): Observable<AiAuditTranscriptResponse> {
+    return this.http.get<AiAuditTranscriptResponse>(
+      `${this.baseUrl}/courses/${courseId}/audit-samples/${sampleId}/transcript`
+    );
+  }
+
+  reviewAuditSample(
+    courseId: string,
+    sampleId: string,
+    body: ReviewAuditSampleRequest
+  ): Observable<AiAuditSample> {
+    return this.http.post<AiAuditSample>(
+      `${this.baseUrl}/courses/${courseId}/audit-samples/${sampleId}/review`,
       body
     );
   }

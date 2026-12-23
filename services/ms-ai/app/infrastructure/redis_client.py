@@ -78,6 +78,13 @@ class RedisParameterAndRateLimitClient:
         except (TypeError, ValueError):
             return 20.0
 
+    async def get_par10_audit_sample_percent(self) -> int:
+        val = await self.get_parameter_value("PAR-10")
+        try:
+            return max(1, min(100, int(round(float(val)))))
+        except (TypeError, ValueError):
+            return 10
+
     async def get_par14_tolerances(self) -> tuple[float, float]:
         val = await self.get_parameter_value("PAR-14")
         if isinstance(val, dict):

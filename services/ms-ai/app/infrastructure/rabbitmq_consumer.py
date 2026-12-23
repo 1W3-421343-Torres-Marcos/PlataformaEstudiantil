@@ -6,6 +6,7 @@ from uuid import UUID
 import aio_pika
 
 from app.core.logging import correlation_id_ctx
+from app.domain.services.audit_sampling_service import AuditSamplingService
 from app.domain.services.evaluator_service import EvaluatorService
 from app.infrastructure.database import CourseAiProjection, ProcessedEvent
 from app.infrastructure.llm_gateway import LlmGateway
@@ -48,6 +49,7 @@ class RabbitMqEventConsumer:
         self._llm_gateway = llm_gateway
         self._event_publisher = event_publisher
         self._evaluator = EvaluatorService()
+        self._audit_sampling = AuditSamplingService(self._evaluator)
         self._connection: aio_pika.abc.AbstractRobustConnection | None = None
         self._channel: aio_pika.abc.AbstractChannel | None = None
         self._consumer_tag: str | None = None
@@ -94,7 +96,7 @@ class RabbitMqEventConsumer:
                     "x-dead-letter-routing-key": QUEUE_AI_DLQ,
                 },
             )
-            for key in ("config.parameter.updated", "course.#"):
+            for key in ("config.parameter.updated", "course.#", "ranking.p90_border.updated"):
                 await queue.bind(events_ex, routing_key=key)
 
             eval_queue = await self._channel.declare_queue(
@@ -165,6 +167,16 @@ class RabbitMqEventConsumer:
                     "course.schedule.updated",
                 ):
                     await self._handle_course_projection(session, event_type, payload)
+                elif event_type == "ranking.p90_border.updated":
+                    raw_course_id = payload.get("course_id")
+                    if raw_course_id:
+                        await self._audit_sampling.upsert_p90_border_projection(
+                            session,
+                            course_id=UUID(str(raw_course_id)),
+                            total_students=int(payload.get("total_students", 0)),
+                            cut_size=int(payload.get("cut_size", 0)),
+                            border_student_ids=list(payload.get("border_student_ids") or []),
+                        )
                 elif event_type == "challenge.submitted":
                     status = str(payload.get("status", "")).upper()
                     practice_mode = bool(payload.get("practice_mode", False))
