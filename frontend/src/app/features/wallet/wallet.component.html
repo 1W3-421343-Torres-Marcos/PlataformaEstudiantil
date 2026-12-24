@@ -19,6 +19,12 @@
           <lucide-icon [img]="TrophyIcon" [size]="14" [strokeWidth]="1.75" />
           <span>{{ 'wallet.openRankingAction' | translate }}</span>
         </a>
+        <a
+          [routerLink]="['/courses', courseId(), 'auctions']"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-gamif-coins/40 bg-gamif-coins/10 px-3 py-1.5 text-xs font-medium text-gamif-coins hover:border-gamif-coins"
+        >
+          <span>{{ 'auctions.openLink' | translate }}</span>
+        </a>
       }
       <button
         type="button"

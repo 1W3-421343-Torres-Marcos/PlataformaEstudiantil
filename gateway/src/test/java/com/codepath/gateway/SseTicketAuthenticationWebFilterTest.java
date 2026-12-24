@@ -149,4 +149,32 @@ class SseTicketAuthenticationWebFilterTest {
         assertEquals("u-99", token.getUserId());
         assertEquals("PROFESOR", token.getRole());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void consumesWsAuctionsTicketWithGetAndDeleteOnceAndSetsAuthentication() {
+        ReactiveStringRedisTemplate redisTemplate = mock(ReactiveStringRedisTemplate.class);
+        ReactiveValueOperations<String, String> ops = mock(ReactiveValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.getAndDelete("ws:ticket:auc-77"))
+                .thenReturn(Mono.just("{\"user_id\":\"u-77\",\"role\":\"ALUMNO\"}"));
+
+        SseTicketAuthenticationWebFilter filter = new SseTicketAuthenticationWebFilter(redisTemplate, objectMapper);
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/ws/auctions?ticket=auc-77").build()
+        );
+
+        AtomicReference<Authentication> capturedAuth = new AtomicReference<>();
+        WebFilterChain chain = ex -> ReactiveSecurityContextHolder.getContext()
+                .map(SecurityContext::getAuthentication)
+                .doOnNext(capturedAuth::set)
+                .then();
+
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+
+        verify(ops).getAndDelete("ws:ticket:auc-77");
+        SseTicketAuthenticationToken token = assertInstanceOf(SseTicketAuthenticationToken.class, capturedAuth.get());
+        assertEquals("u-77", token.getUserId());
+        assertEquals("ALUMNO", token.getRole());
+    }
 }
