@@ -71,4 +71,4 @@ description: "Especificaciones de identidad, roles, 2FA, break-glass, configurac
 - [x] **F1.3** (`RF-CFG-01..06`, `PAR-01..18`, `RF-NFR-01`, `RF-NFR-07`, `RF-NFR-10`): Catálogo `PAR-01..18` cacheado en Redis, publicación de `config.parameter.updated`, cero recálculo retroactivo, preferencias de idioma y auditoría de cambios.
 
 ### Fase F6
-- [ ] **F6.5** (`RF-NFR-01`, `RF-NFR-10`, `PAR-16`, `PAR-17`): Ciclo de retención 5 años con preaviso a 90 días, preservación por silencio, anonimización coordinada del mapa completo de PII y registro en `tombstones` verificado.
+- [x] **F6.5** (`RF-NFR-01`, `RF-NFR-10`, `PAR-16`, `PAR-17`): Ciclo de retención 5 años con preaviso a 90 días, preservación por silencio, anonimización coordinada del mapa completo de PII y registro en `tombstones` verificado.

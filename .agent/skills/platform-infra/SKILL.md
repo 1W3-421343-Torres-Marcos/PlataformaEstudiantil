@@ -55,4 +55,4 @@ description: "Especificaciones de API Gateway, Docker Compose, mensajería Rabbi
 - [x] **F4.5** (`RF-NFR-03`, `RF-NFR-04`, `KPI-01..07`): Script idempotente `/infra/seed/` (perfil `demo` con usuarios, cursos `activo`/`draft`, `≥12` alumnos, Golden Set y datos DoD), auditoría de los 15 puntos del Definition of Done en verde y prueba `k6` a 120 sesiones concurrentes con picos de IA aprobada sin pérdida de mensajes ni saturación de DLQ.
 
 ### Fase F6 (Cierre Portfolio)
-- [ ] **F6.6** (`RF-NFR-01..10`): Contratos OpenAPI/AsyncAPI congelados, ADRs finales redactados y suite integral + `k6` en verde.
+- [x] **F6.6** (`RF-NFR-01..10`): Contratos OpenAPI/AsyncAPI congelados, ADRs finales redactados y suite integral + `k6` en verde.

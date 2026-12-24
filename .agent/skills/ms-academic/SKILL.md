@@ -71,5 +71,5 @@ description: "Especificaciones de padrón, admisión, Guided Tour, cursos, roadm
 ### Fase F5 y F6
 - [x] **F5.1** (`RF-TUR-01..05`): Guided Tour obligatorio general/por rol + recompensa real y tours de curso.
 - [x] **F5.2** (`RF-CUR-04..07`): Editor gráfico con asistentes y reglas por insignia/desafío/fecha.
-- [ ] **F6.3** (`RF-DES-05`, `PAR-02`): Desafíos LLM sin vidas ni monedas operando en sandbox.
-- [ ] **F6.4** (`RF-CUR-03`, `RF-EXA-01`): Roadmaps compartidos moderados y Modo Examen validando ventana horaria.
+- [x] **F6.3** (`RF-DES-05`, `PAR-02`): Desafíos LLM sin vidas ni monedas operando en sandbox.
+- [x] **F6.4** (`RF-CUR-03`, `RF-EXA-01`): Roadmaps compartidos moderados y Modo Examen validando ventana horaria.

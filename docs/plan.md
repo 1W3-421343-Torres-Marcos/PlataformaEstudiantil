@@ -2,10 +2,10 @@
 
 ## Estado actual
 
-- **Fase activa**: `F6 — Fase 3 y Pulido de Portfolio (v3.0.0) [EN CURSO]`
-- **Rama actual**: `develop (F6.6 integrado)`
-- **Último paso completado**: `F6.6 — ADRs 005-007, contratos congelados v1.0.0, docs/readme.md y benchmark k6 120 VUs`
-- **Próximo paso exacto**: `Cierre de Fase F6 — v3.0.0 (SKILL.md, CHANGELOG.md, suite integral y release en main)`
+- **Fase activa**: `Proyecto completo — Fase F6 cerrada (v3.0.0)`
+- **Rama actual**: `develop (Cierre F6 → release v3.0.0 en main)`
+- **Último paso completado**: `Cierre de Fase F6 — v3.0.0 (7 SKILL.md, CHANGELOG.md, suite integral en verde y release)`
+- **Próximo paso exacto**: `Proyecto completado (v3.0.0 listo para portfolio)`
 - **Bloqueos / Deuda técnica**: `Ninguno (Judge0 1.13.1 WSL2 cgroup v2 resuelto en ADR-004)`
 
 ## Resumen de fases
@@ -20,7 +20,7 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | F3 | Orquestación de IA Resiliente (`v0.4.0-F3`) | [x] | 100% |
 | F4 | Encuestas Anónimas, Notificaciones y Cierre del MVP (`v1.0.0`) | [x] | 100% |
 | F5 | Fase 2 Completa (`v2.0.0`) | [x] | 100% |
-| F6 | Fase 3 y Pulido de Portfolio (`v3.0.0`) | [~] | 100% |
+| F6 | Fase 3 y Pulido de Portfolio (`v3.0.0`) | [x] | 100% |
 
 ---
 
@@ -153,3 +153,4 @@ Estados: `[ ]` pendiente, `[~]` en curso, `[x]` completada.
 | 2026-12-23 | F6.4 | En `ms-academic`: Flyway `V10__shared_roadmaps_and_exam_mode.sql`, `SharedRoadmapService`/`Controller` (proponer, moderación `ADMIN` `APPROVED`/`REJECTED`, importar solo aprobadas), `ExamModeService`/`Controller` (ventana horaria estricta server-side con `403 EXAM_NOT_STARTED` / `EXAM_WINDOW_CLOSED`, persistencia de `exam_id` en entregas) y `SharedRoadmapAndExamModeIntegrationTest`. En `/frontend`: `SharedRoadmapsComponent` (`/shared-roadmaps`) y `ExamRoomComponent` (`/courses/:courseId/exams`, temporizador en vivo), i18n `es.json`, `seed_demo.py` (`db_academic -> 10`) y contrato `academic.yaml` (`RF-CUR-03`, `RF-EXA-01`) | `ms-academic` `mvn test` (`12/12 BUILD SUCCESS`), `es.json` válido, `ng build` + `ng test` (`47/47`), Redocly (`0` err/`0` warn) | `feat/F6.4-shared-roadmaps-and-exam-mode → develop` | `F6.5` |
 | 2026-12-23 | F6.5 | En `ms-ai`: Alembic `010_drift_monitoring_and_cohorts.py`, `DriftService` (`PAR-15`, evento `ai.drift.detected`, hook automático en cambio de versión `EVALUATOR`, endpoint cohortes multi-modelo), anonimización `ai_transcripts` + `ai_retention_tombstones` y `tests/test_drift_and_retention.py`. En `ms-iam-config`: Flyway `V4__retention_policies_and_tombstones.sql`, `RetentionService`/`AdminRetentionController` (`PAR-16`/`PAR-17`, silencio preserva, `EXTEND`/`ANONYMIZE`, tombstones `409 RETENTION_TOMBSTONE_ACTIVE`) y `RetentionPolicyIntegrationTest`. Consumidores idempotentes `RetentionAnonymizationHandler` en `ms-academic` (`V11`), `ms-gamification` (preserva Ledger) y `ms-engagement` (`chat_academic`, intacto `db_surveys_anon`). En `/frontend`: `AdminRetentionAndDriftComponent` (`/admin/retention`), link en `AppShell`, i18n `es.json`, `seed_demo.py`, `iam-config.yaml`, `ai.yaml` y `platform-events.yaml` (`RF-IA-32`, `RF-IA-33`, `RF-NFR-01`, `RF-NFR-10`, `PAR-15..17`) | `ms-ai` `pytest -v` (`35/35`), `ms-iam-config` `mvn test` (`17/17`), compile OK en `ms-academic`/`ms-gamification`/`ms-engagement`, `ng build` + `ng test` (`48/48`), Redocly + Spectral (`0` err/`0` warn) | `feat/F6.5-drift-and-retention-tombstones → develop` | `F6.6` |
 | 2026-12-23 | F6.6 | ADRs finales `ADR-005` (Multi-LLM, AST `tree-sitter`, RAG `pgvector`), `ADR-006` (SSE/WS tickets Redis y subastas atómicas) y `ADR-007` (retención 5 años `PAR-16/17`, anonimización PII y `tombstones`). 6 OpenAPI + AsyncAPI congelados en `version: 1.0.0`. `docs/readme.md` pulido para portfolio. Fix `MaxMetaspaceSize=192m` en `ms-engagement` (`infra/docker-compose.yml`). Benchmark `k6` en vivo a 120 VUs (`LLM_MOCK_MODE=true`) tras `demo-seeder` exitoso y bajada limpia (`docker compose --profile demo down`) (`RF-NFR-01..10`) | Redocly + Spectral (`0` err/`0` warn); `k6` 120 VUs: `8816` req (`104.92/s`), `0.00%` fail, `8576/8576` checks (`100%`), REST `p95=295.53ms` (<1500ms), AI `p95=343.19ms` (<3000ms), DLQs `0` | `docs/F6.6-adrs-contracts-k6-portfolio → develop` | `Cierre F6 (v3.0.0)` |
+| 2026-12-23 | Cierre F6 | Criterios F6 marcados `[x]` en los 7 `SKILL.md`, release `[3.0.0]` agregado en `CHANGELOG.md`, tablero `docs/plan.md` al `100%`, suite integral final ejecutada en `develop` y release `v3.0.0` preparado en `main` (`RF-NFR-01..10`) | Suite integral final ejecutada en verde (`gateway`, `ms-iam-config`, `ms-academic`, `ms-gamification`, `ms-engagement`, `ms-ai`, `frontend`, Redocly/Spectral `0/0`) | `develop → main` (`v3.0.0`) | `Completado` |
