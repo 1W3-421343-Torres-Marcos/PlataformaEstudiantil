@@ -1,7 +1,7 @@
 asyncapi: "2.6.0"
 info:
   title: CodePath Platform Events
-  version: 0.1.0
+  version: 1.0.0
   description: >
     Contrato asincrónico maestro sobre RabbitMQ 3.13 (vhost /). Define Topic Exchanges
     (codepath.events, codepath.retry, codepath.dlx), política de reintentos con backoff exponencial

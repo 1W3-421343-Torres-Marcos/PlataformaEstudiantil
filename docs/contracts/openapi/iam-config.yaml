@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-iam-config API
-  version: 0.2.0
+  version: 1.0.0
   description: >
     Contrato de identidad, roles planos (ADMIN/PROFESOR/ALUMNO), gobierno reforzado de ADMIN,
     registro en 2 pasos, 2FA TOTP obligatorio, aceptacion de T&C 4 puntos, JWKS RS256,

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-gamification API
-  version: 0.2.0
+  version: 1.0.0
   description: >
     Contrato de economia Ledger inmutable aislada por curso (db_gamification), saldo de XP/monedas/vidas,
     historial append-only, niveles cosmeticos, ranking P90/P10 y cierre academico.
