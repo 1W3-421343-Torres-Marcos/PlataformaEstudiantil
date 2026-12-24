@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-ai API
-  version: 0.2.0
+  version: 1.0.0
   description: >
     Contrato del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
     Evaluador separado calibrado con Golden Set, Moderador síncrono, RAG y generador (db_ai + pgvector

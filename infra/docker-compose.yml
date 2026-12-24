@@ -443,7 +443,7 @@ services:
       mailpit:
         condition: service_healthy
     environment:
-      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=112m"
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=192m"
       ENGAGEMENT_PORT: 8085
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432

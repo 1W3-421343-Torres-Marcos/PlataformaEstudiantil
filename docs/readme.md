@@ -32,8 +32,32 @@ Las reglas globales y prohibiciones estrictas viven en [AGENTS.md](../AGENTS.md)
 
 - **Tablero de avance**: [plan.md](./plan.md)
 - **Sistema de diseño UI**: [design.md](./design.md)
-- **Contratos REST y eventos**: `docs/contracts/openapi/` y `docs/contracts/asyncapi/`
-- **Decisiones de arquitectura**: `docs/adr/`
+- **Contratos REST y eventos (v1.0.0 congelados)**: `docs/contracts/openapi/` y `docs/contracts/asyncapi/`
+- **Decisiones de arquitectura (ADRs 001–007)**: `docs/adr/`
+
+## Arranque rápido (modo demo reproducible)
+
+```bash
+cp .env.example .env
+# Asegurar LLM_MOCK_MODE=true para ejecución determinista sin API keys externas
+docker compose -f infra/docker-compose.yml --profile demo up -d --build
+```
+
+- **Frontend Angular 19**: `http://localhost:4200` (o vía Nginx/Compose según `.env`)
+- **API Gateway**: `http://localhost:8080`
+- **RabbitMQ Management**: `http://localhost:15672`
+- **Mailpit SMTP UI**: `http://localhost:8025`
+- **Benchmark de carga (`k6`, 120 VUs)**: `pwsh -File infra/scripts/run-k6-f4.ps1` (requiere `LLM_MOCK_MODE=true`).
+
+## Releases (SemVer)
+
+- `v0.1.0-F0` — Infraestructura, Gateway, contratos y skeleton.
+- `v0.2.0-F1` — IAM, 2FA, `PAR-01..18`, cursos, padrón, roadmaps y Judge0.
+- `v0.3.0-F2` — Economía Ledger por curso, vidas, insignias, niveles y ranking.
+- `v0.4.0-F3` — Orquestación IA Multi-LLM, Tutor anti-fuga AST, Evaluador y Golden Set.
+- `v1.0.0` — MVP completo: encuestas anónimas, KPIs 01–07, SSE y carga `k6` 120 VUs.
+- `v2.0.0` — Fase 2: Guided Tour, tienda, roadmap visual `@foblex/flow`, muestreo IA y chat WS.
+- `v3.0.0` — Fase 3 y Portfolio Final: subastas WS móviles, RAG `pgvector` `@agente`, desafíos LLM `PAR-02`, roadmaps compartidos moderados, Modo Examen, drift `PAR-15`, retención 5 años `PAR-16/17` con `tombstones` y ADRs 005–007.
 
 ## Estructura general de carpetas
 
