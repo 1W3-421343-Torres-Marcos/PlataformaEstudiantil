@@ -140,6 +140,14 @@ export const routes: Routes = [
           import('./features/admin/admin-kpis.component').then((m) => m.AdminKpisComponent)
       },
       {
+        path: 'admin/retention',
+        canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/admin-retention-and-drift.component').then(
+            (m) => m.AdminRetentionAndDriftComponent
+          )
+      },
+      {
         path: 'courses/:courseId/kpis',
         canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
         loadComponent: () =>
@@ -180,6 +188,34 @@ export const routes: Routes = [
         canActivate: [authGuard, guidedTourGuard],
         loadComponent: () =>
           import('./features/chat/chat.component').then((m) => m.ChatComponent)
+      },
+      {
+        path: 'courses/:courseId/auctions',
+        canActivate: [authGuard, guidedTourGuard],
+        loadComponent: () =>
+          import('./features/auctions/auctions.component').then((m) => m.AuctionsComponent)
+      },
+      {
+        path: 'courses/:courseId/llm-practice',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/llm-practice/llm-practice.component').then(
+            (m) => m.LlmPracticeComponent
+          )
+      },
+      {
+        path: 'shared-roadmaps',
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/shared-roadmaps/shared-roadmaps.component').then(
+            (m) => m.SharedRoadmapsComponent
+          )
+      },
+      {
+        path: 'courses/:courseId/exams',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/exams/exam-room.component').then((m) => m.ExamRoomComponent)
       },
       {
         path: 'workspace',

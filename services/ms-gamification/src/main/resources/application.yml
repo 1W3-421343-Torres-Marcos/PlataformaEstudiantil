@@ -46,3 +46,5 @@ app:
     gateway-internal-secret: ${GATEWAY_INTERNAL_SECRET:dev_gateway_internal_secret}
   messaging:
     events-exchange: codepath.events
+  ws:
+    ticket-ttl-seconds: ${WS_TICKET_TTL_SECONDS:45}

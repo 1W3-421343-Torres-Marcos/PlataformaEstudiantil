@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-gamification API
-  version: 0.2.0
+  version: 1.0.0
   description: >
     Contrato de economia Ledger inmutable aislada por curso (db_gamification), saldo de XP/monedas/vidas,
     historial append-only, niveles cosmeticos, ranking P90/P10 y cierre academico.
@@ -32,6 +32,8 @@ tags:
     description: Insignias cosmeticas destacables por curso (RF-REC-05)
   - name: Store
     description: Compra directa y equipamiento consumible aislado por curso (RF-INT-01..03)
+  - name: Auctions
+    description: Subastas atomicas por curso en tiempo real via WebSocket (RF-INT-04..06)
 
 paths:
   /health:
@@ -691,6 +693,118 @@ paths:
                 type: object
         "409":
           description: Item ya consumido o curso no activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auctions/ws-ticket:
+    post:
+      operationId: issueAuctionWsTicket
+      summary: Emite ticket efimero Redis para WebSocket /ws/auctions
+      tags: [Auctions]
+      x-rf-ids: [RF-INT-04..06]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Ticket emitido
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/auctions:
+    get:
+      operationId: listCourseAuctions
+      summary: Lista subastas de un curso
+      tags: [Auctions]
+      x-rf-ids: [RF-INT-04..06]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Subastas del curso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "401":
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createCourseAuction
+      summary: Crea una subasta en un curso (PROFESOR/ADMIN)
+      tags: [Auctions]
+      x-rf-ids: [RF-INT-04..06]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Subasta creada
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Solo profesor titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/auctions/{auctionId}/bids:
+    post:
+      operationId: placeAuctionBid
+      summary: Registra puja atomica con bloqueo de monedas (sin retiro ni bajada)
+      tags: [Auctions]
+      x-rf-ids: [RF-INT-04..06]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Puja aceptada y saldo bloqueado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Puja inferior o saldo insuficiente
           content:
             application/json:
               schema:

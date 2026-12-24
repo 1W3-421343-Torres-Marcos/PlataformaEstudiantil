@@ -1,0 +1,77 @@
+<section class="mx-auto max-w-5xl space-y-6 p-6">
+  <header>
+    <a [routerLink]="['/courses']" class="mb-2 inline-flex items-center gap-1 text-xs text-brand-secondary hover:underline">
+      <lucide-icon [img]="BackIcon" [size]="14" />
+      <span>{{ 'exams.backToCourses' | translate }}</span>
+    </a>
+    <h1 class="flex items-center gap-2 text-2xl font-bold text-ink-primary">
+      <lucide-icon [img]="ClockIcon" [size]="22" class="text-brand-primary" />
+      <span>{{ 'exams.title' | translate }}</span>
+    </h1>
+    <p class="text-sm text-ink-secondary">{{ 'exams.subtitle' | translate }}</p>
+  </header>
+
+  @if (errorKey()) {
+    <div class="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+      {{ errorKey()! | translate }}
+    </div>
+  }
+
+  @if (isStaff()) {
+    <form (ngSubmit)="createExam()" class="grid gap-3 rounded-xl border border-border bg-panel p-4 md:grid-cols-4">
+      <input
+        name="title"
+        required
+        [placeholder]="'exams.titlePlaceholder' | translate"
+        [ngModel]="newTitle()"
+        (ngModelChange)="newTitle.set($event)"
+        class="rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary"
+      />
+      <input
+        name="startsAt"
+        type="datetime-local"
+        required
+        [ngModel]="newStartsAt()"
+        (ngModelChange)="newStartsAt.set($event)"
+        class="rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary"
+      />
+      <input
+        name="endsAt"
+        type="datetime-local"
+        required
+        [ngModel]="newEndsAt()"
+        (ngModelChange)="newEndsAt.set($event)"
+        class="rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary"
+      />
+      <button type="submit" class="rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white">
+        {{ 'exams.create' | translate }}
+      </button>
+    </form>
+  }
+
+  <div class="space-y-3">
+    @if (exams().length === 0) {
+      <p class="text-sm text-ink-muted">{{ 'exams.empty' | translate }}</p>
+    } @else {
+      @for (ex of exams(); track ex.id) {
+        <article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-panel p-4">
+          <div>
+            <h2 class="text-base font-semibold text-ink-primary">{{ ex.title }}</h2>
+            <p class="text-xs text-ink-muted">
+              {{ ('exams.status.' + ex.windowStatus) | translate }}
+              @if (ex.windowStatus !== 'CLOSED') {
+                · {{ remainingLabel(ex) }}
+              }
+            </p>
+          </div>
+          <span
+            class="rounded-full px-3 py-1 text-xs font-semibold"
+            [class]="ex.windowStatus === 'OPEN' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-elevated text-ink-secondary'"
+          >
+            {{ ('exams.status.' + ex.windowStatus) | translate }}
+          </span>
+        </article>
+      }
+    }
+  </div>
+</section>

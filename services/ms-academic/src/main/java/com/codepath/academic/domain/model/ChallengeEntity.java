@@ -65,6 +65,12 @@ public class ChallengeEntity {
     @Column(name = "is_life_recovery_pool", nullable = false)
     private boolean lifeRecoveryPool;
 
+    @Column(name = "is_llm_generated", nullable = false)
+    private boolean llmGenerated;
+
+    @Column(name = "owner_student_user_id")
+    private UUID ownerStudentUserId;
+
     @Column(nullable = false)
     private boolean active;
 
@@ -111,9 +117,42 @@ public class ChallengeEntity {
         entity.theoreticalConfig = theoreticalConfig;
         entity.testCases = testCases;
         entity.lifeRecoveryPool = lifeRecoveryPool;
+        entity.llmGenerated = false;
         entity.active = true;
         entity.createdAt = now;
         entity.updatedAt = now;
+        return entity;
+    }
+
+    public static ChallengeEntity createLlmGenerated(
+            UUID ownerStudentUserId,
+            String title,
+            String statementMd,
+            ChallengeDifficulty difficulty,
+            Integer languageId,
+            String starterCode,
+            JsonNode theoreticalConfig,
+            JsonNode testCases,
+            Instant now
+    ) {
+        ChallengeEntity entity = create(
+                ownerStudentUserId,
+                title,
+                statementMd,
+                ChallengeCategory.PRACTICAL,
+                "CODING",
+                difficulty,
+                false,
+                999,
+                languageId,
+                starterCode,
+                theoreticalConfig,
+                testCases,
+                false,
+                now
+        );
+        entity.llmGenerated = true;
+        entity.ownerStudentUserId = ownerStudentUserId;
         return entity;
     }
 
@@ -214,6 +253,14 @@ public class ChallengeEntity {
 
     public boolean isLifeRecoveryPool() {
         return lifeRecoveryPool;
+    }
+
+    public boolean isLlmGenerated() {
+        return llmGenerated;
+    }
+
+    public UUID getOwnerStudentUserId() {
+        return ownerStudentUserId;
     }
 
     public boolean isActive() {

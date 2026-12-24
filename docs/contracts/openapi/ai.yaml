@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-ai API
-  version: 0.2.0
+  version: 1.0.0
   description: >
     Contrato del microservicio Python/FastAPI de orquestación Multi-LLM, Tutor anti-fuga,
     Evaluador separado calibrado con Golden Set, Moderador síncrono, RAG y generador (db_ai + pgvector
@@ -44,6 +44,12 @@ tags:
     description: Moderación síncrona interna de comentarios anónimos y mensajes de chat (RF-ENC-07, RF-CHT-09..12)
   - name: AuditSamples
     description: Muestreo automático de auditoría humana de IA (PAR-10, bordes P90) (RF-IA-16..18)
+  - name: RAG
+    description: Indexación pgvector de material del curso y consultas @agente anti-fuga (RF-IA-08, RF-CHT-05)
+  - name: Generator
+    description: Generación interna de desafíos personalizados LLM con guardrails anti-fuga (RF-DES-05, PAR-02)
+  - name: Drift
+    description: Detección de drift PAR-15 y reporte de cohortes multi-modelo (RF-IA-32, RF-IA-33)
 
 paths:
   /health:
@@ -1181,6 +1187,174 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/rag/documents:
+    get:
+      operationId: listRagDocuments
+      summary: Lista documentos indexados en pgvector del curso
+      tags: [RAG]
+      x-rf-ids: [RF-IA-08]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Documentos activos del curso
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    post:
+      operationId: ingestRagDocument
+      summary: Indexa material pedagógico del curso en pgvector (PROFESOR/ADMIN)
+      tags: [RAG]
+      x-rf-ids: [RF-IA-08]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Documento indexado en chunks
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /internal/rag/ask:
+    post:
+      operationId: askRagInternal
+      summary: Consulta interna RAG para menciones @agente en chat_academic
+      tags: [RAG]
+      x-rf-ids: [RF-IA-08, RF-CHT-05]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Respuesta fundamentada con citas y guardrails anti-fuga
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /internal/generator/challenge:
+    post:
+      operationId: generateChallengeInternal
+      summary: Genera un desafío personalizado de práctica LLM (uso interno ms-academic)
+      description: Usa asignación GENERATOR y contexto RAG opcional del mismo curso aplicando guardrails anti-fuga.
+      tags: [Generator]
+      x-rf-ids: [RF-DES-05, PAR-02]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Desafío generado con pistas socráticas sin solución filtrada
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /admin/drift/check:
+    post:
+      operationId: runDriftCheck
+      summary: Ejecuta un check de drift contra umbrales PAR-15 (ADMIN)
+      tags: [Drift]
+      x-rf-ids: [RF-IA-32, PAR-15]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Resultado del check de drift
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/drift/checks:
+    get:
+      operationId: listDriftChecks
+      summary: Lista historial de checks de drift IA (ADMIN)
+      tags: [Drift]
+      x-rf-ids: [RF-IA-32]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Historial de checks
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/evaluator-cohorts:
+    get:
+      operationId: getCourseEvaluatorCohorts
+      summary: Informa si el curso fue evaluado por múltiples versiones de modelo
+      tags: [Drift]
+      x-rf-ids: [RF-IA-33]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resumen de cohortes multi-modelo
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
 
 components:
   securitySchemes:

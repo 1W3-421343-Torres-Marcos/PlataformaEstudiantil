@@ -64,10 +64,10 @@ def db_connect(name_env: str, user_env: str, pass_env: str, default_db: str, def
 
 def wait_for_migrations() -> None:
     targets = [
-        ("db_iam", "IAM_DB_NAME", "IAM_DB_USER", "IAM_DB_PASSWORD", "iam_user", "flyway", 3),
-        ("db_academic", "ACADEMIC_DB_NAME", "ACADEMIC_DB_USER", "ACADEMIC_DB_PASSWORD", "academic_user", "flyway", 8),
-        ("db_gamification", "GAMIFICATION_DB_NAME", "GAMIFICATION_DB_USER", "GAMIFICATION_DB_PASSWORD", "gamification_user", "flyway", 5),
-        ("db_ai", "AI_DB_NAME", "AI_DB_USER", "AI_DB_PASSWORD", "ai_user", "alembic", "007_human_audit_sampling"),
+        ("db_iam", "IAM_DB_NAME", "IAM_DB_USER", "IAM_DB_PASSWORD", "iam_user", "flyway", 4),
+        ("db_academic", "ACADEMIC_DB_NAME", "ACADEMIC_DB_USER", "ACADEMIC_DB_PASSWORD", "academic_user", "flyway", 11),
+        ("db_gamification", "GAMIFICATION_DB_NAME", "GAMIFICATION_DB_USER", "GAMIFICATION_DB_PASSWORD", "gamification_user", "flyway", 6),
+        ("db_ai", "AI_DB_NAME", "AI_DB_USER", "AI_DB_PASSWORD", "ai_user", "alembic", "010_drift_monitoring_and_cohorts"),
         ("db_engagement", "ENGAGEMENT_DB_NAME", "ENGAGEMENT_DB_USER", "ENGAGEMENT_DB_PASSWORD", "engagement_user", "flyway", 3),
         ("db_surveys_anon", "SURVEYS_ANON_DB_NAME", "SURVEYS_ANON_DB_USER", "SURVEYS_ANON_DB_PASSWORD", "surveys_anon_user", "flyway", 1),
     ]

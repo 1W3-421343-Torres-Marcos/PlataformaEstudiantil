@@ -138,6 +138,14 @@ public class ChatService {
         assertCourseNotArchived(channel.getCourseId());
 
         String cleanContent = sanitizer.validateAndTrim(command.content(), command.attachments());
+        boolean mentionsAgent = cleanContent.toLowerCase().contains("@agente");
+        if (mentionsAgent && ChatPurgeService.COLLECTION_SOCIAL.equals(channel.getCollectionName())) {
+            throw DomainException.badRequest(
+                    "AGENT_ONLY_IN_ACADEMIC_CHAT",
+                    "Las menciones @agente solo estan habilitadas en canales academicos."
+            );
+        }
+
         String modContext = ChatPurgeService.COLLECTION_SOCIAL.equals(channel.getCollectionName())
                 ? "CHAT_SOCIAL"
                 : "CHAT_ACADEMIC";
@@ -169,6 +177,38 @@ public class ChatService {
         ChatMessageView view = ChatMessageView.from(doc, channel.getCollectionName());
         if (moderation.allowed()) {
             wsHub.broadcastMessage(channel.getId(), Map.of("type", "CHAT_MESSAGE", "payload", view));
+            if (mentionsAgent && ChatPurgeService.COLLECTION_ACADEMIC.equals(channel.getCollectionName())) {
+                AiModerationClient.RagAnswerResult rag = moderationClient.askRagAgent(channel.getCourseId(), cleanContent);
+                StringBuilder replyText = new StringBuilder(rag.answer());
+                if (rag.citations() != null && !rag.citations().isEmpty()) {
+                    replyText.append("\nFuentes: ");
+                    replyText.append(rag.citations().stream()
+                            .map(c -> c.documentTitle() + " #" + c.chunkIndex())
+                            .reduce((a, b) -> a + ", " + b).orElse(""));
+                }
+                long agentSeq = channel.nextSequenceNumber();
+                channelRepository.save(channel);
+                ChatMessageDocument agentDoc = new ChatMessageDocument(
+                        UUID.randomUUID().toString(),
+                        channel.getId().toString(),
+                        channel.getCourseId().toString(),
+                        agentSeq,
+                        "00000000-0000-0000-0000-000000000000",
+                        "AI_AGENT",
+                        replyText.toString(),
+                        doc.getId(),
+                        cleanContent.length() > 120 ? cleanContent.substring(0, 120) : cleanContent,
+                        "DELIVERED",
+                        "NONE",
+                        List.of(),
+                        clock.instant()
+                );
+                mongoTemplate.save(agentDoc, ChatPurgeService.COLLECTION_ACADEMIC);
+                wsHub.broadcastMessage(channel.getId(), Map.of(
+                        "type", "CHAT_MESSAGE",
+                        "payload", ChatMessageView.from(agentDoc, ChatPurgeService.COLLECTION_ACADEMIC)
+                ));
+            }
         }
         return view;
     }

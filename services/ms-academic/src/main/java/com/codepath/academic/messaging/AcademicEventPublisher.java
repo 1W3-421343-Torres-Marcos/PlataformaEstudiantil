@@ -208,6 +208,22 @@ public class AcademicEventPublisher {
             int attemptNumber,
             int maxRetries
     ) {
+        publishChallengeCompleted(
+                submissionId, courseId, studentUserId, challengeId, difficulty, mandatory, false, attemptNumber, maxRetries
+        );
+    }
+
+    public void publishChallengeCompleted(
+            UUID submissionId,
+            UUID courseId,
+            UUID studentUserId,
+            UUID challengeId,
+            String difficulty,
+            boolean mandatory,
+            boolean isLlmGenerated,
+            int attemptNumber,
+            int maxRetries
+    ) {
         Map<String, Object> payload = new java.util.LinkedHashMap<>();
         if (submissionId != null) {
             payload.put("submission_id", submissionId.toString());
@@ -217,7 +233,7 @@ public class AcademicEventPublisher {
         payload.put("challenge_id", challengeId.toString());
         payload.put("difficulty", difficulty);
         payload.put("mandatory", mandatory);
-        payload.put("is_llm_generated", false);
+        payload.put("is_llm_generated", isLlmGenerated);
         payload.put("attempt_number", attemptNumber);
         payload.put("max_retries", maxRetries);
         publish(ROUTING_CHALLENGE_COMPLETED, payload);

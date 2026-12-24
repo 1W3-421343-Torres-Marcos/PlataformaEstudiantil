@@ -8,7 +8,7 @@ import aio_pika
 from app.core.logging import correlation_id_ctx
 from app.domain.services.audit_sampling_service import AuditSamplingService
 from app.domain.services.evaluator_service import EvaluatorService
-from app.infrastructure.database import CourseAiProjection, ProcessedEvent
+from app.infrastructure.database import AiRetentionTombstone, CourseAiProjection, ProcessedEvent
 from app.infrastructure.llm_gateway import LlmGateway
 from app.infrastructure.mongo_transcripts import MongoTranscriptRepository
 from app.infrastructure.rabbitmq_publisher import RabbitMqEventPublisher
@@ -96,7 +96,7 @@ class RabbitMqEventConsumer:
                     "x-dead-letter-routing-key": QUEUE_AI_DLQ,
                 },
             )
-            for key in ("config.parameter.updated", "course.#", "ranking.p90_border.updated"):
+            for key in ("config.parameter.updated", "course.#", "ranking.p90_border.updated", "retention.anonymization.executed"):
                 await queue.bind(events_ex, routing_key=key)
 
             eval_queue = await self._channel.declare_queue(
@@ -206,6 +206,22 @@ class RabbitMqEventConsumer:
                         event_publisher=self._event_publisher,
                         correlation_id=cid or None,
                     )
+                elif event_type == "retention.anonymization.executed":
+                    raw_course_id = payload.get("course_id")
+                    if raw_course_id:
+                        course_id = UUID(str(raw_course_id))
+                        if await session.get(AiRetentionTombstone, course_id) is None:
+                            anon_tag = str(payload.get("anon_tag") or f"ANON-{str(course_id)[:8]}")
+                            modified = await self._transcript_repo.anonymize_course_transcripts(course_id, anon_tag)
+                            session.add(
+                                AiRetentionTombstone(
+                                    course_id=course_id,
+                                    reason=str(payload.get("reason") or "PAR-16 retention decision"),
+                                    anonymized_transcripts=modified,
+                                    executed_at=datetime.now(timezone.utc),
+                                )
+                            )
+                            await session.commit()
                 return True
         finally:
             correlation_id_ctx.reset(token)

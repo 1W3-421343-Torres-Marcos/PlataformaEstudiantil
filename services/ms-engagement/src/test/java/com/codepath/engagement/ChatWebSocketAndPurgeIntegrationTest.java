@@ -112,7 +112,7 @@ class ChatWebSocketAndPurgeIntegrationTest extends AbstractEngagementIntegration
         assertThat(attachResp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(attachResp.getBody()).containsEntry("error", "CHAT_ATTACHMENTS_FORBIDDEN");
 
-        // 4. Mensaje academico conservado en chat_academic
+        // 4. Mensaje academico y mencion @agente conservados en chat_academic
         ResponseEntity<Map> acadMsg = restTemplate.exchange(
                 "/api/v1/engagement/chat/channels/" + academicChannelId + "/messages",
                 HttpMethod.POST,
@@ -121,6 +121,25 @@ class ChatWebSocketAndPurgeIntegrationTest extends AbstractEngagementIntegration
         );
         assertThat(acadMsg.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(acadMsg.getBody()).containsEntry("collectionName", "chat_academic");
+
+        // @agente en chat_social -> 400 AGENT_ONLY_IN_ACADEMIC_CHAT
+        ResponseEntity<Map> agentSocial = restTemplate.exchange(
+                "/api/v1/engagement/chat/channels/" + socialChannelId + "/messages",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("content", "@agente como funciona Dijkstra?"), headers(studentA, "ALUMNO")),
+                Map.class
+        );
+        assertThat(agentSocial.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(agentSocial.getBody()).containsEntry("error", "AGENT_ONLY_IN_ACADEMIC_CHAT");
+
+        // @agente en chat_academic -> genera respuesta citada AI_AGENT en chat_academic
+        ResponseEntity<Map> agentAcad = restTemplate.exchange(
+                "/api/v1/engagement/chat/channels/" + academicChannelId + "/messages",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("content", "@agente como funciona Dijkstra?"), headers(studentA, "ALUMNO")),
+                Map.class
+        );
+        assertThat(agentAcad.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         // 5. 6 mensajes sociales secuenciales: seq 1,2,3,4(REPORTADO),5,6
         for (int i = 1; i <= 6; i++) {
@@ -216,7 +235,8 @@ class ChatWebSocketAndPurgeIntegrationTest extends AbstractEngagementIntegration
                 ChatMessageDocument.class,
                 ChatPurgeService.COLLECTION_ACADEMIC
         );
-        assertThat(academicAfter).hasSize(2);
+        assertThat(academicAfter).hasSize(4); // acadMsg + agentAcad + AI_AGENT reply + blocked/approved msg
+        assertThat(academicAfter).anyMatch(d -> "AI_AGENT".equals(d.getSenderRole()) && d.getContent().contains("Guia Grafos"));
 
         assertThat(tombstoneRepository.findByCourseId(courseId)).hasSize(3);
         assertThat(purgeAuditRepository.findByCourseIdOrderByExecutedAtDesc(courseId)).isNotEmpty();

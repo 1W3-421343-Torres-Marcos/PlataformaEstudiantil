@@ -1,7 +1,7 @@
 asyncapi: "2.6.0"
 info:
   title: CodePath Platform Events
-  version: 0.1.0
+  version: 1.0.0
   description: >
     Contrato asincrónico maestro sobre RabbitMQ 3.13 (vhost /). Define Topic Exchanges
     (codepath.events, codepath.retry, codepath.dlx), política de reintentos con backoff exponencial
@@ -843,8 +843,126 @@ channels:
       message:
         $ref: "#/components/messages/ChatSocialPurgedMessage"
 
+  auction.closed:
+    description: Publicado por ms-gamification al cerrar una subasta y capturar el saldo bloqueado del ganador.
+    x-rf-ids: [RF-INT-04..06]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAuctionClosed
+      summary: Emitido al cerrar una subasta
+      description: Registra ganador y premio adjudicado dentro del curso.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/AuctionClosedMessage"
+
+  auction.cancelled:
+    description: Publicado por ms-gamification cuando un docente cancela una subasta y libera el 100% bloqueado.
+    x-rf-ids: [RF-INT-04..06]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAuctionCancelled
+      summary: Emitido al cancelar una subasta
+      description: Confirma cancelacion docente y devolucion de monedas bloqueadas.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/AuctionCancelledMessage"
+
+  ai.drift.detected:
+    description: Publicado por ms-ai cuando el evaluador supera los umbrales PAR-15.
+    x-rf-ids: [RF-IA-32, PAR-15]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiDriftDetected
+      summary: Emitido al detectar drift en el evaluador IA
+      description: Notifica desvios por encima de PAR-15 para recalibracion.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiDriftDetectedMessage"
+
+  retention.warning.due:
+    description: Publicado por ms-iam-config al entrar un curso en la ventana de preaviso PAR-17.
+    x-rf-ids: [PAR-17, RF-NFR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRetentionWarningDue
+      summary: Emitido al alcanzar la ventana de preaviso de retencion
+      description: Advierte a ADMIN que el curso requiere decision explicita (silencio preserva).
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/RetentionWarningDueMessage"
+
+  retention.anonymization.executed:
+    description: Publicado por ms-iam-config cuando ADMIN ordena anonimizar PII y registra un tombstone.
+    x-rf-ids: [PAR-16, RF-NFR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRetentionAnonymizationExecuted
+      summary: Emitido al ejecutar anonimizacion PII por retencion
+      description: Dispara anonimizacion idempotente y tombstones en ms-academic, ms-gamification, ms-ai y ms-engagement.
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/RetentionAnonymizationExecutedMessage"
+
 components:
   messages:
+    AiDriftDetectedMessage:
+      name: AiDriftDetectedMessage
+      title: AiDriftDetectedEvent
+      contentType: application/json
+      payload:
+        type: object
+    RetentionWarningDueMessage:
+      name: RetentionWarningDueMessage
+      title: RetentionWarningDueEvent
+      contentType: application/json
+      payload:
+        type: object
+    RetentionAnonymizationExecutedMessage:
+      name: RetentionAnonymizationExecutedMessage
+      title: RetentionAnonymizationExecutedEvent
+      contentType: application/json
+      payload:
+        type: object
     SkeletonHealthMessage:
       name: SkeletonHealthMessage
       title: SkeletonHealthEvent
@@ -1204,6 +1322,30 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/ChatSocialPurgedPayload"
+
+    AuctionClosedMessage:
+      name: AuctionClosedMessage
+      title: AuctionClosedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AuctionClosedPayload"
+
+    AuctionCancelledMessage:
+      name: AuctionCancelledMessage
+      title: AuctionCancelledEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AuctionCancelledPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -2032,3 +2174,32 @@ components:
           type: integer
         retained_count:
           type: integer
+
+    AuctionClosedPayload:
+      type: object
+      required: [course_id, auction_id, item_type]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        auction_id:
+          type: string
+          format: uuid
+        item_type:
+          type: string
+        winner_user_id:
+          type: string
+          format: uuid
+        winning_bid_coins:
+          type: integer
+
+    AuctionCancelledPayload:
+      type: object
+      required: [course_id, auction_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        auction_id:
+          type: string
+          format: uuid

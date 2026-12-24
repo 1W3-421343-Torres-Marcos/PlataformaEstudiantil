@@ -24,6 +24,8 @@ public class IamEventPublisher {
     public static final String ROUTING_USER_ACTIVATED = "user.activated";
     public static final String ROUTING_USER_REGISTERED = "user.registered";
     public static final String ROUTING_CONFIG_PARAMETER_UPDATED = "config.parameter.updated";
+    public static final String ROUTING_RETENTION_WARNING_DUE = "retention.warning.due";
+    public static final String ROUTING_RETENTION_ANONYMIZATION_EXECUTED = "retention.anonymization.executed";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -108,6 +110,24 @@ public class IamEventPublisher {
                 "new_value", newValueJson,
                 "updated_by", updatedBy.toString(),
                 "effective_from", effectiveFrom.toString()
+        ));
+    }
+
+    public void publishRetentionWarningDue(UUID courseId, Instant expiresAt, int warningDays) {
+        publishUserEvent(ROUTING_RETENTION_WARNING_DUE, Map.of(
+                "course_id", courseId.toString(),
+                "expires_at", expiresAt.toString(),
+                "warning_days", warningDays
+        ));
+    }
+
+    public void publishRetentionAnonymizationExecuted(UUID courseId, UUID decidedBy, String reason, String anonTag) {
+        publishUserEvent(ROUTING_RETENTION_ANONYMIZATION_EXECUTED, Map.of(
+                "course_id", courseId.toString(),
+                "decided_by", decidedBy.toString(),
+                "reason", reason != null ? reason : "PAR-16 retention decision",
+                "anon_tag", anonTag,
+                "executed_at", Instant.now().toString()
         ));
     }
 

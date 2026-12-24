@@ -13,5 +13,9 @@ public interface ChallengeRepository extends JpaRepository<ChallengeEntity, UUID
 
     List<ChallengeEntity> findByLifeRecoveryPoolTrueAndActiveTrueOrderByCreatedAtAsc();
 
+    List<ChallengeEntity> findByLlmGeneratedTrueAndOwnerStudentUserIdAndActiveTrueOrderByCreatedAtDesc(
+            UUID ownerStudentUserId
+    );
+
     Optional<ChallengeEntity> findByIdAndActiveTrue(UUID id);
 }

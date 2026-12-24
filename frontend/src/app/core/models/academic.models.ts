@@ -317,3 +317,48 @@ export interface UpsertCourseTourRequest {
   mediaUrl: string | null;
   orderIndex: number;
 }
+
+export interface LlmChallengeView {
+  id: string;
+  courseId: string;
+  title: string;
+  statementMd: string;
+  difficulty: ChallengeDifficulty;
+  languageId: number;
+  language: string;
+  starterCode: string;
+  hints: string[];
+  modelUsed: string;
+  isLlmGenerated: boolean;
+}
+
+export interface GenerateLlmChallengeRequest {
+  topic: string;
+  difficulty: ChallengeDifficulty;
+  language: string;
+}
+
+export interface SharedRoadmapView {
+  id: string;
+  sourceCourseId: string;
+  proposedBy: string;
+  title: string;
+  description: string | null;
+  status: 'PENDING_MODERATION' | 'APPROVED' | 'REJECTED';
+  moderationNote: string | null;
+  moderatedAt: string | null;
+  sectionCount: number;
+  createdAt: string;
+}
+
+export interface ExamView {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  windowStatus: 'UPCOMING' | 'OPEN' | 'CLOSED';
+  challengeIds: string[];
+  serverNow: string;
+}

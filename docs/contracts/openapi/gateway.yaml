@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath API Gateway
-  version: 0.1.0
+  version: 1.0.0
   description: >
     Contrato de borde HTTP/REST para Spring Cloud Gateway. Valida JWT RS256 (par RSA local en F0,
     conmutando a JWKS de ms-iam-config en F1.2), aplica rate-limiting en Redis, limpia headers internos
@@ -129,6 +129,32 @@ paths:
       description: Requiere query param ticket single-use emitido por POST /api/v1/engagement/chat/ws-ticket.
       tags: [Gateway]
       x-rf-ids: [RF-CHT-01..14, RF-NFR-02]
+      security: []
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "101":
+          description: Switching Protocols a WebSocket
+        "200":
+          description: Handshake validado (upgrade manejado por el broker WS)
+        "401":
+          description: Ticket invalido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ws/auctions:
+    get:
+      operationId: connectAuctionsWebSocket
+      summary: Upgrade WebSocket hacia subastas en vivo con ticket efimero Redis (ws:ticket)
+      description: Requiere query param ticket single-use emitido por POST /api/v1/gamification/auctions/ws-ticket.
+      tags: [Gateway]
+      x-rf-ids: [RF-INT-04..06, RF-NFR-02]
       security: []
       parameters:
         - name: ticket

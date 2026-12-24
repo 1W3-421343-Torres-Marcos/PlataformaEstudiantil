@@ -161,6 +161,19 @@ class MongoTranscriptRepository:
         docs = await cursor.to_list(length=limit)
         return [self._serialize(doc) for doc in docs]
 
+    async def anonymize_course_transcripts(self, course_id: UUID, anon_tag: str) -> int:
+        res = await self._collection.update_many(
+            {"course_id": str(course_id)},
+            {
+                "$set": {
+                    "student_user_id": anon_tag,
+                    "anonymized": True,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+        )
+        return int(getattr(res, "modified_count", 0))
+
     @staticmethod
     def _serialize(doc: dict[str, Any]) -> dict[str, Any]:
         out = dict(doc)

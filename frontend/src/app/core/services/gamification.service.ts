@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, of, tap } from 'rxjs';
 import {
+  AuctionView,
+  AuctionWsTicketView,
   CourseClosureOverviewView,
   CourseLevelsView,
   CourseRankingView,
@@ -129,6 +131,42 @@ export class GamificationService {
   equipItem(courseId: string, equipmentId: string): Observable<EquipmentView> {
     return this.http.post<EquipmentView>(
       `${this.baseUrl}/courses/${courseId}/equipment/${equipmentId}/equip`,
+      {}
+    );
+  }
+
+  issueAuctionWsTicket(): Observable<AuctionWsTicketView> {
+    return this.http.post<AuctionWsTicketView>(`${this.baseUrl}/auctions/ws-ticket`, {});
+  }
+
+  listAuctions(courseId: string): Observable<AuctionView[]> {
+    return this.http.get<AuctionView[]>(`${this.baseUrl}/courses/${courseId}/auctions`);
+  }
+
+  createAuction(
+    courseId: string,
+    body: { itemType: 'EXTRA_LIFE' | 'LIFE_SHIELD'; title: string; description?: string; minBidCoins: number; durationMinutes: number }
+  ): Observable<AuctionView> {
+    return this.http.post<AuctionView>(`${this.baseUrl}/courses/${courseId}/auctions`, body);
+  }
+
+  placeAuctionBid(courseId: string, auctionId: string, amountCoins: number): Observable<AuctionView> {
+    return this.http.post<AuctionView>(
+      `${this.baseUrl}/courses/${courseId}/auctions/${auctionId}/bids`,
+      { amountCoins }
+    );
+  }
+
+  closeAuction(courseId: string, auctionId: string): Observable<AuctionView> {
+    return this.http.post<AuctionView>(
+      `${this.baseUrl}/courses/${courseId}/auctions/${auctionId}/close`,
+      {}
+    );
+  }
+
+  cancelAuction(courseId: string, auctionId: string): Observable<AuctionView> {
+    return this.http.post<AuctionView>(
+      `${this.baseUrl}/courses/${courseId}/auctions/${auctionId}/cancel`,
       {}
     );
   }

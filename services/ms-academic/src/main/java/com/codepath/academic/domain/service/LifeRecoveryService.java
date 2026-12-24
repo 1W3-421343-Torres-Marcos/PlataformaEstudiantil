@@ -168,6 +168,7 @@ public class LifeRecoveryService {
                 actor.userId(),
                 attemptNumber,
                 false,
+                false,
                 challenge.getCategory(),
                 challenge.getSubtype(),
                 challenge.getDifficulty(),

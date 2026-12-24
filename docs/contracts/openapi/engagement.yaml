@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CodePath ms-engagement API
-  version: 0.2.0
+  version: 1.0.0
   description: >
     Contrato de encuestas CSAT 5 estrellas estructuralmente anonimas (db_engagement + db_surveys_anon),
     KPIs 01-07, notificaciones SSE/email y chat interno WebSocket (chat_social / chat_academic).

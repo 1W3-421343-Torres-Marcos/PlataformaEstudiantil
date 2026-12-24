@@ -37,14 +37,24 @@
       "MODERATION_SERVICE_UNAVAILABLE": "El servicio de moderación no está disponible temporalmente. Reintenta en unos segundos.",
       "CHAT_ATTACHMENTS_FORBIDDEN": "El chat interno no admite archivos adjuntos, imágenes ni etiquetas multimedia.",
       "COURSE_ARCHIVED_CHAT_READ_ONLY": "El curso está archivado: el chat se encuentra en modo solo lectura.",
+      "AGENT_ONLY_IN_ACADEMIC_CHAT": "Las menciones @agente solo están habilitadas en canales académicos.",
       "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
     },
+    "gamification": {
+      "BID_MUST_EXCEED_CURRENT": "No se puede retirar ni bajar una puja: tu oferta debe superar la actual.",
+      "INSUFFICIENT_COINS": "Saldo de monedas disponible insuficiente en este curso."
+    },
     "academic": {
       "GUIDED_TOUR_REQUIRED": "Debes completar el Guided Tour obligatorio antes de operar.",
       "GUIDED_TOUR_PREREQUISITE_MISSING": "Faltan pasos previos obligatorios del recorrido.",
-      "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /."
+      "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /.",
+      "LLM_CHALLENGE_NOT_OWNER": "Este desafío personalizado pertenece a otro alumno.",
+      "AI_GENERATOR_UNAVAILABLE": "El generador de desafíos IA no está disponible en este momento.",
+      "EXAM_NOT_STARTED": "El examen todavía no ha iniciado.",
+      "EXAM_WINDOW_CLOSED": "La ventana horaria del examen ha finalizado.",
+      "SHARED_ROADMAP_NOT_APPROVED": "Este roadmap compartido todavía no fue aprobado por moderación."
     }
   },
   "nav": {
@@ -1114,5 +1124,136 @@
       "reportFailed": "No se pudo enviar el reporte.",
       "resolveFailed": "No se pudo resolver el caso de moderación."
     }
+  },
+  "auctions": {
+    "backWallet": "Volver a billetera",
+    "openLink": "Subastas",
+    "title": "Subastas del curso",
+    "subtitle": "Pujas en tiempo real con bloqueo atómico de monedas del curso (operable en móvil).",
+    "createTitle": "Crear nueva subasta",
+    "titlePlaceholder": "Título de la subasta",
+    "durationMinutes": "Duración (min)",
+    "highestBid": "Oferta líder / mínima",
+    "empty": "No hay subastas activas en este curso.",
+    "noWithdrawHint": "Las pujas no pueden retirarse ni reducirse; si te superan se liberan tus monedas.",
+    "ws": {
+      "disconnected": "WS desconectado",
+      "connecting": "Conectando...",
+      "connected": "En vivo (WS)",
+      "reconnecting": "Reconectando WS..."
+    },
+    "items": {
+      "LIFE_SHIELD": "Escudo protector",
+      "EXTRA_LIFE": "+1 Vida adicional"
+    },
+    "status": {
+      "OPEN": "Abierta",
+      "CLOSED": "Cerrada",
+      "CANCELLED": "Cancelada"
+    },
+    "actions": {
+      "create": "Abrir subasta",
+      "bid": "Pujar",
+      "close": "Cerrar",
+      "cancel": "Cancelar"
+    },
+    "messages": {
+      "created": "Subasta publicada en vivo.",
+      "bidPlaced": "Puja registrada y monedas bloqueadas atómicamente.",
+      "closed": "Subasta cerrada y premio adjudicado.",
+      "cancelled": "Subasta cancelada; monedas liberadas al 100%."
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar las subastas.",
+      "createFailed": "No se pudo crear la subasta.",
+      "bidFailed": "No se pudo registrar tu puja.",
+      "actionFailed": "No se pudo actualizar el estado de la subasta."
+    }
+  },
+  "llmPractice": {
+    "openLink": "Práctica IA",
+    "backToCourses": "Volver a cursos",
+    "title": "Práctica personalizada con IA",
+    "subtitle": "Genera ejercicios a medida sobre temas del curso (solo otorgan XP acotada PAR-02, sin monedas ni pérdida de vidas).",
+    "topicPlaceholder": "Tema a practicar (ej: Pilas y colas, Recursividad...)",
+    "generate": "Generar",
+    "historyTitle": "Mis prácticas generadas",
+    "empty": "Todavía no generaste desafíos personalizados en este curso.",
+    "xpOnlyBadge": "Solo XP · 0 monedas · Sin vidas",
+    "submit": "Enviar solución",
+    "selectPrompt": "Genera o selecciona una práctica para empezar a programar.",
+    "difficulty": {
+      "BASICO": "Básico",
+      "MEDIO": "Medio",
+      "AVANZADO": "Avanzado"
+    }
+  },
+  "sharedRoadmaps": {
+    "openLink": "Roadmaps compartidos",
+    "title": "Repositorio de roadmaps compartidos",
+    "subtitle": "Propuestas entre docentes sujetas a moderación ADMIN antes de su importación.",
+    "titlePlaceholder": "Título de la plantilla compartida",
+    "propose": "Proponer",
+    "targetCourseLabel": "Curso destino para importar:",
+    "empty": "No hay roadmaps compartidos disponibles.",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "import": "Importar",
+    "status": {
+      "PENDING_MODERATION": "Pendiente de moderación",
+      "APPROVED": "Aprobado",
+      "REJECTED": "Rechazado"
+    },
+    "messages": {
+      "proposed": "Propuesta enviada a moderación ADMIN.",
+      "moderated": "Decisión de moderación guardada.",
+      "imported": "Secciones importadas correctamente en el curso destino."
+    }
+  },
+  "exams": {
+    "openLink": "Exámenes",
+    "backToCourses": "Volver a cursos",
+    "title": "Sala de Exámenes Sincrónicos",
+    "subtitle": "Ventanas horarias estrictas validadas por el reloj del servidor.",
+    "titlePlaceholder": "Título del examen",
+    "create": "Programar",
+    "empty": "No hay exámenes programados en este curso.",
+    "status": {
+      "UPCOMING": "Próximo",
+      "OPEN": "En curso",
+      "CLOSED": "Finalizado"
+    }
+  },
+  "retention": {
+    "navLink": "Retención y Drift IA",
+    "title": "Retención 5 años (PAR-16/17) y Drift IA",
+    "subtitle": "Gestión explícita de anonimización PII con tombstones anti-resurrección y alertas de drift del evaluador.",
+    "listTitle": "Cursos archivados bajo retención",
+    "empty": "No hay cursos registrados en retención todavía.",
+    "actions": {
+      "evaluate": "Evaluar preavisos PAR-17",
+      "extend": "Extender +1 año",
+      "anonymize": "Anonimizar PII"
+    },
+    "messages": {
+      "evaluated": "Preavisos PAR-17 evaluados (el silencio preserva los datos).",
+      "extended": "Plazo de retención extendido correctamente.",
+      "anonymized": "Anonimización ejecutada y tombstone anti-resurrección registrado."
+    }
+  },
+  "drift": {
+    "listTitle": "Historial de checks de Drift IA (PAR-15)",
+    "empty": "Sin checks de drift registrados todavía.",
+    "actions": {
+      "check": "Ejecutar check drift"
+    },
+    "status": {
+      "OK": "Estable",
+      "ALERT": "Drift detectado"
+    },
+    "messages": {
+      "checked": "Check de drift ejecutado."
+    },
+    "multiModelBadge": "Cohorte evaluada con múltiples versiones del modelo"
   }
 }
