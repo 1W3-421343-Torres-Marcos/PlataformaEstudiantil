@@ -103,6 +103,19 @@
             </span>
           }
         </a>
+
+        <a
+          routerLink="/admin/retention"
+          routerLinkActive="bg-elevated text-ink-primary border-brand-primary"
+          class="flex items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink-secondary transition hover:bg-elevated hover:text-ink-primary"
+        >
+          <span class="flex items-center gap-3">
+            <lucide-icon [img]="ParametersIcon" [size]="18" [strokeWidth]="1.75" />
+            @if (!sidebarCollapsed()) {
+              <span>{{ 'retention.navLink' | translate }}</span>
+            }
+          </span>
+        </a>
       }
 
       @if (isAuthenticated()) {

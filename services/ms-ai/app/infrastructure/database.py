@@ -417,6 +417,35 @@ class AiGeneratedChallenge(Base):
     )
 
 
+class AiDriftCheck(Base):
+    __tablename__ = "ai_drift_checks"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    trigger_reason: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    avg_deviation: Mapped[float] = mapped_column(Float, nullable=False)
+    max_dim_deviation: Mapped[float] = mapped_column(Float, nullable=False)
+    par15_avg_threshold: Mapped[float] = mapped_column(Float, nullable=False)
+    par15_dim_threshold: Mapped[float] = mapped_column(Float, nullable=False)
+    drift_detected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    details_json: Mapped[dict] = mapped_column(JsonType, nullable=False, default=dict)
+    checked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class AiRetentionTombstone(Base):
+    __tablename__ = "ai_retention_tombstones"
+
+    course_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    reason: Mapped[str] = mapped_column(String(255), nullable=False)
+    anonymized_transcripts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    executed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:

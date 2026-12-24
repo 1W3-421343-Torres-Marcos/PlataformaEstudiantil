@@ -1223,5 +1223,37 @@
       "OPEN": "En curso",
       "CLOSED": "Finalizado"
     }
+  },
+  "retention": {
+    "navLink": "Retención y Drift IA",
+    "title": "Retención 5 años (PAR-16/17) y Drift IA",
+    "subtitle": "Gestión explícita de anonimización PII con tombstones anti-resurrección y alertas de drift del evaluador.",
+    "listTitle": "Cursos archivados bajo retención",
+    "empty": "No hay cursos registrados en retención todavía.",
+    "actions": {
+      "evaluate": "Evaluar preavisos PAR-17",
+      "extend": "Extender +1 año",
+      "anonymize": "Anonimizar PII"
+    },
+    "messages": {
+      "evaluated": "Preavisos PAR-17 evaluados (el silencio preserva los datos).",
+      "extended": "Plazo de retención extendido correctamente.",
+      "anonymized": "Anonimización ejecutada y tombstone anti-resurrección registrado."
+    }
+  },
+  "drift": {
+    "listTitle": "Historial de checks de Drift IA (PAR-15)",
+    "empty": "Sin checks de drift registrados todavía.",
+    "actions": {
+      "check": "Ejecutar check drift"
+    },
+    "status": {
+      "OK": "Estable",
+      "ALERT": "Drift detectado"
+    },
+    "messages": {
+      "checked": "Check de drift ejecutado."
+    },
+    "multiModelBadge": "Cohorte evaluada con múltiples versiones del modelo"
   }
 }

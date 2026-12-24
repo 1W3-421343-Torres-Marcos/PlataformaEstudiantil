@@ -37,6 +37,8 @@ tags:
     description: Catalogo global PAR-01..18
   - name: AdminGovernance
     description: Gobierno de roles ADMIN, whitelist, dominios y auditoria
+  - name: Retention
+    description: Politica de retencion 5 anios (PAR-16/17), anonimizacion PII y tombstones (RF-NFR-01, RF-NFR-10)
 
 paths:
   /health:
@@ -782,6 +784,107 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditLogPageView"
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/retention:
+    get:
+      operationId: listRetentionRecords
+      summary: Listar registros de retencion de cursos archivados (ADMIN)
+      tags: [Retention]
+      x-rf-ids: [RF-NFR-01, RF-NFR-10, PAR-16]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de registros de retencion
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/retention/tombstones:
+    get:
+      operationId: listRetentionTombstones
+      summary: Listar tombstones activos de anonimizacion PII (ADMIN)
+      tags: [Retention]
+      x-rf-ids: [RF-NFR-10]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de tombstones
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/retention/evaluate:
+    post:
+      operationId: evaluateRetentionWarnings
+      summary: Evaluar preavisos PAR-17 (el silencio preserva los datos)
+      tags: [Retention]
+      x-rf-ids: [PAR-17, RF-NFR-10]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Preavisos evaluados y emitidos
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/retention/{courseId}/decide:
+    post:
+      operationId: decideCourseRetention
+      summary: Registrar decision explicita ADMIN (EXTEND o ANONYMIZE)
+      tags: [Retention]
+      x-rf-ids: [PAR-16, RF-NFR-10]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Decision aplicada
+          content:
+            application/json:
+              schema:
+                type: object
         "403":
           description: Requiere rol ADMIN
           content:
