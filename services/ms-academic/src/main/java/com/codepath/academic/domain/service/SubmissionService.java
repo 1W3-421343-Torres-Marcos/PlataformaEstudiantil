@@ -94,8 +94,16 @@ public class SubmissionService {
      * Intencionalmente SIN @Transactional: la llamada HTTP a Judge0 corre fuera de cualquier transaccion DB.
      */
     public SubmissionView submit(UUID courseId, UUID challengeId, SubmitCommand command, AuthenticatedUser actor) {
+        return submitInternal(courseId, null, challengeId, command, actor);
+    }
+
+    public SubmissionView submitForExam(UUID courseId, UUID examId, UUID challengeId, SubmitCommand command, AuthenticatedUser actor) {
+        return submitInternal(courseId, examId, challengeId, command, actor);
+    }
+
+    private SubmissionView submitInternal(UUID courseId, UUID examId, UUID challengeId, SubmitCommand command, AuthenticatedUser actor) {
         PendingContext pending = txTemplate.execute(status ->
-                createPendingSubmission(courseId, challengeId, command, actor));
+                createPendingSubmission(courseId, examId, challengeId, command, actor));
 
         if (pending == null) {
             throw new IllegalStateException("No se pudo iniciar la entrega pendiente.");
@@ -119,6 +127,7 @@ public class SubmissionService {
 
     private PendingContext createPendingSubmission(
             UUID courseId,
+            UUID examId,
             UUID challengeId,
             SubmitCommand command,
             AuthenticatedUser actor
@@ -154,7 +163,7 @@ public class SubmissionService {
                 throw DomainException.forbidden("LLM_CHALLENGE_NOT_OWNER",
                         "Este desafio personalizado pertenece a otro alumno.");
             }
-        } else {
+        } else if (examId == null) {
             assertSectionUnlockedIfAssigned(course, challengeId, actor);
         }
 
@@ -166,7 +175,7 @@ public class SubmissionService {
                 || submissionRepository.existsByCourseIdAndChallengeIdAndStudentUserIdAndStatus(
                 courseId, challengeId, actor.userId(), SubmissionStatus.PASSED);
 
-        ChallengeSubmissionEntity saved = submissionRepository.save(ChallengeSubmissionEntity.createPending(
+        ChallengeSubmissionEntity pendingEntity = ChallengeSubmissionEntity.createPending(
                 courseId,
                 challengeId,
                 actor.userId(),
@@ -177,7 +186,11 @@ public class SubmissionService {
                 command.theoreticalAnswer(),
                 objectMapper.createObjectNode(),
                 clock.instant()
-        ));
+        );
+        if (examId != null) {
+            pendingEntity.assignExam(examId);
+        }
+        ChallengeSubmissionEntity saved = submissionRepository.save(pendingEntity);
 
         return new PendingContext(
                 saved.getId(),

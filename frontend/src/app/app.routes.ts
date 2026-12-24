@@ -196,6 +196,20 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'shared-roadmaps',
+        canActivate: [authGuard, guidedTourGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/shared-roadmaps/shared-roadmaps.component').then(
+            (m) => m.SharedRoadmapsComponent
+          )
+      },
+      {
+        path: 'courses/:courseId/exams',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/exams/exam-room.component').then((m) => m.ExamRoomComponent)
+      },
+      {
         path: 'workspace',
         canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>

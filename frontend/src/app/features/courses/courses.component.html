@@ -156,6 +156,19 @@
               <lucide-icon [img]="TrophyIcon" [size]="14" [strokeWidth]="1.75" />
               <span>{{ 'courses.actions.openRanking' | translate }}</span>
             </a>
+            <a
+              [routerLink]="['/courses', course.id, 'exams']"
+              (click)="selectCourse(course)"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary"
+            >
+              <span>{{ 'exams.openLink' | translate }}</span>
+            </a>
+            <a
+              [routerLink]="['/shared-roadmaps']"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-elevated px-3 py-1.5 font-medium text-ink-primary hover:border-brand-primary"
+            >
+              <span>{{ 'sharedRoadmaps.openLink' | translate }}</span>
+            </a>
 
             <a
               [routerLink]="['/courses', course.id, 'closure']"
@@ -344,6 +357,13 @@
                       class="inline-flex items-center gap-1 rounded-lg border border-border bg-panel px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-primary"
                     >
                       <span>{{ 'llmPractice.openLink' | translate }}</span>
+                    </a>
+                    <a
+                      [routerLink]="['/courses', item.courseId, 'exams']"
+                      (click)="selectCourse({ id: item.courseId, title: item.courseTitle, status: item.courseStatus, code: item.courseCode, description: null, templateCode: null, professorId: '', inviteCode: '' })"
+                      class="inline-flex items-center gap-1 rounded-lg border border-border bg-panel px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:border-brand-primary"
+                    >
+                      <span>{{ 'exams.openLink' | translate }}</span>
                     </a>
                   </div>
                 }

@@ -71,6 +71,9 @@ public class ChallengeSubmissionEntity {
     @Column(name = "life_lost", nullable = false)
     private boolean lifeLost;
 
+    @Column(name = "exam_id")
+    private UUID examId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -194,6 +197,14 @@ public class ChallengeSubmissionEntity {
 
     public boolean isLifeLost() {
         return lifeLost;
+    }
+
+    public UUID getExamId() {
+        return examId;
+    }
+
+    public void assignExam(UUID examId) {
+        this.examId = examId;
     }
 
     public Instant getCreatedAt() {
