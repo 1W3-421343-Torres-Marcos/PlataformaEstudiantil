@@ -337,3 +337,28 @@ export interface GenerateLlmChallengeRequest {
   difficulty: ChallengeDifficulty;
   language: string;
 }
+
+export interface SharedRoadmapView {
+  id: string;
+  sourceCourseId: string;
+  proposedBy: string;
+  title: string;
+  description: string | null;
+  status: 'PENDING_MODERATION' | 'APPROVED' | 'REJECTED';
+  moderationNote: string | null;
+  moderatedAt: string | null;
+  sectionCount: number;
+  createdAt: string;
+}
+
+export interface ExamView {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  endsAt: string;
+  windowStatus: 'UPCOMING' | 'OPEN' | 'CLOSED';
+  challengeIds: string[];
+  serverNow: string;
+}

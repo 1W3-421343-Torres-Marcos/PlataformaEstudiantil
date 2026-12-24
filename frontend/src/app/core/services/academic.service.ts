@@ -237,4 +237,68 @@ export class AcademicService {
       `${this.baseUrl}/courses/${courseId}/llm-challenges/mine`
     );
   }
+
+  listSharedRoadmaps(
+    includePending = false
+  ): Observable<{ items: import('../models/academic.models').SharedRoadmapView[] }> {
+    return this.http.get<{ items: import('../models/academic.models').SharedRoadmapView[] }>(
+      `${this.baseUrl}/shared-roadmaps?includePending=${includePending}`
+    );
+  }
+
+  proposeSharedRoadmap(payload: {
+    sourceCourseId: string;
+    title: string;
+    description?: string;
+  }): Observable<import('../models/academic.models').SharedRoadmapView> {
+    return this.http.post<import('../models/academic.models').SharedRoadmapView>(
+      `${this.baseUrl}/shared-roadmaps`,
+      payload
+    );
+  }
+
+  moderateSharedRoadmap(
+    templateId: string,
+    payload: { decision: 'APPROVED' | 'REJECTED'; note?: string }
+  ): Observable<import('../models/academic.models').SharedRoadmapView> {
+    return this.http.post<import('../models/academic.models').SharedRoadmapView>(
+      `${this.baseUrl}/shared-roadmaps/${templateId}/moderate`,
+      payload
+    );
+  }
+
+  importSharedRoadmap(
+    templateId: string,
+    targetCourseId: string
+  ): Observable<{ templateId: string; targetCourseId: string; importedSections: number }> {
+    return this.http.post<{
+      templateId: string;
+      targetCourseId: string;
+      importedSections: number;
+    }>(`${this.baseUrl}/shared-roadmaps/${templateId}/import`, { targetCourseId });
+  }
+
+  listCourseExams(
+    courseId: string
+  ): Observable<{ items: import('../models/academic.models').ExamView[] }> {
+    return this.http.get<{ items: import('../models/academic.models').ExamView[] }>(
+      `${this.baseUrl}/courses/${courseId}/exams`
+    );
+  }
+
+  createCourseExam(
+    courseId: string,
+    payload: {
+      title: string;
+      description?: string;
+      startsAt: string;
+      endsAt: string;
+      challengeIds: string[];
+    }
+  ): Observable<import('../models/academic.models').ExamView> {
+    return this.http.post<import('../models/academic.models').ExamView>(
+      `${this.baseUrl}/courses/${courseId}/exams`,
+      payload
+    );
+  }
 }

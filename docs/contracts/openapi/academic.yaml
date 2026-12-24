@@ -1474,6 +1474,220 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /shared-roadmaps:
+    get:
+      operationId: listSharedRoadmaps
+      summary: Listar roadmaps compartidos aprobados (o pendientes para ADMIN)
+      description: Repositorio moderado de roadmaps reutilizables entre profesores.
+      tags: [Roadmap]
+      x-rf-ids: [RF-CUR-03]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista de roadmaps compartidos
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: proposeSharedRoadmap
+      summary: Proponer roadmap de un curso para moderacion ADMIN
+      tags: [Roadmap]
+      x-rf-ids: [RF-CUR-03]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Propuesta registrada en estado PENDING_MODERATION
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /shared-roadmaps/{templateId}/moderate:
+    post:
+      operationId: moderateSharedRoadmap
+      summary: Moderar roadmap compartido (ADMIN)
+      tags: [Roadmap]
+      x-rf-ids: [RF-CUR-03]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Decision de moderacion aplicada
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /shared-roadmaps/{templateId}/import:
+    post:
+      operationId: importSharedRoadmap
+      summary: Importar un roadmap compartido aprobado en un curso destino
+      tags: [Roadmap]
+      x-rf-ids: [RF-CUR-03]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Secciones importadas en el curso destino
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Plantilla no aprobada o sin permisos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/exams:
+    get:
+      operationId: listCourseExams
+      summary: Listar examenes sincronicos del curso
+      tags: [Challenges]
+      x-rf-ids: [RF-EXA-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Lista de examenes con estado de ventana por reloj del servidor
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Sin acceso al curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createCourseExam
+      summary: Programar examen sincronico con ventana horaria
+      tags: [Challenges]
+      x-rf-ids: [RF-EXA-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Examen programado
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Requiere rol PROFESOR titular o ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/exams/{examId}/challenges/{challengeId}/submit:
+    post:
+      operationId: submitExamChallenge
+      summary: Enviar entrega de desafio dentro de un examen sincronico
+      description: Valida ventana horaria estricta server-side (403 EXAM_NOT_STARTED / EXAM_WINDOW_CLOSED).
+      tags: [Challenges]
+      x-rf-ids: [RF-EXA-01]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+        - name: examId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Resultado de la entrega de examen
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Fuera de ventana horaria del examen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:

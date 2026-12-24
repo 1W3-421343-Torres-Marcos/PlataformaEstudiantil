@@ -51,7 +51,10 @@
       "GUIDED_TOUR_PREREQUISITE_MISSING": "Faltan pasos previos obligatorios del recorrido.",
       "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /.",
       "LLM_CHALLENGE_NOT_OWNER": "Este desafío personalizado pertenece a otro alumno.",
-      "AI_GENERATOR_UNAVAILABLE": "El generador de desafíos IA no está disponible en este momento."
+      "AI_GENERATOR_UNAVAILABLE": "El generador de desafíos IA no está disponible en este momento.",
+      "EXAM_NOT_STARTED": "El examen todavía no ha iniciado.",
+      "EXAM_WINDOW_CLOSED": "La ventana horaria del examen ha finalizado.",
+      "SHARED_ROADMAP_NOT_APPROVED": "Este roadmap compartido todavía no fue aprobado por moderación."
     }
   },
   "nav": {
@@ -1183,6 +1186,42 @@
       "BASICO": "Básico",
       "MEDIO": "Medio",
       "AVANZADO": "Avanzado"
+    }
+  },
+  "sharedRoadmaps": {
+    "openLink": "Roadmaps compartidos",
+    "title": "Repositorio de roadmaps compartidos",
+    "subtitle": "Propuestas entre docentes sujetas a moderación ADMIN antes de su importación.",
+    "titlePlaceholder": "Título de la plantilla compartida",
+    "propose": "Proponer",
+    "targetCourseLabel": "Curso destino para importar:",
+    "empty": "No hay roadmaps compartidos disponibles.",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "import": "Importar",
+    "status": {
+      "PENDING_MODERATION": "Pendiente de moderación",
+      "APPROVED": "Aprobado",
+      "REJECTED": "Rechazado"
+    },
+    "messages": {
+      "proposed": "Propuesta enviada a moderación ADMIN.",
+      "moderated": "Decisión de moderación guardada.",
+      "imported": "Secciones importadas correctamente en el curso destino."
+    }
+  },
+  "exams": {
+    "openLink": "Exámenes",
+    "backToCourses": "Volver a cursos",
+    "title": "Sala de Exámenes Sincrónicos",
+    "subtitle": "Ventanas horarias estrictas validadas por el reloj del servidor.",
+    "titlePlaceholder": "Título del examen",
+    "create": "Programar",
+    "empty": "No hay exámenes programados en este curso.",
+    "status": {
+      "UPCOMING": "Próximo",
+      "OPEN": "En curso",
+      "CLOSED": "Finalizado"
     }
   }
 }
