@@ -84,6 +84,35 @@ public class AiModerationClient {
         return StringUtils.hasText(fromMdc) ? fromMdc : UUID.randomUUID().toString();
     }
 
+    public RagAnswerResult askRagAgent(UUID courseId, String question) {
+        Map<String, Object> payload = Map.of(
+                "courseId", courseId.toString(),
+                "question", question
+        );
+        try {
+            RagAnswerResult res = restClient.post()
+                    .uri("/api/v1/ai/internal/rag/ask")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(HEADER_GATEWAY_SECRET, gatewayInternalSecret)
+                    .header(HEADER_CORRELATION_ID, resolveCorrelationId())
+                    .body(payload)
+                    .retrieve()
+                    .body(RagAnswerResult.class);
+            if (res == null || res.answer() == null) {
+                return new RagAnswerResult("No pude consultar el material del curso en este momento.", List.of());
+            }
+            return res;
+        } catch (RestClientException ex) {
+            return new RagAnswerResult("El asistente @agente no esta disponible temporalmente.", List.of());
+        }
+    }
+
+    public record RagCitation(String documentId, String documentTitle, int chunkIndex, double score) {
+    }
+
+    public record RagAnswerResult(String answer, List<RagCitation> citations) {
+    }
+
     public record ModerationResult(
             boolean allowed,
             String severity,

@@ -20,6 +20,8 @@ import {
   CreateAppealRequest,
   CreateGoldenSetCaseRequest,
   GoldenSetCase,
+  RagAskResponse,
+  RagDocumentView,
   ResolveAppealRequest,
   ReviewAuditSampleRequest,
   TutorChatRequest,
@@ -232,5 +234,33 @@ export class AiService {
       `${this.baseUrl}/courses/${courseId}/audit-samples/${sampleId}/review`,
       body
     );
+  }
+
+  listRagDocuments(courseId: string): Observable<{ items: RagDocumentView[] }> {
+    return this.http.get<{ items: RagDocumentView[] }>(
+      `${this.baseUrl}/courses/${courseId}/rag/documents`
+    );
+  }
+
+  ingestRagDocument(
+    courseId: string,
+    body: { title: string; sourceType: 'SYLLABUS' | 'SLIDES' | 'GUIDE' | 'NOTES'; content: string }
+  ): Observable<RagDocumentView> {
+    return this.http.post<RagDocumentView>(
+      `${this.baseUrl}/courses/${courseId}/rag/documents`,
+      body
+    );
+  }
+
+  deleteRagDocument(courseId: string, documentId: string): Observable<RagDocumentView> {
+    return this.http.delete<RagDocumentView>(
+      `${this.baseUrl}/courses/${courseId}/rag/documents/${documentId}`
+    );
+  }
+
+  askRag(courseId: string, question: string): Observable<RagAskResponse> {
+    return this.http.post<RagAskResponse>(`${this.baseUrl}/courses/${courseId}/rag/ask`, {
+      question
+    });
   }
 }

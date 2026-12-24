@@ -356,6 +356,42 @@ class AiAuditSample(Base):
     )
 
 
+class CourseRagDocument(Base):
+    __tablename__ = "course_rag_documents"
+    __table_args__ = (
+        CheckConstraint(
+            "source_type IN ('SYLLABUS', 'SLIDES', 'GUIDE', 'NOTES')",
+            name="ck_course_rag_documents_source_type",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    course_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(24), nullable=False, default="NOTES")
+    uploaded_by: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
+class CourseRagChunk(Base):
+    __tablename__ = "course_rag_chunks"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    document_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("course_rag_documents.id"), nullable=False
+    )
+    course_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding_json: Mapped[list[float]] = mapped_column(JsonType, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
