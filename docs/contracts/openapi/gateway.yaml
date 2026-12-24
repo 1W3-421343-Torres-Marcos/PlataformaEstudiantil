@@ -148,6 +148,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /ws/auctions:
+    get:
+      operationId: connectAuctionsWebSocket
+      summary: Upgrade WebSocket hacia subastas en vivo con ticket efimero Redis (ws:ticket)
+      description: Requiere query param ticket single-use emitido por POST /api/v1/gamification/auctions/ws-ticket.
+      tags: [Gateway]
+      x-rf-ids: [RF-INT-04..06, RF-NFR-02]
+      security: []
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "101":
+          description: Switching Protocols a WebSocket
+        "200":
+          description: Handshake validado (upgrade manejado por el broker WS)
+        "401":
+          description: Ticket invalido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:

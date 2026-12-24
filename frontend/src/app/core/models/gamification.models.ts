@@ -163,3 +163,25 @@ export interface PurchaseResultView {
   currentLivesAfter: number;
   equipment: EquipmentView | null;
 }
+
+export interface AuctionWsTicketView {
+  ticket: string;
+  expiresAt: string;
+}
+
+export interface AuctionView {
+  id: string;
+  courseId: string;
+  itemType: 'EXTRA_LIFE' | 'LIFE_SHIELD';
+  title: string;
+  description: string | null;
+  minBidCoins: number;
+  highestBidCoins: number;
+  highestBidderUserId: string | null;
+  status: 'OPEN' | 'CLOSED' | 'CANCELLED';
+  endsAt: string;
+  winnerUserId: string | null;
+  winningBidCoins: number | null;
+  closedAt: string | null;
+  createdAt: string;
+}

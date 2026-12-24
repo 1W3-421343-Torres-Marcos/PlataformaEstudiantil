@@ -510,6 +510,7 @@ services:
       MS_AI_URI: http://ms-ai:8084
       MS_ENGAGEMENT_URI: http://ms-engagement:8085
       MS_ENGAGEMENT_WS_URI: ws://ms-engagement:8085
+      MS_GAMIFICATION_WS_URI: ws://ms-gamification:8083
     volumes:
       - ./data/dev-keys:/app/keys:ro
     ports:

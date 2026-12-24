@@ -23,6 +23,8 @@ public class GamificationEventPublisher {
     public static final String ROUTING_COURSE_GRADES_CONFIRMED = "course.grades.confirmed";
     public static final String ROUTING_BADGE_AWARDED = "badge.awarded";
     public static final String ROUTING_SHIELD_CONSUMED = "equipment.shield.consumed";
+    public static final String ROUTING_AUCTION_CLOSED = "auction.closed";
+    public static final String ROUTING_AUCTION_CANCELLED = "auction.cancelled";
 
     private final RabbitTemplate rabbitTemplate;
     private final String eventsExchange;
@@ -164,5 +166,38 @@ public class GamificationEventPublisher {
         rabbitTemplate.convertAndSend(eventsExchange, ROUTING_RANKING_P90_BORDER_UPDATED, envelope);
         log.info("Evento gamification publicado routingKey={} eventId={} courseId={} totalStudents={} borderCount={}",
                 ROUTING_RANKING_P90_BORDER_UPDATED, envelope.event_id(), courseId, totalStudents, ids.size());
+    }
+
+    public void publishAuctionClosed(
+            UUID courseId,
+            UUID auctionId,
+            String itemType,
+            UUID winnerUserId,
+            Integer winningBidCoins
+    ) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("course_id", courseId.toString());
+        payload.put("auction_id", auctionId.toString());
+        payload.put("item_type", itemType);
+        if (winnerUserId != null) {
+            payload.put("winner_user_id", winnerUserId.toString());
+            payload.put("winning_bid_coins", winningBidCoins != null ? winningBidCoins : 0);
+        }
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_AUCTION_CLOSED, correlationId, payload);
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_AUCTION_CLOSED, envelope);
+        log.info("Evento gamification publicado routingKey={} eventId={} courseId={} auctionId={}",
+                ROUTING_AUCTION_CLOSED, envelope.event_id(), courseId, auctionId);
+    }
+
+    public void publishAuctionCancelled(UUID courseId, UUID auctionId) {
+        String correlationId = MDC.get(GatewayAuthFilter.MDC_CORRELATION_ID);
+        EventEnvelope envelope = EventEnvelope.of(ROUTING_AUCTION_CANCELLED, correlationId, Map.of(
+                "course_id", courseId.toString(),
+                "auction_id", auctionId.toString()
+        ));
+        rabbitTemplate.convertAndSend(eventsExchange, ROUTING_AUCTION_CANCELLED, envelope);
+        log.info("Evento gamification publicado routingKey={} eventId={} courseId={} auctionId={}",
+                ROUTING_AUCTION_CANCELLED, envelope.event_id(), courseId, auctionId);
     }
 }

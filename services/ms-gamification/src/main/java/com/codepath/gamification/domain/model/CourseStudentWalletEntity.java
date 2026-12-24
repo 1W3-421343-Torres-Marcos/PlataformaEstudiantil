@@ -289,6 +289,41 @@ public class CourseStudentWalletEntity {
         this.updatedAt = now;
     }
 
+    public void holdCoinsForAuction(int delta, Instant now) {
+        if (delta <= 0 || this.availableCoins < delta) {
+            throw new IllegalStateException("Saldo disponible insuficiente para bloquear coins en subasta.");
+        }
+        this.availableCoins -= delta;
+        this.blockedCoins += delta;
+        this.walletVersion += 1L;
+        this.updatedAt = now;
+    }
+
+    public void releaseHeldCoins(int amount, Instant now) {
+        if (amount <= 0 || this.blockedCoins < amount) {
+            throw new IllegalStateException("Saldo bloqueado insuficiente para liberar en subasta.");
+        }
+        this.blockedCoins -= amount;
+        this.availableCoins += amount;
+        this.walletVersion += 1L;
+        this.updatedAt = now;
+    }
+
+    public void captureHeldCoins(int amount, Instant now) {
+        if (amount <= 0 || this.blockedCoins < amount) {
+            throw new IllegalStateException("Saldo bloqueado insuficiente para capturar en cierre de subasta.");
+        }
+        this.blockedCoins -= amount;
+        this.walletVersion += 1L;
+        this.updatedAt = now;
+    }
+
+    public void anonymizePii(String anonTag, Instant now) {
+        this.legajo = anonTag;
+        this.email = anonTag.toLowerCase() + "@anonymized.local";
+        this.updatedAt = now;
+    }
+
     public Instant getUpdatedAt() {
         return updatedAt;
     }

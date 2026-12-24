@@ -24,6 +24,7 @@ public class SseTicketAuthenticationWebFilter implements WebFilter {
     private static final Logger log = LoggerFactory.getLogger(SseTicketAuthenticationWebFilter.class);
     public static final String SSE_STREAM_PATH = "/api/v1/engagement/notifications/stream";
     public static final String WS_CHAT_PATH = "/ws/chat";
+    public static final String WS_AUCTIONS_PATH = "/ws/auctions";
     public static final String TICKET_PARAM = "ticket";
     public static final String TICKET_KEY_PREFIX = "sse:ticket:";
     public static final String WS_TICKET_KEY_PREFIX = "ws:ticket:";
@@ -77,7 +78,8 @@ public class SseTicketAuthenticationWebFilter implements WebFilter {
         if (SSE_STREAM_PATH.equals(path)) {
             return TICKET_KEY_PREFIX;
         }
-        if (WS_CHAT_PATH.equals(path) || path.startsWith(WS_CHAT_PATH + "/")) {
+        if (WS_CHAT_PATH.equals(path) || path.startsWith(WS_CHAT_PATH + "/")
+                || WS_AUCTIONS_PATH.equals(path) || path.startsWith(WS_AUCTIONS_PATH + "/")) {
             return WS_TICKET_KEY_PREFIX;
         }
         return null;

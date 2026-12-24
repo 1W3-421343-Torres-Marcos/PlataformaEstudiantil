@@ -843,6 +843,46 @@ channels:
       message:
         $ref: "#/components/messages/ChatSocialPurgedMessage"
 
+  auction.closed:
+    description: Publicado por ms-gamification al cerrar una subasta y capturar el saldo bloqueado del ganador.
+    x-rf-ids: [RF-INT-04..06]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAuctionClosed
+      summary: Emitido al cerrar una subasta
+      description: Registra ganador y premio adjudicado dentro del curso.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/AuctionClosedMessage"
+
+  auction.cancelled:
+    description: Publicado por ms-gamification cuando un docente cancela una subasta y libera el 100% bloqueado.
+    x-rf-ids: [RF-INT-04..06]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAuctionCancelled
+      summary: Emitido al cancelar una subasta
+      description: Confirma cancelacion docente y devolucion de monedas bloqueadas.
+      tags:
+        - name: gamification
+      message:
+        $ref: "#/components/messages/AuctionCancelledMessage"
+
 components:
   messages:
     SkeletonHealthMessage:
@@ -1204,6 +1244,30 @@ components:
             properties:
               payload:
                 $ref: "#/components/schemas/ChatSocialPurgedPayload"
+
+    AuctionClosedMessage:
+      name: AuctionClosedMessage
+      title: AuctionClosedEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AuctionClosedPayload"
+
+    AuctionCancelledMessage:
+      name: AuctionCancelledMessage
+      title: AuctionCancelledEvent
+      contentType: application/json
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/EventEnvelope"
+          - type: object
+            properties:
+              payload:
+                $ref: "#/components/schemas/AuctionCancelledPayload"
 
     RoadmapMandatoryUpdatedMessage:
       name: RoadmapMandatoryUpdatedMessage
@@ -2032,3 +2096,32 @@ components:
           type: integer
         retained_count:
           type: integer
+
+    AuctionClosedPayload:
+      type: object
+      required: [course_id, auction_id, item_type]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        auction_id:
+          type: string
+          format: uuid
+        item_type:
+          type: string
+        winner_user_id:
+          type: string
+          format: uuid
+        winning_bid_coins:
+          type: integer
+
+    AuctionCancelledPayload:
+      type: object
+      required: [course_id, auction_id]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+        auction_id:
+          type: string
+          format: uuid

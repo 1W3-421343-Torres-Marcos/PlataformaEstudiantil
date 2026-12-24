@@ -41,6 +41,10 @@
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."
     },
+    "gamification": {
+      "BID_MUST_EXCEED_CURRENT": "No se puede retirar ni bajar una puja: tu oferta debe superar la actual.",
+      "INSUFFICIENT_COINS": "Saldo de monedas disponible insuficiente en este curso."
+    },
     "academic": {
       "GUIDED_TOUR_REQUIRED": "Debes completar el Guided Tour obligatorio antes de operar.",
       "GUIDED_TOUR_PREREQUISITE_MISSING": "Faltan pasos previos obligatorios del recorrido.",
@@ -1113,6 +1117,51 @@
       "appealFailed": "No se pudo registrar la apelación.",
       "reportFailed": "No se pudo enviar el reporte.",
       "resolveFailed": "No se pudo resolver el caso de moderación."
+    }
+  },
+  "auctions": {
+    "backWallet": "Volver a billetera",
+    "openLink": "Subastas",
+    "title": "Subastas del curso",
+    "subtitle": "Pujas en tiempo real con bloqueo atómico de monedas del curso (operable en móvil).",
+    "createTitle": "Crear nueva subasta",
+    "titlePlaceholder": "Título de la subasta",
+    "durationMinutes": "Duración (min)",
+    "highestBid": "Oferta líder / mínima",
+    "empty": "No hay subastas activas en este curso.",
+    "noWithdrawHint": "Las pujas no pueden retirarse ni reducirse; si te superan se liberan tus monedas.",
+    "ws": {
+      "disconnected": "WS desconectado",
+      "connecting": "Conectando...",
+      "connected": "En vivo (WS)",
+      "reconnecting": "Reconectando WS..."
+    },
+    "items": {
+      "LIFE_SHIELD": "Escudo protector",
+      "EXTRA_LIFE": "+1 Vida adicional"
+    },
+    "status": {
+      "OPEN": "Abierta",
+      "CLOSED": "Cerrada",
+      "CANCELLED": "Cancelada"
+    },
+    "actions": {
+      "create": "Abrir subasta",
+      "bid": "Pujar",
+      "close": "Cerrar",
+      "cancel": "Cancelar"
+    },
+    "messages": {
+      "created": "Subasta publicada en vivo.",
+      "bidPlaced": "Puja registrada y monedas bloqueadas atómicamente.",
+      "closed": "Subasta cerrada y premio adjudicado.",
+      "cancelled": "Subasta cancelada; monedas liberadas al 100%."
+    },
+    "errors": {
+      "loadFailed": "No se pudieron cargar las subastas.",
+      "createFailed": "No se pudo crear la subasta.",
+      "bidFailed": "No se pudo registrar tu puja.",
+      "actionFailed": "No se pudo actualizar el estado de la subasta."
     }
   }
 }
