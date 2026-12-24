@@ -1418,6 +1418,62 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /courses/{courseId}/llm-challenges/generate:
+    post:
+      operationId: generateLlmChallenge
+      summary: Generar desafio personalizado de practica con IA
+      description: Crea un desafio aislado para el alumno solicitante (solo XP acotada PAR-02, 0 monedas y sin perdida de vidas).
+      tags: [Challenges]
+      x-rf-ids: [RF-DES-05, PAR-02]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "201":
+          description: Desafio personalizado generado
+          content:
+            application/json:
+              schema:
+                type: object
+        "409":
+          description: Curso no activo o generador IA no disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /courses/{courseId}/llm-challenges/mine:
+    get:
+      operationId: listMyLlmChallenges
+      summary: Listar mis desafios personalizados LLM en el curso
+      description: Devuelve exclusivamente los desafios LLM generados por el alumno autenticado en el curso.
+      tags: [Challenges]
+      x-rf-ids: [RF-DES-05]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CourseIdParam"
+      responses:
+        "200":
+          description: Lista de desafios LLM propios
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          description: Sin acceso al curso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:

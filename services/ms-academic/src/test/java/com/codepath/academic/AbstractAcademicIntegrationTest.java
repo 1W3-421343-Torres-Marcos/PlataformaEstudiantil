@@ -78,6 +78,17 @@ abstract class AbstractAcademicIntegrationTest {
                     os.write(bytes);
                 }
             });
+            server.createContext("/api/v1/ai/internal/generator/challenge", exchange -> {
+                String json = """
+                        {"generationId":"gen-test-1","title":"Practica LLM: Pilas","statement":"Calcula el resultado de 42.","difficulty":"EASY","language":"python","starterCode":"print(0)","testInput":"","expectedOutput":"42","hints":["Revisa la salida esperada."],"modelUsed":"mock/generator","modelVersion":"1.0","antiLeakApplied":false}
+                        """;
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            });
             server.createContext("/api/v1/gamification/internal/courses/", exchange -> {
                 String json = "{\"confirmed\":" + GAMIFICATION_GRADES_CONFIRMED.get() + "}";
                 byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

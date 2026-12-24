@@ -149,13 +149,21 @@ public class SubmissionService {
         ChallengeEntity challenge = challengeRepository.findByIdAndActiveTrue(challengeId)
                 .orElseThrow(() -> DomainException.notFound("CHALLENGE_NOT_FOUND", "Desafio no encontrado."));
 
-        assertSectionUnlockedIfAssigned(course, challengeId, actor);
+        if (challenge.isLlmGenerated()) {
+            if (actor.role() == Role.ALUMNO && !actor.userId().equals(challenge.getOwnerStudentUserId())) {
+                throw DomainException.forbidden("LLM_CHALLENGE_NOT_OWNER",
+                        "Este desafio personalizado pertenece a otro alumno.");
+            }
+        } else {
+            assertSectionUnlockedIfAssigned(course, challengeId, actor);
+        }
 
         Integer effectiveLangId = validateAndResolveLanguageId(challenge, command);
 
         int attemptNumber = (int) submissionRepository.countByCourseIdAndChallengeIdAndStudentUserId(
                 courseId, challengeId, actor.userId()) + 1;
-        boolean practiceMode = submissionRepository.existsByCourseIdAndChallengeIdAndStudentUserIdAndStatus(
+        boolean practiceMode = challenge.isLlmGenerated()
+                || submissionRepository.existsByCourseIdAndChallengeIdAndStudentUserIdAndStatus(
                 courseId, challengeId, actor.userId(), SubmissionStatus.PASSED);
 
         ChallengeSubmissionEntity saved = submissionRepository.save(ChallengeSubmissionEntity.createPending(
@@ -178,6 +186,7 @@ public class SubmissionService {
                 actor.userId(),
                 attemptNumber,
                 practiceMode,
+                challenge.isLlmGenerated(),
                 challenge.getCategory(),
                 challenge.getSubtype(),
                 challenge.getDifficulty(),
@@ -269,7 +278,9 @@ public class SubmissionService {
         );
 
         if (outcome.status() == SubmissionStatus.PASSED) {
-            xpProjectionUpdater.onChallengeCompleted(ctx.courseId(), actor.userId(), ctx.difficulty());
+            if (!ctx.llmGenerated()) {
+                xpProjectionUpdater.onChallengeCompleted(ctx.courseId(), actor.userId(), ctx.difficulty());
+            }
             eventPublisher.publishChallengeCompleted(
                     submission.getId(),
                     ctx.courseId(),
@@ -277,6 +288,7 @@ public class SubmissionService {
                     ctx.challengeId(),
                     ctx.difficulty().name(),
                     ctx.mandatory(),
+                    ctx.llmGenerated(),
                     ctx.attemptNumber(),
                     ctx.maxRetries()
             );
@@ -364,6 +376,7 @@ public class SubmissionService {
             UUID studentUserId,
             int attemptNumber,
             boolean practiceMode,
+            boolean llmGenerated,
             ChallengeCategory category,
             String subtype,
             com.codepath.academic.domain.model.ChallengeDifficulty difficulty,

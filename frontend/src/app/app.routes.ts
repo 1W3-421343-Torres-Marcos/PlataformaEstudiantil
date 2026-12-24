@@ -188,6 +188,14 @@ export const routes: Routes = [
           import('./features/auctions/auctions.component').then((m) => m.AuctionsComponent)
       },
       {
+        path: 'courses/:courseId/llm-practice',
+        canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/llm-practice/llm-practice.component').then(
+            (m) => m.LlmPracticeComponent
+          )
+      },
+      {
         path: 'workspace',
         canActivate: [authGuard, guidedTourGuard, desktopOnlyGuard],
         loadComponent: () =>

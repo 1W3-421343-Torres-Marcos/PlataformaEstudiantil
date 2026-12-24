@@ -9,6 +9,7 @@ from app.api.routes.appeals import router as appeals_router
 from app.api.routes.audit_samples import router as audit_samples_router
 from app.api.routes.calibrations import router as calibrations_router
 from app.api.routes.evaluations import router as evaluations_router
+from app.api.routes.generator import router as generator_router
 from app.api.routes.health import router as health_router
 from app.api.routes.moderation import router as moderation_router
 from app.api.routes.rag import router as rag_router
@@ -147,6 +148,7 @@ def create_app(
     app.include_router(audit_samples_router)
     app.include_router(moderation_router)
     app.include_router(rag_router)
+    app.include_router(generator_router)
     return app
 
 

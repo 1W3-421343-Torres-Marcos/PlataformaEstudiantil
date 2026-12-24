@@ -1,0 +1,144 @@
+<section class="mx-auto max-w-6xl space-y-6 p-6">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <a
+        [routerLink]="['/courses']"
+        class="mb-2 inline-flex items-center gap-1 text-xs text-brand-secondary hover:underline"
+      >
+        <lucide-icon [img]="BackIcon" [size]="14" [strokeWidth]="1.75" />
+        <span>{{ 'llmPractice.backToCourses' | translate }}</span>
+      </a>
+      <h1 class="flex items-center gap-2 text-2xl font-bold text-ink-primary">
+        <lucide-icon [img]="SparklesIcon" [size]="22" [strokeWidth]="1.75" class="text-brand-primary" />
+        <span>{{ 'llmPractice.title' | translate }}</span>
+      </h1>
+      <p class="text-sm text-ink-secondary">{{ 'llmPractice.subtitle' | translate }}</p>
+    </div>
+  </header>
+
+  @if (errorKey()) {
+    <div class="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+      {{ errorKey()! | translate }}
+    </div>
+  }
+
+  <form
+    (ngSubmit)="generate()"
+    class="grid gap-3 rounded-xl border border-border bg-panel p-4 md:grid-cols-4"
+  >
+    <input
+      name="topic"
+      type="text"
+      required
+      minlength="2"
+      [placeholder]="'llmPractice.topicPlaceholder' | translate"
+      [ngModel]="topic()"
+      (ngModelChange)="topic.set($event)"
+      class="rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none md:col-span-2"
+    />
+    <select
+      name="difficulty"
+      [ngModel]="difficulty()"
+      (ngModelChange)="difficulty.set($event)"
+      class="rounded-lg border border-border bg-app px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+    >
+      <option value="BASICO">{{ 'llmPractice.difficulty.BASICO' | translate }}</option>
+      <option value="MEDIO">{{ 'llmPractice.difficulty.MEDIO' | translate }}</option>
+      <option value="AVANZADO">{{ 'llmPractice.difficulty.AVANZADO' | translate }}</option>
+    </select>
+    <div class="flex gap-2">
+      <select
+        name="language"
+        [ngModel]="language()"
+        (ngModelChange)="language.set($event)"
+        class="w-28 rounded-lg border border-border bg-app px-2 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+      >
+        <option value="python">Python</option>
+        <option value="javascript">JS</option>
+        <option value="java">Java</option>
+      </select>
+      <button
+        type="submit"
+        [disabled]="busy()"
+        class="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-primary-hover disabled:opacity-60"
+      >
+        <lucide-icon [img]="SparklesIcon" [size]="15" [strokeWidth]="1.75" />
+        <span>{{ 'llmPractice.generate' | translate }}</span>
+      </button>
+    </div>
+  </form>
+
+  <div class="grid gap-4 lg:grid-cols-3">
+    <aside class="space-y-2 rounded-xl border border-border bg-panel p-4">
+      <h2 class="text-sm font-semibold text-ink-primary">{{ 'llmPractice.historyTitle' | translate }}</h2>
+      @if (items().length === 0) {
+        <p class="text-xs text-ink-muted">{{ 'llmPractice.empty' | translate }}</p>
+      } @else {
+        @for (item of items(); track item.id) {
+          <button
+            type="button"
+            (click)="selectChallenge(item)"
+            class="w-full rounded-lg border px-3 py-2 text-left text-xs transition"
+            [class.border-brand-primary]="selected()?.id === item.id"
+            [class.bg-elevated]="selected()?.id === item.id"
+            [class.border-border]="selected()?.id !== item.id"
+          >
+            <div class="font-semibold text-ink-primary">{{ item.title }}</div>
+            <div class="mt-0.5 text-ink-muted">{{ item.difficulty }} · {{ item.language }}</div>
+          </button>
+        }
+      }
+    </aside>
+
+    <div class="space-y-4 rounded-xl border border-border bg-panel p-5 lg:col-span-2">
+      @if (selected(); as ch) {
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold text-ink-primary">{{ ch.title }}</h2>
+            <span class="rounded-full border border-border bg-elevated px-2.5 py-0.5 text-xs text-ink-secondary">
+              {{ 'llmPractice.xpOnlyBadge' | translate }}
+            </span>
+          </div>
+          <p class="whitespace-pre-line text-sm text-ink-secondary">{{ ch.statementMd }}</p>
+          @if (ch.hints.length > 0) {
+            <ul class="list-disc space-y-1 pl-5 text-xs text-ink-muted">
+              @for (hint of ch.hints; track hint) {
+                <li>{{ hint }}</li>
+              }
+            </ul>
+          }
+        </div>
+
+        <textarea
+          rows="10"
+          [ngModel]="code()"
+          (ngModelChange)="code.set($event)"
+          class="w-full rounded-lg border border-border bg-app p-3 font-mono text-xs text-ink-primary focus:border-brand-primary focus:outline-none"
+        ></textarea>
+
+        <div class="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            [disabled]="busy()"
+            (click)="submit()"
+            class="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
+          >
+            <lucide-icon [img]="PlayIcon" [size]="15" [strokeWidth]="1.75" />
+            <span>{{ 'llmPractice.submit' | translate }}</span>
+          </button>
+
+          @if (lastSubmission(); as sub) {
+            <span
+              class="rounded-full px-3 py-1 text-xs font-semibold"
+              [class]="sub.status === 'PASSED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'"
+            >
+              {{ sub.status }} ({{ sub.passedTests }}/{{ sub.totalTests }})
+            </span>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-ink-muted">{{ 'llmPractice.selectPrompt' | translate }}</p>
+      }
+    </div>
+  </div>
+</section>
