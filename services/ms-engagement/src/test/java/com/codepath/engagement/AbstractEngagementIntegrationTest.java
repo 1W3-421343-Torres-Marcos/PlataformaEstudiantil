@@ -72,6 +72,16 @@ abstract class AbstractEngagementIntegrationTest {
                     os.write(bodyBytes);
                 }
             });
+            server.createContext("/api/v1/ai/internal/rag/ask", exchange -> {
+                exchange.getRequestBody().readAllBytes();
+                String ragJson = "{\"answer\":\"Revisa la propiedad de cola de prioridad en Dijkstra.\",\"citations\":[{\"documentId\":\"doc-1\",\"documentTitle\":\"Guia Grafos\",\"chunkIndex\":0,\"score\":0.91}]}";
+                byte[] bodyBytes = ragJson.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bodyBytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bodyBytes);
+                }
+            });
             server.start();
             return server;
         } catch (IOException ex) {

@@ -290,3 +290,27 @@ export interface ReviewAuditSampleRequest {
   note: string;
   newScores?: AppealDimensionScores | null;
 }
+
+export interface RagDocumentView {
+  id: string;
+  courseId: string;
+  title: string;
+  sourceType: 'SYLLABUS' | 'SLIDES' | 'GUIDE' | 'NOTES';
+  chunkCount: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface RagCitationView {
+  documentId: string;
+  documentTitle: string;
+  chunkIndex: number;
+  score: number;
+}
+
+export interface RagAskResponse {
+  answer: string;
+  citations: RagCitationView[];
+  modelUsed: string;
+  antiLeakApplied: boolean;
+}

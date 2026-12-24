@@ -37,6 +37,7 @@
       "MODERATION_SERVICE_UNAVAILABLE": "El servicio de moderación no está disponible temporalmente. Reintenta en unos segundos.",
       "CHAT_ATTACHMENTS_FORBIDDEN": "El chat interno no admite archivos adjuntos, imágenes ni etiquetas multimedia.",
       "COURSE_ARCHIVED_CHAT_READ_ONLY": "El curso está archivado: el chat se encuentra en modo solo lectura.",
+      "AGENT_ONLY_IN_ACADEMIC_CHAT": "Las menciones @agente solo están habilitadas en canales académicos.",
       "COURSE_NOT_CLOSED": "El curso todavía no fue cerrado académicamente para publicar CSAT.",
       "INSUFFICIENT_RESPONSES": "Todavía no se alcanza el umbral mínimo PAR-18 para mostrar resultados anónimos.",
       "TEMPLATE_EVENT_UNSUPPORTED": "El evento seleccionado no admite plantilla configurable."

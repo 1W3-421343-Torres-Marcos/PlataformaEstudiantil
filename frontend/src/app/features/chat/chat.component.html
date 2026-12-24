@@ -121,6 +121,9 @@
           <button type="button" (click)="insertFormat('**')" class="rounded border border-border bg-elevated px-2 py-0.5 font-bold text-ink-primary">B</button>
           <button type="button" (click)="insertFormat('*')" class="rounded border border-border bg-elevated px-2 py-0.5 italic text-ink-primary">I</button>
           <button type="button" (click)="insertFormat('`')" class="rounded border border-border bg-elevated px-2 py-0.5 font-mono text-ink-primary">&lt;/&gt;</button>
+          @if (selectedChannel()?.collectionName === 'chat_academic') {
+            <button type="button" (click)="draft.set(draft() ? draft() + ' @agente ' : '@agente ')" class="rounded border border-brand-primary/50 bg-brand-primary/15 px-2 py-0.5 font-mono text-brand-secondary">&#64;agente</button>
+          }
           <span class="ml-auto text-[10px] text-ink-muted">{{ 'chat.noAttachmentsHint' | translate }}</span>
         </div>
 
