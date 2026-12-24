@@ -36,7 +36,9 @@ const AI_ERROR_KEY_MAP: Record<string, string> = {
   TEMPLATE_EVENT_UNSUPPORTED: 'errors.engagement.TEMPLATE_EVENT_UNSUPPORTED',
   GUIDED_TOUR_REQUIRED: 'errors.academic.GUIDED_TOUR_REQUIRED',
   GUIDED_TOUR_PREREQUISITE_MISSING: 'errors.academic.GUIDED_TOUR_PREREQUISITE_MISSING',
-  INVALID_TOUR_MEDIA_URL: 'errors.academic.INVALID_TOUR_MEDIA_URL'
+  INVALID_TOUR_MEDIA_URL: 'errors.academic.INVALID_TOUR_MEDIA_URL',
+  LLM_CHALLENGE_NOT_OWNER: 'errors.academic.LLM_CHALLENGE_NOT_OWNER',
+  AI_GENERATOR_UNAVAILABLE: 'errors.academic.AI_GENERATOR_UNAVAILABLE'
 };
 
 export function parseApiError(error: unknown, fallbackKey = 'errors.generic'): ParsedApiError {

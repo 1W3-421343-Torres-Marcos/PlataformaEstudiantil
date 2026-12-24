@@ -219,4 +219,22 @@ export class AcademicService {
       payload
     );
   }
+
+  generateLlmChallenge(
+    courseId: string,
+    payload: import('../models/academic.models').GenerateLlmChallengeRequest
+  ): Observable<import('../models/academic.models').LlmChallengeView> {
+    return this.http.post<import('../models/academic.models').LlmChallengeView>(
+      `${this.baseUrl}/courses/${courseId}/llm-challenges/generate`,
+      payload
+    );
+  }
+
+  listMyLlmChallenges(
+    courseId: string
+  ): Observable<{ items: import('../models/academic.models').LlmChallengeView[] }> {
+    return this.http.get<{ items: import('../models/academic.models').LlmChallengeView[] }>(
+      `${this.baseUrl}/courses/${courseId}/llm-challenges/mine`
+    );
+  }
 }

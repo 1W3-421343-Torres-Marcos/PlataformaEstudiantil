@@ -49,7 +49,9 @@
     "academic": {
       "GUIDED_TOUR_REQUIRED": "Debes completar el Guided Tour obligatorio antes de operar.",
       "GUIDED_TOUR_PREREQUISITE_MISSING": "Faltan pasos previos obligatorios del recorrido.",
-      "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /."
+      "INVALID_TOUR_MEDIA_URL": "La URL multimedia debe comenzar con https:// o ruta relativa segura /.",
+      "LLM_CHALLENGE_NOT_OWNER": "Este desafío personalizado pertenece a otro alumno.",
+      "AI_GENERATOR_UNAVAILABLE": "El generador de desafíos IA no está disponible en este momento."
     }
   },
   "nav": {
@@ -1163,6 +1165,24 @@
       "createFailed": "No se pudo crear la subasta.",
       "bidFailed": "No se pudo registrar tu puja.",
       "actionFailed": "No se pudo actualizar el estado de la subasta."
+    }
+  },
+  "llmPractice": {
+    "openLink": "Práctica IA",
+    "backToCourses": "Volver a cursos",
+    "title": "Práctica personalizada con IA",
+    "subtitle": "Genera ejercicios a medida sobre temas del curso (solo otorgan XP acotada PAR-02, sin monedas ni pérdida de vidas).",
+    "topicPlaceholder": "Tema a practicar (ej: Pilas y colas, Recursividad...)",
+    "generate": "Generar",
+    "historyTitle": "Mis prácticas generadas",
+    "empty": "Todavía no generaste desafíos personalizados en este curso.",
+    "xpOnlyBadge": "Solo XP · 0 monedas · Sin vidas",
+    "submit": "Enviar solución",
+    "selectPrompt": "Genera o selecciona una práctica para empezar a programar.",
+    "difficulty": {
+      "BASICO": "Básico",
+      "MEDIO": "Medio",
+      "AVANZADO": "Avanzado"
     }
   }
 }

@@ -46,6 +46,8 @@ tags:
     description: Muestreo automático de auditoría humana de IA (PAR-10, bordes P90) (RF-IA-16..18)
   - name: RAG
     description: Indexación pgvector de material del curso y consultas @agente anti-fuga (RF-IA-08, RF-CHT-05)
+  - name: Generator
+    description: Generación interna de desafíos personalizados LLM con guardrails anti-fuga (RF-DES-05, PAR-02)
 
 paths:
   /health:
@@ -1254,6 +1256,30 @@ paths:
       responses:
         "200":
           description: Respuesta fundamentada con citas y guardrails anti-fuga
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /internal/generator/challenge:
+    post:
+      operationId: generateChallengeInternal
+      summary: Genera un desafío personalizado de práctica LLM (uso interno ms-academic)
+      description: Usa asignación GENERATOR y contexto RAG opcional del mismo curso aplicando guardrails anti-fuga.
+      tags: [Generator]
+      x-rf-ids: [RF-DES-05, PAR-02]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Desafío generado con pistas socráticas sin solución filtrada
           content:
             application/json:
               schema:
