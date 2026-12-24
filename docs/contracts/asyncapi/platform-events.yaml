@@ -883,8 +883,86 @@ channels:
       message:
         $ref: "#/components/messages/AuctionCancelledMessage"
 
+  ai.drift.detected:
+    description: Publicado por ms-ai cuando el evaluador supera los umbrales PAR-15.
+    x-rf-ids: [RF-IA-32, PAR-15]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishAiDriftDetected
+      summary: Emitido al detectar drift en el evaluador IA
+      description: Notifica desvios por encima de PAR-15 para recalibracion.
+      tags:
+        - name: ai
+      message:
+        $ref: "#/components/messages/AiDriftDetectedMessage"
+
+  retention.warning.due:
+    description: Publicado por ms-iam-config al entrar un curso en la ventana de preaviso PAR-17.
+    x-rf-ids: [PAR-17, RF-NFR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRetentionWarningDue
+      summary: Emitido al alcanzar la ventana de preaviso de retencion
+      description: Advierte a ADMIN que el curso requiere decision explicita (silencio preserva).
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/RetentionWarningDueMessage"
+
+  retention.anonymization.executed:
+    description: Publicado por ms-iam-config cuando ADMIN ordena anonimizar PII y registra un tombstone.
+    x-rf-ids: [PAR-16, RF-NFR-10]
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: codepath.events
+          type: topic
+          durable: true
+          vhost: /
+    publish:
+      operationId: publishRetentionAnonymizationExecuted
+      summary: Emitido al ejecutar anonimizacion PII por retencion
+      description: Dispara anonimizacion idempotente y tombstones en ms-academic, ms-gamification, ms-ai y ms-engagement.
+      tags:
+        - name: iam
+      message:
+        $ref: "#/components/messages/RetentionAnonymizationExecutedMessage"
+
 components:
   messages:
+    AiDriftDetectedMessage:
+      name: AiDriftDetectedMessage
+      title: AiDriftDetectedEvent
+      contentType: application/json
+      payload:
+        type: object
+    RetentionWarningDueMessage:
+      name: RetentionWarningDueMessage
+      title: RetentionWarningDueEvent
+      contentType: application/json
+      payload:
+        type: object
+    RetentionAnonymizationExecutedMessage:
+      name: RetentionAnonymizationExecutedMessage
+      title: RetentionAnonymizationExecutedEvent
+      contentType: application/json
+      payload:
+        type: object
     SkeletonHealthMessage:
       name: SkeletonHealthMessage
       title: SkeletonHealthEvent

@@ -113,6 +113,15 @@ class FakeCollection:
             else:
                 arr.append(deepcopy(v))
 
+    async def update_many(self, query: dict, update: dict) -> object:
+        modified = 0
+        for doc in self.docs:
+            if self._matches(doc, query):
+                for k, v in update.get("$set", {}).items():
+                    doc[k] = deepcopy(v)
+                modified += 1
+        return type("UpdateResult", (), {"modified_count": modified})()
+
     @staticmethod
     def _matches(doc: dict, query: dict) -> bool:
         return all(doc.get(k) == v for k, v in query.items())

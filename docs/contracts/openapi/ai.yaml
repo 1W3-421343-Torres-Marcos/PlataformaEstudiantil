@@ -48,6 +48,8 @@ tags:
     description: Indexación pgvector de material del curso y consultas @agente anti-fuga (RF-IA-08, RF-CHT-05)
   - name: Generator
     description: Generación interna de desafíos personalizados LLM con guardrails anti-fuga (RF-DES-05, PAR-02)
+  - name: Drift
+    description: Detección de drift PAR-15 y reporte de cohortes multi-modelo (RF-IA-32, RF-IA-33)
 
 paths:
   /health:
@@ -1280,6 +1282,73 @@ paths:
       responses:
         "200":
           description: Desafío generado con pistas socráticas sin solución filtrada
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /admin/drift/check:
+    post:
+      operationId: runDriftCheck
+      summary: Ejecuta un check de drift contra umbrales PAR-15 (ADMIN)
+      tags: [Drift]
+      x-rf-ids: [RF-IA-32, PAR-15]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Resultado del check de drift
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/drift/checks:
+    get:
+      operationId: listDriftChecks
+      summary: Lista historial de checks de drift IA (ADMIN)
+      tags: [Drift]
+      x-rf-ids: [RF-IA-32]
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Historial de checks
+          content:
+            application/json:
+              schema:
+                type: object
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /courses/{courseId}/evaluator-cohorts:
+    get:
+      operationId: getCourseEvaluatorCohorts
+      summary: Informa si el curso fue evaluado por múltiples versiones de modelo
+      tags: [Drift]
+      x-rf-ids: [RF-IA-33]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resumen de cohortes multi-modelo
           content:
             application/json:
               schema:

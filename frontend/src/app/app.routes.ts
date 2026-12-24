@@ -140,6 +140,14 @@ export const routes: Routes = [
           import('./features/admin/admin-kpis.component').then((m) => m.AdminKpisComponent)
       },
       {
+        path: 'admin/retention',
+        canActivate: [authGuard, roleGuard(['ADMIN']), desktopOnlyGuard],
+        loadComponent: () =>
+          import('./features/admin/admin-retention-and-drift.component').then(
+            (m) => m.AdminRetentionAndDriftComponent
+          )
+      },
+      {
         path: 'courses/:courseId/kpis',
         canActivate: [authGuard, roleGuard(['ADMIN', 'PROFESOR']), desktopOnlyGuard],
         loadComponent: () =>
